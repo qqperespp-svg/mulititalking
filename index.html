@@ -96,9 +96,25 @@ html[data-theme="dark"] .bar{background:#2a2f38}
 .dbadge.d1{background:linear-gradient(135deg,#14866b,#2fb344)}
 .dbadge.d2{background:linear-gradient(135deg,#e6a700,#ffca28);color:#4a3700}
 .dbadge.d3{background:linear-gradient(135deg,#c8102e,#e4445c)}
-.diffbar .dtext{min-width:0}
+.diffbar .dtext{min-width:0;flex:1}
 .diffbar .dtext b{display:block;font-size:14.5px;margin-bottom:2px}
 .diffbar .dtext span{font-size:12.3px;color:var(--muted);line-height:1.35;display:block}
+
+/* —— trudność: badge trybów, blokada awansu —— */
+.dbadge.sm{font-size:10px;padding:1px 6px;margin-left:4px;vertical-align:1px;border-radius:999px;font-weight:700}
+.dminis{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.dmini{display:inline-flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);
+  border-radius:999px;padding:3px 8px;font-size:12px}
+.dmini i{font-style:normal;font-size:11px;font-weight:800}
+.dmini i.d1{color:#14866b}.dmini i.d2{color:#c98f00}.dmini i.d3{color:var(--red)}
+.dminis.big .dmini{font-size:15px;padding:5px 11px}
+.dminis.big .dmini i{font-size:12px}
+.switch{flex:0 0 auto;width:44px;height:26px;border-radius:999px;border:1px solid var(--line);
+  background:var(--card);cursor:pointer;padding:3px;display:flex;align-items:center;transition:background .15s}
+.switch i{width:18px;height:18px;border-radius:50%;background:#fff;border:1px solid var(--line);
+  display:block;transition:transform .15s}
+.switch.on{background:var(--ok);border-color:transparent}
+.switch.on i{transform:translateX(18px);border-color:transparent}
 
 /* aktywność 7 dni */
 .week{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--card);
@@ -487,7 +503,7 @@ html[data-theme="dark"] #toast{background:#3a4150;border:1px solid #4a5262}
   <header id="topbar">
     <div class="brand">🇪🇸 MultiTalking</div>
     <div class="hud">
-      <span class="pill diff d1" id="hud-diff" title="Poziom trudności">A1</span>
+      <span class="pill diff d1" id="hud-diff" title="Poziom trudności wg trybu">A1</span>
       <button class="iconbtn" id="theme-btn" aria-label="Zmień motyw jasny/ciemny" title="Zmień motyw">🌙</button>
       <span class="pill" id="pill-streak" title="Seria dni">🔥 <b id="hud-streak">0</b></span>
       <span class="pill" title="Punkty XP">⭐ <b id="hud-xp">0</b></span>
@@ -882,12 +898,20 @@ function itemDiff(it) {
   return 1;
 }
 
+/* trudność zdań w „układaniu słów" — wolniejszy wzrost (3 → 5 → bez limitu) */
+function orderDiff(it) {
+  const w = it.es.split(/\s+/).length;
+  return w <= 3 ? 1 : w <= 5 ? 2 : 3;
+}
+
 /* filtrowanie puli do poziomu (z zapasem, gdy za mało haseł) */
-function levelPool(pool) {
-  const maxD = state.diff.level;
-  const f = pool.filter(it => itemDiff(it) <= maxD);
+function levelPool(pool, lv, kind) {
+  const f = pool.filter(it => (kind === 'order' ? orderDiff(it) : itemDiff(it)) <= lv);
   return f.length >= 4 ? f : pool;
 }
+
+function modeLv(m) { return state.diff.levels[m] || 1; }
+function maxLv() { return Math.max.apply(null, MODE_KEYS.map(modeLv)); }
 
 /* =========================================================
    STAN
@@ -899,7 +923,10 @@ function freshState() {
   const stats = {};
   MODE_KEYS.forEach(k => { stats[k] = { c: 0, w: 0 }; });
   return { xp: 0, streak: 0, lastDay: null, sessions: 0, stats, items: {},
-    diff: { level: 1, recent: [] }, days: {} };
+    diff: { levels: { choice: 1, order: 1, translate: 1, speak: 1, kombi: 1 },
+            recents: { choice: [], order: [], translate: [], speak: [], kombi: [] },
+            lock: false },
+    days: {} };
 }
 
 function loadState() {
@@ -914,9 +941,21 @@ function loadState() {
     base.sessions = s.sessions || 0;
     base.items = s.items || {};
     MODE_KEYS.forEach(k => { base.stats[k] = (s.stats && s.stats[k]) || { c: 0, w: 0 }; });
-    base.diff = (s.diff && Array.isArray(s.diff.recent))
-      ? { level: Math.min(3, Math.max(1, s.diff.level || 1)), recent: s.diff.recent }
-      : { level: 1, recent: [] };
+    if (s.diff && s.diff.levels) {
+      base.diff = {
+        levels: Object.assign({ choice: 1, order: 1, translate: 1, speak: 1, kombi: 1 }, s.diff.levels),
+        recents: Object.assign({ choice: [], order: [], translate: [], speak: [], kombi: [] }, s.diff.recents || {}),
+        lock: !!s.diff.lock
+      };
+    } else if (s.diff && Array.isArray(s.diff.recent)) {
+      /* migracja ze starego formatu (wspólny poziom) — wszystkie tryby startują razem */
+      const l = Math.min(3, Math.max(1, s.diff.level || 1));
+      base.diff = {
+        levels: { choice: l, order: l, translate: l, speak: l, kombi: l },
+        recents: { choice: [], order: [], translate: [], speak: [], kombi: [] },
+        lock: false
+      };
+    }
     base.days = (s.days && typeof s.days === 'object') ? s.days : {};
     return base;
   } catch (e) {
@@ -1057,17 +1096,17 @@ function touchStreak() {
 const level = () => Math.floor(state.xp / 100) + 1;
 const levelPct = () => state.xp % 100;
 const trainedToday = () => state.lastDay === new Date().toDateString();
-const diffInfo = () => DIFFS[state.diff.level];
+const diffInfo = (lv) => DIFFS[lv || (typeof session !== 'undefined' && session && session.lv) || maxLv()];
 
-function pushRecent(ok) {
-  const r = state.diff.recent;
+function pushRecent(m, ok) {
+  const r = state.diff.recents[m] || (state.diff.recents[m] = []);
   r.push(ok ? 1 : 0);
   while (r.length > 20) r.shift();
 }
-const recentAcc = () => {
-  const r = state.diff.recent;
+function recentAcc(m) {
+  const r = state.diff.recents[m] || [];
   return r.length ? r.reduce((a, b) => a + b, 0) / r.length : null;
-};
+}
 
 function modeAccuracy(key) {
   const s = state.stats[key];
@@ -1158,10 +1197,11 @@ function updateHud() {
   $('#hud-streak').textContent = state.streak;
   $('#hud-xp').textContent = state.xp;
   $('#pill-streak').classList.toggle('hot', state.streak >= 3);
-  const d = diffInfo();
+  const lvMax = maxLv();
   const badge = $('#hud-diff');
-  badge.textContent = d.code;
-  badge.className = 'pill diff ' + d.color;
+  badge.textContent = DIFFS[lvMax].code + (state.diff.lock ? ' 🔒' : '');
+  badge.className = 'pill diff ' + DIFFS[lvMax].color;
+  badge.title = `Trudności: ${MODE_KEYS.map(m => MODES[m].icon + ' ' + modeLv(m)).join(' · ')}${state.diff.lock ? ' · awans zablokowany' : ''}`;
 }
 
 /* =========================================================
@@ -1170,14 +1210,14 @@ function updateHud() {
 let session = null;
 let lastGain = 0;
 
-function makeQuestion(type, item, recordAs, pool) {
+function makeQuestion(type, item, recordAs, pool, lv) {
   if (type === 'choice') {
     /* A1: częściej rozpoznawanie ES→PL; wyższe poziomy: trudniejsze dystraktory */
-    const toPL = state.diff.level === 1 ? Math.random() < 0.7 : Math.random() < 0.5;
+    const toPL = lv === 1 ? Math.random() < 0.7 : Math.random() < 0.5;
     const answer = toPL ? item.pl : item.es;
     const seen = new Set([answer]);
     let cand = shuffle(pool.filter(d => d.id !== item.id));
-    if (state.diff.level >= 2) {
+    if (lv >= 2) {
       /* dystraktory zbliżone długością (i kategorią, gdy jest) */
       cand.sort((a, b) => {
         const sa = Math.abs(a.es.length - item.es.length) - (a.cat && a.cat === item.cat ? 50 : 0);
@@ -1196,8 +1236,21 @@ function makeQuestion(type, item, recordAs, pool) {
   }
   if (type === 'order') {
     const words = item.es.replace(/[¿?¡!,]/g, '').split(/\s+/);
-    return { type, mode: recordAs, item, words,
-      bag: shuffle(words.map((w, i) => ({ w, i }))), placed: [] };
+    /* zmyłki: pojedyncze obce słowa z puli lekcji (1/2/3 wg poziomu) */
+    const k = lv === 1 ? 1 : lv === 2 ? 2 : 3;
+    const inSent = new Set(words.map(w => w.toLowerCase()));
+    const cand = shuffle(pool.filter(x => x.es.split(/\s+/).length === 1 && !inSent.has(x.es.toLowerCase())));
+    const dstr = [];
+    const seen = new Set(inSent);
+    for (const x of cand) {
+      const w = x.es.toLowerCase();
+      if (seen.has(w)) continue;
+      seen.add(w);
+      dstr.push(x.es);
+      if (dstr.length === k) break;
+    }
+    const bag = words.map((w, i) => ({ w, i })).concat(dstr.map(w => ({ w, i: -1 })));
+    return { type, mode: recordAs, item, words, dstr, bag: shuffle(bag), placed: [] };
   }
   if (type === 'translate') {
     const toEs = Math.random() < 0.8;
@@ -1217,43 +1270,45 @@ function drawItem(ctx, qs) {
   return ctx.bag.pop();
 }
 
-function buildSet(mode, lesson) {
-  const all = levelPool(lesson.words.concat(lesson.sentences));
+function buildSet(mode, lesson, lv) {
+  const all = levelPool(lesson.words.concat(lesson.sentences), lv);
   const qs = [];
   if (mode === 'kombi') {
     const types = shuffle(['choice', 'order', 'translate', 'speak']);
     const ctxAll = { pool: all, bag: [] };
-    const ctxSent = { pool: levelPool(lesson.sentences), bag: [] };
+    const ctxOrder = { pool: levelPool(lesson.sentences, lv, 'order'), bag: [] };
+    const ctxSpeak = { pool: levelPool(lesson.sentences, lv, 'speak'), bag: [] };
     for (let i = 0; i < SESSION_LEN; i++) {
       const t = types[i % 4];
-      const ctx = (t === 'order' || t === 'speak') ? ctxSent : ctxAll;
-      qs.push(makeQuestion(t, drawItem(ctx, qs), 'kombi', all));
+      const ctx = t === 'order' ? ctxOrder : t === 'speak' ? ctxSpeak : ctxAll;
+      qs.push(makeQuestion(t, drawItem(ctx, qs), 'kombi', all, lv));
     }
     return qs;
   }
-  const pool = (mode === 'order' || mode === 'speak') ? levelPool(lesson.sentences) : all;
+  const pool = (mode === 'order' || mode === 'speak') ? levelPool(lesson.sentences, lv, mode) : all;
   const ctx = { pool, bag: [] };
   for (let i = 0; i < SESSION_LEN; i++) {
-    qs.push(makeQuestion(mode, drawItem(ctx, qs), mode, all));
+    qs.push(makeQuestion(mode, drawItem(ctx, qs), mode, all, lv));
   }
   return qs;
 }
 
 /* świeże pytanie do podmiany (🔁) */
-function freshQuestion(mode, lesson, qType, excludeId) {
-  const all = levelPool(lesson.words.concat(lesson.sentences));
+function freshQuestion(mode, lesson, qType, excludeId, lv) {
+  const all = levelPool(lesson.words.concat(lesson.sentences), lv);
   const type = mode === 'kombi' ? qType : mode;
-  const pool = (type === 'order' || type === 'speak') ? levelPool(lesson.sentences) : all;
+  const pool = (type === 'order' || type === 'speak') ? levelPool(lesson.sentences, lv, type) : all;
   let item = rnd(pool);
   let guard = 0;
   while (item.id === excludeId && pool.length > 1 && guard++ < 25) item = rnd(pool);
-  return makeQuestion(type, item, mode === 'kombi' ? 'kombi' : mode, all);
+  return makeQuestion(type, item, mode === 'kombi' ? 'kombi' : mode, all, lv);
 }
 
 function startMode(mode, lessonId) {
-  session = { mode, lessonId: lessonId || 'podstawy', qs: buildSet(mode, getLesson(lessonId || 'podstawy')),
+  const lv = modeLv(mode);
+  session = { mode, lv, lessonId: lessonId || 'podstawy', qs: buildSet(mode, getLesson(lessonId || 'podstawy'), lv),
     i: 0, score: 0, xp: 0, combo: 0, answered: false, streakUp: false, levelUp: false,
-    swaps: 0, mistakes: [], pairs: [], diffChange: null };
+    swaps: 0, mistakes: [], pairs: [], diffChanges: null, lockedHit: false };
   renderPlay();
 }
 
@@ -1262,14 +1317,14 @@ function recordResult(q, ok) {
   if (ok) it.c++; else it.w++;
   const st = state.stats[q.mode];
   if (ok) st.c++; else st.w++;
-  pushRecent(ok);
+  pushRecent(q.mode, ok);
   session.pairs.push({ es: q.item.es, pl: q.item.pl, ok });
   if (!ok) session.mistakes.push(q.item);
 
   if (ok) {
     session.combo++;
     const base = 10 + (session.combo >= 3 ? 5 : 0);
-    lastGain = Math.max(3, Math.round((q.hinted ? base / 2 : base) * diffInfo().mult));
+    lastGain = Math.max(3, Math.round((q.hinted ? base / 2 : base) * DIFFS[session.lv].mult));
     session.score++;
   } else {
     session.combo = 0;
@@ -1289,14 +1344,30 @@ function nextQuestion() {
   else renderPlay();
 }
 
-/* ewaluacja poziomu trudności po sesji */
+/* ewaluacja poziomu trudności — osobno dla każdego trybu
+   (układanie słów rośnie wolniej: 18 pytań zamiast 15) */
 function evaluateDifficulty() {
-  const r = state.diff.recent;
-  if (r.length < 10) return null;
-  const acc = r.reduce((a, b) => a + b, 0) / r.length;
-  if (acc >= 0.85 && state.diff.level < 3) { state.diff.level++; return 'up'; }
-  if (acc < 0.55 && state.diff.level > 1) { state.diff.level--; return 'down'; }
-  return null;
+  const changes = {};
+  let lockedHit = false;
+  MODE_KEYS.forEach(m => {
+    const r = state.diff.recents[m] || [];
+    if (r.length < 10) return;
+    const lv = state.diff.levels[m] || 1;
+    const acc = r.reduce((a, b) => a + b, 0) / r.length;
+    const need = m === 'order' ? 18 : 15;
+    if (acc >= 0.85 && r.length >= need && lv < 3) {
+      if (state.diff.lock) { lockedHit = true; return; }
+      state.diff.levels[m] = lv + 1;
+      state.diff.recents[m] = [];
+      changes[m] = 'up';
+    } else if (acc < 0.55 && lv > 1) {
+      state.diff.levels[m] = lv - 1;
+      state.diff.recents[m] = [];
+      changes[m] = 'down';
+    }
+  });
+  session.diffChanges = changes;
+  session.lockedHit = lockedHit;
 }
 
 function finishSession() {
@@ -1311,7 +1382,7 @@ function finishSession() {
   const keys = Object.keys(state.days).sort();
   while (keys.length > 60) delete state.days[keys.shift()];
   /* trudność */
-  session.diffChange = evaluateDifficulty();
+  evaluateDifficulty();
   saveState();
   updateHud();
   renderResult();
@@ -1396,7 +1467,7 @@ function swapQuestion() {
   session.swaps++;
   const L = getLesson(session.lessonId);
   const cur = session.qs[session.i];
-  session.qs[session.i] = freshQuestion(session.mode, L, cur.type, cur.item.id);
+  session.qs[session.i] = freshQuestion(session.mode, L, cur.type, cur.item.id, session.lv);
   renderPlay();
   toast(`Nowe pytanie (zostały ${MAX_SWAPS - session.swaps})`);
 }
@@ -1447,7 +1518,7 @@ function levelUpOverlay(lv) {
   $('#ov-ok', ov).addEventListener('click', () => ov.remove());
 }
 
-function diffOverlay(newLevel) {
+function diffOverlay(newLevel, modeKey) {
   const d = DIFFS[newLevel];
   const ov = document.createElement('div');
   ov.className = 'overlay';
@@ -1455,6 +1526,7 @@ function diffOverlay(newLevel) {
     <div class="panel">
       <div class="big">🎯</div>
       <h2>Nowy poziom: ${d.code}!</h2>
+      <p class="sub" style="margin:-2px 0 10px">${modeKey ? MODES[modeKey].icon + ' ' + esc(MODES[modeKey].title) : ''}</p>
       <div class="demos">
         ${[1, 2, 3].map(n => `<span class="dbadge ${DIFFS[n].color} ${n === newLevel ? 'active' : ''}">${DIFFS[n].code}</span>`).join('')}
       </div>
@@ -1469,8 +1541,18 @@ function diffOverlay(newLevel) {
    WIDOKI
 ========================================================= */
 const view = $('#view');
+let lastView = { name: 'home', arg: null };
+
+function toggleDiffLock() {
+  state.diff.lock = !state.diff.lock;
+  saveState();
+  updateHud();
+  toast(state.diff.lock ? '🔒 Zostajesz na aktualnych poziomach trudności' : '🔓 Awans automatyczny włączony');
+  go(lastView.name, lastView.arg);
+}
 
 function go(name, arg) {
+  lastView = { name, arg };
   document.body.classList.remove('playing');
   document.querySelectorAll('.navbtn').forEach(b =>
     b.classList.toggle('active', (name === 'progress' ? 'progress' : 'home') === b.dataset.go));
@@ -1510,8 +1592,8 @@ function renderHome() {
     : (state.streak > 0
       ? '⚠️ Zrób dziś jedną sesję, żeby nie stracić serii!'
       : TIERS[ti].msg);
-  const d = diffInfo();
-  const ra = recentAcc();
+  const lvMax = maxLv();
+  const dMax = DIFFS[lvMax];
   const install = deferredPrompt
     ? `<div class="install" id="install-banner">📱 <span>Zainstaluj MultiTalking na telefonie</span>
          <button id="install-btn">Zainstaluj</button></div>` : '';
@@ -1537,15 +1619,15 @@ function renderHome() {
       <div class="bar"><i style="width:${levelPct()}%"></i></div>
     </div>
     <div class="diffbar">
-      <span class="dbadge ${d.color}">${d.code}</span>
+      <span class="dbadge ${dMax.color}">${dMax.code}</span>
       <div class="dtext">
-        <b>Trudność: ${d.code} · ${esc(d.name)} <span style="color:var(--muted);font-weight:600">×${d.mult} XP</span></b>
-        <span>${ra === null ? 'Rośnie automatycznie w miarę skutecznych odpowiedzi.' :
-          `Skuteczność z ostatnich ${state.diff.recent.length} pytań: <b>${Math.round(ra * 100)}%</b> — ` +
-          (state.diff.level < 3
-            ? `do awansu potrzebne ≥85%.`
-            : 'najwyższy poziom! 🏆')}</span>
+        <b>Poziom trudności wg trybu</b>
+        <div class="dminis">${MODE_KEYS.map(m => `<span class="dmini" title="${esc(MODES[m].title)}">${MODES[m].icon}<i class="${DIFFS[modeLv(m)].color}">${DIFFS[modeLv(m)].code}</i></span>`).join('')}</div>
+        <span>Awans przy ≥85% skuteczności (15 pytań, a w układaniu słów 18). ${state.diff.lock ? '🔒 Awans zablokowany.' : ''}</span>
       </div>
+      <button class="switch ${state.diff.lock ? 'on' : ''}" id="diff-lock" role="switch"
+        aria-checked="${state.diff.lock}" aria-label="Zablokuj awans trudności"
+        title="Nie zwiększaj automatycznie poziomu trudności"><i></i></button>
     </div>
     <div class="week" aria-label="Aktywność w ostatnich 7 dniach">
       ${wd.map(w => `<div class="wday"><div class="wd ${w.count > 0 ? 'on' : ''} ${w.today ? 'today' : ''}">${w.count > 0 ? '✓' : ''}</div><span>${w.day}</span></div>`).join('')}
@@ -1567,6 +1649,8 @@ function renderHome() {
 
   view.querySelectorAll('[data-lesson]').forEach(b =>
     b.addEventListener('click', () => go('lesson', b.dataset.lesson)));
+  const lockBtn = $('#diff-lock');
+  if (lockBtn) lockBtn.addEventListener('click', toggleDiffLock);
 
   const ib = $('#install-btn');
   if (ib) ib.addEventListener('click', async () => {
@@ -1582,7 +1666,6 @@ function renderHome() {
 function renderLesson(lessonId) {
   const L = getLesson(lessonId);
   const ls = lessonStats(L);
-  const d = diffInfo();
 
   view.innerHTML = `
     <div class="backbar">
@@ -1596,7 +1679,6 @@ function renderLesson(lessonId) {
       </div>
     </div>
     <div class="lesson-chips">
-      <span class="chipc"><span class="dbadge ${d.color}">${d.code}</span> trudność</span>
       <span class="chipc">📚 <b>${ls.total}</b> haseł</span>
       <span class="chipc">✅ <b>${ls.acc === null ? '—' : ls.acc + '%'}</b> skuteczność</span>
       <span class="chipc">🔁 <b>${ls.seen}</b> powtórzonych</span>
@@ -1607,7 +1689,7 @@ function renderLesson(lessonId) {
         const acc = modeAccuracy(k);
         return `<button class="mode" data-mode="${k}" style="--d:${i}">
           <span class="ico">${MODES[k].icon}</span>
-          <span class="t">${MODES[k].title}</span>
+          <span class="t">${MODES[k].title} <i class="dbadge sm ${DIFFS[modeLv(k)].color}">${DIFFS[modeLv(k)].code}</i></span>
           <span class="d">${MODES[k].desc}</span>
           <span class="acc">${acc === null ? 'jeszcze nie ćwiczyłeś' : 'skuteczność ' + acc + '%'}
             ${acc !== null ? miniRing(acc) : ''}</span>
@@ -1615,7 +1697,7 @@ function renderLesson(lessonId) {
       }).join('')}
       <button class="mode wide kombi" data-mode="kombi" style="--d:4">
         <span class="ico">${MODES.kombi.icon}</span>
-        <span class="t">${MODES.kombi.title}</span>
+        <span class="t">${MODES.kombi.title} <i class="dbadge sm ${DIFFS[modeLv('kombi')].color}">${DIFFS[modeLv('kombi')].code}</i></span>
         <span class="d">${MODES.kombi.desc}</span>
       </button>
     </div>
@@ -1631,7 +1713,7 @@ function renderPlay() {
   document.body.classList.add('playing');
   const q = session.qs[session.i];
   const L = getLesson(session.lessonId);
-  const d = diffInfo();
+  const d = DIFFS[session.lv];
   const meta = `${L.icon} ${esc(L.title)} · ${MODES[session.mode].icon} ${MODES[session.mode].title}` +
     ` · pytanie ${session.i + 1}/${SESSION_LEN}`;
 
@@ -1673,7 +1755,7 @@ function showFeedback(ok, correctHtml, yourHtml) {
   fb.className = 'fb ' + (ok ? 'ok' : 'bad');
   const notes = [];
   if (q.hinted) notes.push('<span class="xpnote">z podpowiedzią</span>');
-  if (state.diff.level > 1) notes.push(`<span class="xpnote">XP ×${diffInfo().mult} · ${diffInfo().code}</span>`);
+  if (session.lv > 1) notes.push(`<span class="xpnote">XP ×${DIFFS[session.lv].mult} · ${DIFFS[session.lv].code}</span>`);
   fb.innerHTML = `
     <div class="fbtitle">${ok ? '✅ Dobrze!' : '❌ Błąd'}</div>
     <div class="fbpair">
@@ -1730,7 +1812,7 @@ function renderOrder(q) {
   const body = $('#qbody');
   body.innerHTML = `
     <div class="prompt pl">${esc(q.item.pl)}</div>
-    <p class="hint">Ułóż po hiszpańsku — dotknij słów w dobrej kolejności</p>
+    <p class="hint">Ułóż po hiszpańsku — dotknij słów w dobrej kolejności${q.dstr && q.dstr.length ? ' 🔀 część słów to zmyłki' : ''}</p>
     <div class="answerrow" id="ansrow"></div>
     <div class="chips" id="chipsrow"></div>
     <button class="btn wide" id="check-btn" disabled>Sprawdź</button>
@@ -1773,11 +1855,22 @@ function renderOrder(q) {
     if (session.answered) return;
     const answer = q.placed.map(c => c.w).join(' ');
     const ok = norm(answer) === norm(q.item.es);
+    let your = answer;
+    if (!ok && q.dstr && q.dstr.length) {
+      const need = q.words.slice();
+      const extras = [];
+      q.placed.forEach(c => {
+        const i = need.indexOf(c.w);
+        if (i >= 0) need.splice(i, 1);
+        else extras.push(c.w);
+      });
+      if (extras.length) your = answer + ` (zmyłka: ${extras.join(', ')})`;
+    }
     recordResult(q, ok);
     ansrow.querySelectorAll('.chip').forEach(c => { c.style.pointerEvents = 'none'; });
     chipsrow.querySelectorAll('.chip').forEach(c => { c.classList.add('used'); });
     checkBtn.disabled = true;
-    showFeedback(ok, esc(q.item.es), ok ? '' : esc(answer));
+    showFeedback(ok, esc(q.item.es), ok ? '' : esc(your));
   });
 
   redraw();
@@ -1805,7 +1898,7 @@ function renderTranslate(q) {
     const val = input.value;
     if (!val.trim()) { toast('Wpisz tłumaczenie'); input.focus(); return; }
     /* B1: akcenty wymagane */
-    const cmp = state.diff.level >= 3 ? normStrict : norm;
+    const cmp = session.lv >= 3 ? normStrict : norm;
     const ok = cmp(val) === cmp(q.answerTarget);
     recordResult(q, ok);
     input.disabled = true;
@@ -1818,7 +1911,8 @@ function renderTranslate(q) {
 }
 
 function speakThreshold() {
-  return state.diff.level === 1 ? 0.55 : state.diff.level === 2 ? 0.6 : 0.7;
+  const lv = session ? session.lv : 1;
+  return lv === 1 ? 0.55 : lv === 2 ? 0.6 : 0.7;
 }
 
 function renderSpeak(q) {
@@ -1915,8 +2009,10 @@ function renderResult() {
     : session.score >= 5 ? '¡Bien! 👍'
     : '¡Sigue practicando! 💪';
   const ti = tierIndex(state.streak);
-  const d = diffInfo();
+  const d = DIFFS[session.lv];
   const C = 389.56;
+  const chKey = Object.keys(session.diffChanges || {})[0];
+  const chUp = !!chKey && session.diffChanges[chKey] === 'up';
 
   if (session.streakUp || session.score === total) confettiBurst();
 
@@ -1946,7 +2042,7 @@ function renderResult() {
         <div><b>🔥 ${state.streak}</b><span>${state.streak === 1 ? 'dzień serii' : 'dni serii'}</span></div>
       </div>
       ${session.streakUp ? `<p class="sub" style="margin-top:-8px">🦜 Postać rośnie — seria przedłużona!</p>` : ''}
-      ${session.diffChange === 'up' ? `<p class="sub" style="margin-top:-8px;color:var(--ok)"><b>🎯 Trudność rośnie do ${DIFFS[state.diff.level].code}!</b></p>` : ''}
+      ${chUp ? `<p class="sub" style="margin-top:-8px;color:var(--ok)"><b>🎯 Trudność w trybie ${MODES[chKey].icon} rośnie do ${DIFFS[state.diff.levels[chKey]].code}!</b></p>` : ''}
       <div class="resbtns">
         <button class="btn wide" id="again">🔁 Jeszcze raz</button>
         <button class="btn ghost wide" id="other">🔀 Zmień tryb</button>
@@ -1986,11 +2082,13 @@ function renderResult() {
 
   /* sekwencja nakładek: XP → trudność */
   if (session.levelUp) setTimeout(() => levelUpOverlay(level()), 700);
-  if (session.diffChange === 'up') {
-    setTimeout(() => diffOverlay(state.diff.level), session.levelUp ? 2300 : 900);
+  if (chUp) {
+    setTimeout(() => diffOverlay(state.diff.levels[chKey], chKey), session.levelUp ? 2300 : 900);
     confettiBurst();
-  } else if (session.diffChange === 'down') {
-    setTimeout(() => toast(`💪 Skuteczność spadła — poziom trudności: ${diffInfo().code}. Potrenuj spokojnie!`), 1400);
+  } else if (chKey && session.diffChanges[chKey] === 'down') {
+    setTimeout(() => toast(`💪 Skuteczność w trybie ${MODES[chKey].icon} spadła — poziom: ${DIFFS[state.diff.levels[chKey]].code}. Potrenuj spokojnie!`), 1400);
+  } else if (session.lockedHit) {
+    setTimeout(() => toast('🎯 Świetny wynik! 🔒 Awans zablokowany — odblokuj go na ekranie głównym, jeśli chcesz trudniejsze zadania.'), 1400);
   }
 }
 
@@ -1998,8 +2096,6 @@ function renderResult() {
 function renderProgress() {
   const totalItems = LESSONS.reduce((n, l) => n + l.words.length + l.sentences.length, 0);
   const done = Object.keys(state.items).length;
-  const d = diffInfo();
-  const ra = recentAcc();
   const wd = weekDays();
 
   view.innerHTML = `
@@ -2014,18 +2110,21 @@ function renderProgress() {
       <div class="stat"><b>${esc(TIERS[tierIndex(state.streak)].name)}</b><span>poziom postaci</span></div>
     </div>
 
-    <div class="section-title">🎯 Poziom trudności</div>
+    <div class="section-title"><span>🎯 Poziom trudności wg trybu</span>
+      <button class="switch ${state.diff.lock ? 'on' : ''}" id="diff-lock" role="switch"
+        aria-checked="${state.diff.lock}" aria-label="Zablokuj awans trudności"
+        title="Nie zwiększaj automatycznie poziomu trudności"><i></i></button>
+    </div>
+    <div class="dminis big">${MODE_KEYS.map(m => `<span class="dmini" title="${esc(MODES[m].title)}: skuteczność z ostatnich odpowiedzi ${recentAcc(m) === null ? '—' : Math.round(recentAcc(m) * 100) + '%'}">${MODES[m].icon}<i class="${DIFFS[modeLv(m)].color}">${DIFFS[modeLv(m)].code}</i></span>`).join('')}</div>
     <div class="ladder">
-      ${[1, 2, 3].map(n => `<div class="lstep ${state.diff.level >= n ? 'on' : ''} ${state.diff.level === n ? 'now' : ''}">
+      ${[1, 2, 3].map(n => `<div class="lstep ${maxLv() >= n ? 'on' : ''} ${maxLv() === n ? 'now' : ''}">
         <span class="lb">${DIFFS[n].code}</span><span class="ln">${esc(DIFFS[n].name)}</span>
       </div>`).join('')}
     </div>
     <div class="diffinfo">
-      <b>Aktualnie: ${d.code} · ${esc(d.name)} (XP ×${d.mult})</b><br>
-      ${esc(d.note)}.<br>
-      ${ra === null ? 'Poziom rośnie po ~10 odpowiedziach w sesjach.'
-        : `Skuteczność z ostatnich ${state.diff.recent.length} odpowiedzi: <b>${Math.round(ra * 100)}%</b>
-           — awans przy <b>≥85%</b>, spadek poniżej <b>55%</b>.`}
+      <b>Najwyższy poziom: ${DIFFS[maxLv()].code} · ${esc(DIFFS[maxLv()].name)} (XP ×${DIFFS[maxLv()].mult})</b><br>
+      Awans przy <b>≥85%</b> skuteczności z ostatnich <b>15</b> pytań (w układaniu słów z <b>18</b>, żeby nie rósł zbyt szybko); spadek poniżej <b>55%</b>.<br>
+      ${state.diff.lock ? '🔒 <b>Awans zablokowany</b> — zadania zostają na aktualnych poziomach.' : '🔓 Awans automatyczny aktywny — przełącznik u góry pozwala go zablokować.'}
     </div>
 
     <div class="section-title">Aktywność (7 dni)</div>
@@ -2081,6 +2180,8 @@ function renderProgress() {
       renderProgress();
     }
   });
+  const lockBtn = $('#diff-lock');
+  if (lockBtn) lockBtn.addEventListener('click', toggleDiffLock);
 }
 
 /* =========================================================

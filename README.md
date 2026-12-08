@@ -4,11 +4,19 @@ Mobilna aplikacja PWA do nauki hiszpańskiego dla osób mówiących po polsku.
 
 ## Funkcje
 
+- **Adaptacyjny poziom trudności A1 → A2 → B1** — rośnie automatycznie w miarę
+  skutecznych odpowiedzi (awans przy ≥85% z ostatnich 20 pytań, spadek poniżej 55%),
+  mnożnik XP ×1 / ×1,5 / ×2, trudniejsze dystraktory, dłuższe zdania, akcenty
+  wymagane na B1
+- **Podpowiedzi i podmiana pytania** — 💡 podpowiedź (eliminuje opcje / wstawia słowo /
+  dzieli zdanie, koszt: połowa XP) oraz 🔁 zmiana pytania (2 razy na sesję)
+- **Tłumaczenia po każdym zadaniu** — karta ES/PL w informacji zwrotnej, sekcja
+  „Do powtórki" i pełne tłumaczenia z sesji na ekranie wyniku
 - **5 trybów ćwiczeń:**
   - 🎯 Wybór odpowiedzi
   - 🧩 Układanie słów
   - ✍️ Tłumaczenie (z podpowiedzią)
-  - 🎤 Wymowa (lektor + rozpoznawanie mowy)
+  - 🎤 Wymowa (lektor + rozpoznawanie mowy, próg zależny od trudności)
   - 🌀 Lekcja kombinacyjna — wszystkie tryby w jednej sesji
 - **5 lekcji tematycznych:**
   - 🇪🇸 Podstawy (na co dzień)

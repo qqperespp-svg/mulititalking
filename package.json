@@ -1,0 +1,9 @@
+{
+  "name": "mulititalking",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MultiTalking — PWA do nauki hiszpańskiego",
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}

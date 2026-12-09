@@ -73,23 +73,38 @@ python3 -m http.server 8080
 | `icon-*.png` | Ikony aplikacji |
 
 
-## Chmura (Supabase) — konfiguracja kont
+## Chmura (Neon) — konta i synchronizacja
 
-1. Załóż darmowy projekt na [supabase.com](https://supabase.com) → **New project**.
-2. **Authentication → Providers → Email** → wyłącz „Confirm email" → **Save**
-   (rejestracja zadziała od razu bez potwierdzania skrzynki).
-3. **SQL Editor** → wklej i uruchom:
+Backend to **własne funkcje Vercel** (`/api/*`) + baza **Neon (Postgres)**:
+
+- `POST /api/register`, `POST /api/login` — konta e-mail + hasło (hash: scrypt po
+  stronie serwera), token HMAC ważny30 dni;
+- `GET|PUT /api/progress` — zapis i odczyt całego postępu (Bearer token);
+- `GET /api/health` — status konfiguracji.
+
+Hasła i klucze leżą **wyłącznie w zmiennych środowiskowych Vercel**
+(`DATABASE_URL`, `TOKEN_SECRET`) — nigdy w kodzie strony.
+
+### Konfiguracja (raz)
+
+1. Utwórz projekt na [neon.tech](https://neon.tech) (darmowy plan wystarczy).
+2. Przekaż agentowi jedno z:
+   - **klucz API konta Neon** (Console → Account Settings → API Keys) — agent
+     sam utworzy projekt, uruchomi schemat i wpisze zmienne do Vercel, albo
+   - **connection string (pooled)** istniejącego projektu — agent wykona schemat
+     i wpisze zmienne.
+3. Schemat bazy (agent i tak go uruchomi):
 
 ```sql
-create table if not exists public.progress (
-  user_id uuid primary key references auth.users on delete cascade,
+create table if not exists accounts (
+  id uuid primary key default gen_random_uuid(),
+  email text unique not null,
+  pass_hash text not null,
+  created_at timestamptz not null default now()
+);
+create table if not exists progress (
+  account_id uuid primary key references accounts(id) on delete cascade,
   data jsonb not null,
   updated_at timestamptz not null default now()
 );
-alter table public.progress enable row level security;
-create policy "Users manage own progress" on public.progress
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 ```
-
-4. **Project Settings → API** → skopiuj *Project URL* i klucz *anon public*
-   i wklej je w `index.html` w stałą `SUPA = { url: '…', key: '…' }`.

@@ -126,7 +126,7 @@ html[data-theme="dark"] .bar{background:#2a2f38}
   background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
 .klab{font-size:14.5px;font-weight:700}
 
-/* —— konta (Supabase) i ręczny wybór poziomu —— */
+/* —— konta (Neon) i ręczny wybór poziomu —— */
 .authtabs{display:flex;gap:8px;margin:12px 0 6px}
 .atab{flex:1;padding:9px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);
   font-weight:800;font-size:14px;cursor:pointer;color:var(--muted);transition:.15s}
@@ -1081,45 +1081,22 @@ function saveState() {
 let state = loadState();
 
 /* =========================================================
-   KONTA I SYNC W CHMURZE (Supabase: auth + tabela progress)
+   KONTA I SYNC W CHMURZE (własne API /api + Neon Postgres)
 ========================================================= */
-const SUPA = { url: '', key: '' }; /* <- uzupełnij kluczami projektu Supabase */
 const SESSION_KEY = 'mulititalking_session';
 const DIRTY_KEY = 'mulititalking_dirty';
+const API_BASE = '/api';
 
-function supaConfigured() { return !!(SUPA.url && SUPA.key); }
 function readSession() {
   try { const r = localStorage.getItem(SESSION_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; }
 }
 let sessionUser = readSession();
+let apiState = 'unknown'; /* unknown | up | unconfigured | unreachable */
 let cloudPause = false; /* blokada zapisu podczas wyboru scalenia */
 let cloudTimer = null;
 
-function supaHeaders(token) {
-  const h = { apikey: SUPA.key, 'Content-Type': 'application/json' };
-  if (token) h.Authorization = 'Bearer ' + token;
-  return h;
-}
-async function supaFetch(path, opts) {
-  const res = await fetch(SUPA.url + path, opts);
-  let body = null;
-  try { body = await res.json(); } catch (e) { /* pusta odpowiedź */ }
-  if (!res.ok) {
-    const msg = (body && (body.error_description || body.msg || body.message || body.error)) || ('HTTP ' + res.status);
-    const err = new Error(msg);
-    err.status = res.status;
-    throw err;
-  }
-  return body;
-}
-function saveSession(s) {
-  const sess = {
-    access_token: s.access_token,
-    refresh_token: s.refresh_token,
-    expires_at: Date.now() + (s.expires_in || 3600) * 1000 - 60000,
-    email: (s.user && s.user.email) || s.email || '',
-    user_id: (s.user && s.user.id) || s.user_id || ''
-  };
+function saveSession(r) {
+  const sess = { token: r.token, email: r.email || '' };
   try { localStorage.setItem(SESSION_KEY, JSON.stringify(sess)); } catch (e) { /* podgląd */ }
   sessionUser = sess;
   return sess;
@@ -1128,28 +1105,32 @@ function clearSession() {
   try { localStorage.removeItem(SESSION_KEY); } catch (e) { /* podgląd */ }
   sessionUser = null;
 }
-async function supaRefresh() {
-  if (!sessionUser || !sessionUser.refresh_token) return false;
-  const body = await supaFetch('/auth/v1/token?grant_type=refresh_token', {
-    method: 'POST',
-    headers: supaHeaders(),
-    body: JSON.stringify({ refresh_token: sessionUser.refresh_token })
-  });
-  saveSession(body);
-  return true;
-}
-async function supaAuthed(path, opts) {
-  if (!sessionUser) throw new Error('Nie zalogowano');
-  if (sessionUser.expires_at < Date.now()) await supaRefresh();
+async function apiFetch(path, opts) {
   const o = Object.assign({}, opts || {});
-  o.headers = Object.assign({}, o.headers || {}, supaHeaders(sessionUser.access_token));
+  o.headers = Object.assign({ 'Content-Type': 'application/json' }, o.headers || {});
+  const res = await fetch(API_BASE + path, o);
+  let body = null;
+  try { body = await res.json(); } catch (e) { /* nie-JSON, np. strona404 */ }
+  if (!res.ok) {
+    const err = new Error((body && body.error) || ('HTTP ' + res.status));
+    err.status = res.status;
+    throw err;
+  }
+  return body;
+}
+async function apiAuthed(path, opts) {
+  if (!sessionUser || !sessionUser.token) throw new Error('Nie zalogowano');
+  const o = Object.assign({}, opts || {});
+  o.headers = Object.assign({}, o.headers || {}, { Authorization: 'Bearer ' + sessionUser.token });
   try {
-    return await supaFetch(path, o);
+    return await apiFetch(path, o);
   } catch (e) {
     if (e.status === 401) {
-      await supaRefresh();
-      o.headers = Object.assign({}, (opts && opts.headers) || {}, supaHeaders(sessionUser.access_token));
-      return await supaFetch(path, o);
+      clearSession();
+      updateAuthBtn();
+      const err = new Error('Sesja wygasła — zaloguj się ponownie');
+      err.status = 401;
+      throw err;
     }
     throw e;
   }
@@ -1164,7 +1145,7 @@ function setDirty() { try { localStorage.setItem(DIRTY_KEY, '1'); } catch (e) { 
 function clearDirty() { try { localStorage.removeItem(DIRTY_KEY); } catch (e) { /* podgląd */ } }
 
 function scheduleCloudSave() {
-  if (!sessionUser || cloudPause || !supaConfigured()) return;
+  if (!sessionUser || cloudPause || apiState !== 'up') return;
   setDirty();
   if (cloudTimer) clearTimeout(cloudTimer);
   cloudTimer = setTimeout(() => {
@@ -1173,16 +1154,15 @@ function scheduleCloudSave() {
   }, 2500);
 }
 async function cloudPush() {
-  if (!sessionUser) throw new Error('Nie zalogowano');
-  await supaAuthed('/rest/v1/progress', {
-    method: 'POST',
-    headers: { Prefer: 'resolution=merge-duplicates' },
-    body: JSON.stringify({ user_id: sessionUser.user_id, data: state, updated_at: new Date().toISOString() })
-  });
+  await apiAuthed('/progress', { method: 'PUT', body: JSON.stringify({ data: state }) });
 }
 async function cloudPull() {
-  const rows = await supaAuthed('/rest/v1/progress?user_id=eq.' + encodeURIComponent(sessionUser.user_id) + '&select=data,updated_at');
-  return rows && rows.length ? rows[0] : null;
+  try {
+    return await apiAuthed('/progress');
+  } catch (e) {
+    if (e.status === 404) return null;
+    throw e;
+  }
 }
 function adoptRemote(remote) {
   try {
@@ -1207,14 +1187,20 @@ async function cloudSyncNow() {
   return 'pulled';
 }
 async function cloudBoot() {
-  updateAuthBtn();
-  if (!sessionUser || !supaConfigured()) return;
+  if (sessionUser && !sessionUser.token) clearSession(); /* ewentualna sesja ze starej wersji */
   try {
-    if (sessionUser.expires_at < Date.now()) await supaRefresh();
+    const h = await apiFetch('/health');
+    apiState = h && h.configured ? 'up' : 'unconfigured';
+  } catch (e) {
+    apiState = 'unreachable';
+  }
+  updateAuthBtn();
+  if (apiState !== 'up' || !sessionUser) return;
+  try {
     const r = await cloudSyncNow();
     if (r === 'pulled') toast('☁️ Postęp wczytany z konta');
   } catch (e) {
-    if (e.status === 401) { clearSession(); updateAuthBtn(); toast('Sesja wygasła — zaloguj się ponownie'); }
+    if (e.status === 401) toast('Sesja wygasła — zaloguj się ponownie');
     /* inne błędy (brak sieci) — pracujemy lokalnie */
   }
 }
@@ -1241,32 +1227,16 @@ async function syncAfterAuth(kind) {
   }
 }
 async function doLogin(email, pass) {
-  const body = await supaFetch('/auth/v1/token?grant_type=password', {
-    method: 'POST',
-    headers: supaHeaders(),
-    body: JSON.stringify({ email: email, password: pass })
-  });
-  saveSession(body);
+  const r = await apiFetch('/login', { method: 'POST', body: JSON.stringify({ email: email, password: pass }) });
+  saveSession(r);
   await syncAfterAuth('login');
 }
 async function doRegister(email, pass) {
-  const body = await supaFetch('/auth/v1/signup', {
-    method: 'POST',
-    headers: supaHeaders(),
-    body: JSON.stringify({ email: email, password: pass })
-  });
-  if (body && body.access_token) {
-    saveSession(body);
-    await syncAfterAuth('register');
-  } else {
-    toast('Sprawdź skrzynkę e-mail i potwierdź konto, potem się zaloguj');
-  }
+  const r = await apiFetch('/register', { method: 'POST', body: JSON.stringify({ email: email, password: pass }) });
+  saveSession(r);
+  await syncAfterAuth('register');
 }
 function logout() {
-  if (sessionUser && supaConfigured()) {
-    const t = sessionUser.access_token;
-    fetch(SUPA.url + '/auth/v1/logout', { method: 'POST', headers: supaHeaders(t) }).catch(() => {});
-  }
   if (cloudTimer) { clearTimeout(cloudTimer); cloudTimer = null; }
   clearSession();
   clearDirty();
@@ -1276,7 +1246,7 @@ function logout() {
 function updateAuthBtn() {
   const b = $('#auth-btn');
   if (!b) return;
-  if (sessionUser && supaConfigured()) {
+  if (sessionUser && sessionUser.token) {
     b.textContent = '☁️';
     b.title = 'Konto: ' + (sessionUser.email || '') + ' — postępy w chmurze';
   } else {
@@ -1288,7 +1258,8 @@ function updateAuthBtn() {
 /* --- nakładki: logowanie / konto / scalenie postępów --- */
 function authOverlay() {
   if (document.body.classList.contains('playing')) { toast('Zakończ sesję, żeby zarządzać kontem'); return; }
-  if (!supaConfigured()) { toast('Chmura nie jest skonfigurowana — uzupełnij klucze Supabase w index.html'); return; }
+  if (apiState === 'unconfigured') { toast('Chmura nie jest skonfigurowana — backend czeka na klucz Neon'); return; }
+  if (apiState === 'unreachable') { toast('Brak połączenia z serwerem — spróbuj później'); return; }
   if (sessionUser) { accountOverlay(); return; }
   const ov = document.createElement('div');
   ov.className = 'overlay';

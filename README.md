@@ -34,7 +34,13 @@ Mobilna aplikacja PWA do nauki hiszpańskiego dla osób mówiących po polsku.
 - **Rozwój postaci za regularność** (jak w Duolingo): maskotka rośnie ze serią dni 🔥 — od jaja po złotą papugę
 - **Animacje**: konfetti, nakładka awansu poziomu, płynne przejścia
 - **Ciemny motyw** 🌙 (przełącznik w pasku górnym)
-- **Zapis postępu**: XP, poziomy, serie, statystyki (localStorage)
+- **Konta w chmurze (Supabase)** — rejestracja e-mail + hasło; postępy synchronizują
+  się automatycznie między urządzeniami. Przy pierwszym logowaniu wybierasz, czy
+  wgrać obecny postęp na konto, czy użyć postępu z konta. Tryb offline działa
+  lokalnie, a zmiany synchronizują się przy następnym połączeniu
+- **Ręczny wybór poziomu trudności** — kliknij chip trybu (ekran główny / Postępy),
+  żeby ustawić A1 / A2 / B1 na stałe (📌) albo wrócić do trybu AUTO
+- **Zapis postępu**: XP, poziomy, serie, statystyki (localStorage + chmura po zalogowaniu)
 - **Offline**: service worker cache'uje aplikację
 - **Instalowalna jako PWA** na telefonie
 
@@ -65,3 +71,25 @@ python3 -m http.server 8080
 | `manifest.json` | Manifest PWA |
 | `sw.js` | Service worker (tryb offline) |
 | `icon-*.png` | Ikony aplikacji |
+
+
+## Chmura (Supabase) — konfiguracja kont
+
+1. Załóż darmowy projekt na [supabase.com](https://supabase.com) → **New project**.
+2. **Authentication → Providers → Email** → wyłącz „Confirm email" → **Save**
+   (rejestracja zadziała od razu bez potwierdzania skrzynki).
+3. **SQL Editor** → wklej i uruchom:
+
+```sql
+create table if not exists public.progress (
+  user_id uuid primary key references auth.users on delete cascade,
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.progress enable row level security;
+create policy "Users manage own progress" on public.progress
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+```
+
+4. **Project Settings → API** → skopiuj *Project URL* i klucz *anon public*
+   i wklej je w `index.html` w stałą `SUPA = { url: '…', key: '…' }`.

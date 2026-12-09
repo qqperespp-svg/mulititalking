@@ -126,6 +126,18 @@ html[data-theme="dark"] .bar{background:#2a2f38}
   background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
 .klab{font-size:14.5px;font-weight:700}
 
+/* —— konta (Supabase) i ręczny wybór poziomu —— */
+.authtabs{display:flex;gap:8px;margin:12px 0 6px}
+.atab{flex:1;padding:9px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);
+  font-weight:800;font-size:14px;cursor:pointer;color:var(--muted);transition:.15s}
+.atab.on{border-color:var(--red);color:var(--ink);background:rgba(200,16,46,.07)}
+.lvrow{display:flex;gap:8px;justify-content:center}
+.lvbtn{flex:1;padding:12px 4px;border-radius:13px;border:2px solid var(--line);background:var(--card);
+  font-weight:900;font-size:15px;cursor:pointer;color:var(--muted);transition:.15s}
+.lvbtn.on{border-color:var(--red);color:var(--ink);background:rgba(200,16,46,.08);transform:translateY(-2px)}
+.lvbtn.auto.on{border-color:var(--ok);background:var(--ok-bg)}
+.dmini[data-m]:hover{border-color:var(--red)}
+
 /* aktywność 7 dni */
 .week{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--card);
   border:1px solid var(--line);border-radius:var(--r);padding:11px 13px;box-shadow:var(--shadow);
@@ -514,6 +526,7 @@ html[data-theme="dark"] #toast{background:#3a4150;border:1px solid #4a5262}
     <div class="brand">🇪🇸 MultiTalking</div>
     <div class="hud">
       <span class="pill diff d1" id="hud-diff" title="Poziom trudności wg trybu">A1</span>
+      <button class="iconbtn" id="auth-btn" aria-label="Konto i synchronizacja" title="Zaloguj się, aby zapisywać postępy w chmurze">👤</button>
       <button class="iconbtn" id="theme-btn" aria-label="Zmień motyw jasny/ciemny" title="Zmień motyw">🌙</button>
       <span class="pill" id="pill-streak" title="Seria dni">🔥 <b id="hud-streak">0</b></span>
       <span class="pill" title="Punkty XP">⭐ <b id="hud-xp">0</b></span>
@@ -949,10 +962,53 @@ function coverage(m, lv) {
 }
 function diffTitle(m) {
   const lv = modeLv(m);
-  if (lv >= 3) return MODES[m].title + ' · 🏆 najwyższy poziom';
+  const pin = (state.diff.fixed && state.diff.fixed[m]) ? ' · 📌 ręcznie' : '';
+  if (lv >= 3) return MODES[m].title + ' · 🏆 najwyższy poziom' + pin;
   const cov = Math.round(coverage(m, lv) * 100);
   const ra = recentAcc(m);
-  return MODES[m].title + ` · materiał ${cov}%` + (ra !== null ? ` · skut. ${Math.round(ra * 100)}%` : '');
+  return MODES[m].title + ` · materiał ${cov}%` + (ra !== null ? ` · skut. ${Math.round(ra * 100)}%` : '') + pin;
+}
+function setLevelManual(m, lv) {
+  state.diff.levels[m] = lv;
+  state.diff.recents[m] = [];
+  state.diff.fixed[m] = true;
+  saveState();
+  updateHud();
+  toast(`📌 ${MODES[m].icon} ${MODES[m].title}: poziom ${DIFFS[lv].code} ustalony ręcznie — bez automatycznych zmian`);
+}
+function setLevelAuto(m) {
+  state.diff.fixed[m] = false;
+  saveState();
+  updateHud();
+  toast(`🔄 ${MODES[m].icon} ${MODES[m].title}: wraca tryb automatyczny`);
+}
+function levelPickerOverlay(m) {
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  const draw = () => {
+    const lv = modeLv(m);
+    const fixed = !!(state.diff.fixed && state.diff.fixed[m]);
+    ov.innerHTML = `
+      <div class="panel">
+        <div class="big">${MODES[m].icon}</div>
+        <h2>Poziom: ${esc(MODES[m].title)}</h2>
+        <p class="sub" style="margin:-2px 0 12px">${fixed ? '📌 Ustawiony ręcznie — poziom nie zmieni się sam' : '🔄 Tryb automatyczny — poziom dostosowuje się do Twoich wyników'}</p>
+        <div class="lvrow">
+          ${[1, 2, 3].map(n => `<button class="lvbtn ${lv === n ? 'on' : ''}" data-lv="${n}">${DIFFS[n].code}</button>`).join('')}
+          <button class="lvbtn auto ${!fixed ? 'on' : ''}" data-lv="0">AUTO</button>
+        </div>
+        <p class="tiny" style="text-align:center;margin-top:12px">A1 / A2 / B1 — ustala poziom na stałe (📌). AUTO — automatyczna regulacja: awans po przerobieniu całego materiału poziomu, spadek przy słabych wynikach.</p>
+        <button class="btn ghost wide" id="lp-close" style="margin-top:10px">Zamknij</button>
+      </div>`;
+    ov.querySelectorAll('.lvbtn').forEach(b => b.addEventListener('click', () => {
+      const n = +b.dataset.lv;
+      if (n === 0) setLevelAuto(m); else setLevelManual(m, n);
+      draw();
+    }));
+    $('#lp-close', ov).addEventListener('click', () => ov.remove());
+  };
+  draw();
+  document.body.appendChild(ov);
 }
 
 /* =========================================================
@@ -967,7 +1023,8 @@ function freshState() {
   return { xp: 0, streak: 0, lastDay: null, sessions: 0, stats, items: {},
     diff: { levels: { choice: 1, order: 1, translate: 1, speak: 1, kombi: 1 },
             recents: { choice: [], order: [], translate: [], speak: [], kombi: [] },
-            lock: false },
+            lock: false,
+            fixed: { choice: false, order: false, translate: false, speak: false, kombi: false } },
     kombiTypes: { choice: true, order: true, translate: true, speak: true },
     days: {} };
 }
@@ -1005,6 +1062,9 @@ function loadState() {
     if (!KOMBI_TYPES.some(t => base.kombiTypes[t])) {
       base.kombiTypes = { choice: true, order: true, translate: true, speak: true };
     }
+    const fx = (s.diff && s.diff.fixed && typeof s.diff.fixed === 'object') ? s.diff.fixed : {};
+    base.diff.fixed = {};
+    MODE_KEYS.forEach(k => { base.diff.fixed[k] = !!fx[k]; });
     base.days = (s.days && typeof s.days === 'object') ? s.days : {};
     return base;
   } catch (e) {
@@ -1015,9 +1075,330 @@ function loadState() {
 function saveState() {
   memoryState = state;
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* podgląd w ramce */ }
+  scheduleCloudSave();
 }
 
 let state = loadState();
+
+/* =========================================================
+   KONTA I SYNC W CHMURZE (Supabase: auth + tabela progress)
+========================================================= */
+const SUPA = { url: '', key: '' }; /* <- uzupełnij kluczami projektu Supabase */
+const SESSION_KEY = 'mulititalking_session';
+const DIRTY_KEY = 'mulititalking_dirty';
+
+function supaConfigured() { return !!(SUPA.url && SUPA.key); }
+function readSession() {
+  try { const r = localStorage.getItem(SESSION_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; }
+}
+let sessionUser = readSession();
+let cloudPause = false; /* blokada zapisu podczas wyboru scalenia */
+let cloudTimer = null;
+
+function supaHeaders(token) {
+  const h = { apikey: SUPA.key, 'Content-Type': 'application/json' };
+  if (token) h.Authorization = 'Bearer ' + token;
+  return h;
+}
+async function supaFetch(path, opts) {
+  const res = await fetch(SUPA.url + path, opts);
+  let body = null;
+  try { body = await res.json(); } catch (e) { /* pusta odpowiedź */ }
+  if (!res.ok) {
+    const msg = (body && (body.error_description || body.msg || body.message || body.error)) || ('HTTP ' + res.status);
+    const err = new Error(msg);
+    err.status = res.status;
+    throw err;
+  }
+  return body;
+}
+function saveSession(s) {
+  const sess = {
+    access_token: s.access_token,
+    refresh_token: s.refresh_token,
+    expires_at: Date.now() + (s.expires_in || 3600) * 1000 - 60000,
+    email: (s.user && s.user.email) || s.email || '',
+    user_id: (s.user && s.user.id) || s.user_id || ''
+  };
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify(sess)); } catch (e) { /* podgląd */ }
+  sessionUser = sess;
+  return sess;
+}
+function clearSession() {
+  try { localStorage.removeItem(SESSION_KEY); } catch (e) { /* podgląd */ }
+  sessionUser = null;
+}
+async function supaRefresh() {
+  if (!sessionUser || !sessionUser.refresh_token) return false;
+  const body = await supaFetch('/auth/v1/token?grant_type=refresh_token', {
+    method: 'POST',
+    headers: supaHeaders(),
+    body: JSON.stringify({ refresh_token: sessionUser.refresh_token })
+  });
+  saveSession(body);
+  return true;
+}
+async function supaAuthed(path, opts) {
+  if (!sessionUser) throw new Error('Nie zalogowano');
+  if (sessionUser.expires_at < Date.now()) await supaRefresh();
+  const o = Object.assign({}, opts || {});
+  o.headers = Object.assign({}, o.headers || {}, supaHeaders(sessionUser.access_token));
+  try {
+    return await supaFetch(path, o);
+  } catch (e) {
+    if (e.status === 401) {
+      await supaRefresh();
+      o.headers = Object.assign({}, (opts && opts.headers) || {}, supaHeaders(sessionUser.access_token));
+      return await supaFetch(path, o);
+    }
+    throw e;
+  }
+}
+
+/* --- lokalny stan vs chmura --- */
+function hasLocalData() {
+  return !!(state && (state.xp > 0 || state.sessions > 0 || Object.keys(state.items || {}).length > 0));
+}
+function isDirty() { try { return localStorage.getItem(DIRTY_KEY) === '1'; } catch (e) { return false; } }
+function setDirty() { try { localStorage.setItem(DIRTY_KEY, '1'); } catch (e) { /* podgląd */ } }
+function clearDirty() { try { localStorage.removeItem(DIRTY_KEY); } catch (e) { /* podgląd */ } }
+
+function scheduleCloudSave() {
+  if (!sessionUser || cloudPause || !supaConfigured()) return;
+  setDirty();
+  if (cloudTimer) clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(() => {
+    cloudTimer = null;
+    cloudPush().then(() => clearDirty()).catch(() => { /* zostaje dirty — spróbujemy później */ });
+  }, 2500);
+}
+async function cloudPush() {
+  if (!sessionUser) throw new Error('Nie zalogowano');
+  await supaAuthed('/rest/v1/progress', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates' },
+    body: JSON.stringify({ user_id: sessionUser.user_id, data: state, updated_at: new Date().toISOString() })
+  });
+}
+async function cloudPull() {
+  const rows = await supaAuthed('/rest/v1/progress?user_id=eq.' + encodeURIComponent(sessionUser.user_id) + '&select=data,updated_at');
+  return rows && rows.length ? rows[0] : null;
+}
+function adoptRemote(remote) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(remote.data));
+    state = loadState();
+    memoryState = state;
+    clearDirty();
+    updateHud();
+    go(lastView.name, lastView.arg);
+  } catch (e) { /* awaryjnie zostajemy przy lokalnym */ }
+}
+/* polityka przy otwarciu: niezapisane zmiany → wgraj; inaczej serwer wygrywa */
+async function cloudSyncNow() {
+  const remote = await cloudPull();
+  if (!remote) {
+    if (hasLocalData()) { await cloudPush(); clearDirty(); return 'pushed'; }
+    return 'empty';
+  }
+  if (JSON.stringify(remote.data) === JSON.stringify(state)) { clearDirty(); return 'same'; }
+  if (isDirty()) { await cloudPush(); clearDirty(); return 'pushed'; }
+  adoptRemote(remote);
+  return 'pulled';
+}
+async function cloudBoot() {
+  updateAuthBtn();
+  if (!sessionUser || !supaConfigured()) return;
+  try {
+    if (sessionUser.expires_at < Date.now()) await supaRefresh();
+    const r = await cloudSyncNow();
+    if (r === 'pulled') toast('☁️ Postęp wczytany z konta');
+  } catch (e) {
+    if (e.status === 401) { clearSession(); updateAuthBtn(); toast('Sesja wygasła — zaloguj się ponownie'); }
+    /* inne błędy (brak sieci) — pracujemy lokalnie */
+  }
+}
+async function syncAfterAuth(kind) {
+  updateAuthBtn();
+  try {
+    const remote = await cloudPull();
+    const localFresh = hasLocalData();
+    if (remote && localFresh && JSON.stringify(remote.data) !== JSON.stringify(state)) {
+      cloudPause = true;
+      mergeOverlay(remote);
+    } else if (remote) {
+      adoptRemote(remote);
+      toast('☁️ Postęp wczytany z konta');
+    } else if (localFresh) {
+      await cloudPush();
+      clearDirty();
+      toast(kind === 'register' ? '☁️ Konto utworzone — obecny postęp zapisany w chmurze' : '☁️ Postęp zapisany na koncie');
+    } else {
+      toast(kind === 'register' ? '☁️ Konto utworzone — postępy będą zapisywane w chmurze' : '☁️ Zalogowano — postępy zapisują się w chmurze');
+    }
+  } catch (e) {
+    toast('Nie udało się zsynchronizować: ' + e.message);
+  }
+}
+async function doLogin(email, pass) {
+  const body = await supaFetch('/auth/v1/token?grant_type=password', {
+    method: 'POST',
+    headers: supaHeaders(),
+    body: JSON.stringify({ email: email, password: pass })
+  });
+  saveSession(body);
+  await syncAfterAuth('login');
+}
+async function doRegister(email, pass) {
+  const body = await supaFetch('/auth/v1/signup', {
+    method: 'POST',
+    headers: supaHeaders(),
+    body: JSON.stringify({ email: email, password: pass })
+  });
+  if (body && body.access_token) {
+    saveSession(body);
+    await syncAfterAuth('register');
+  } else {
+    toast('Sprawdź skrzynkę e-mail i potwierdź konto, potem się zaloguj');
+  }
+}
+function logout() {
+  if (sessionUser && supaConfigured()) {
+    const t = sessionUser.access_token;
+    fetch(SUPA.url + '/auth/v1/logout', { method: 'POST', headers: supaHeaders(t) }).catch(() => {});
+  }
+  if (cloudTimer) { clearTimeout(cloudTimer); cloudTimer = null; }
+  clearSession();
+  clearDirty();
+  updateAuthBtn();
+  toast('Wylogowano — postęp pozostał na tym urządzeniu');
+}
+function updateAuthBtn() {
+  const b = $('#auth-btn');
+  if (!b) return;
+  if (sessionUser && supaConfigured()) {
+    b.textContent = '☁️';
+    b.title = 'Konto: ' + (sessionUser.email || '') + ' — postępy w chmurze';
+  } else {
+    b.textContent = '👤';
+    b.title = 'Zaloguj się, aby zapisywać postępy w chmurze';
+  }
+}
+
+/* --- nakładki: logowanie / konto / scalenie postępów --- */
+function authOverlay() {
+  if (document.body.classList.contains('playing')) { toast('Zakończ sesję, żeby zarządzać kontem'); return; }
+  if (!supaConfigured()) { toast('Chmura nie jest skonfigurowana — uzupełnij klucze Supabase w index.html'); return; }
+  if (sessionUser) { accountOverlay(); return; }
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  let mode = 'login';
+  const draw = () => {
+    ov.innerHTML = `
+      <div class="panel">
+        <div class="big">👤</div>
+        <h2>${mode === 'login' ? 'Zaloguj się' : 'Załóż konto'}</h2>
+        <div class="authtabs">
+          <button class="atab ${mode === 'login' ? 'on' : ''}" data-tab="login">Zaloguj</button>
+          <button class="atab ${mode === 'register' ? 'on' : ''}" data-tab="register">Załóż konto</button>
+        </div>
+        <div class="inputrow"><input id="au-email" type="email" placeholder="adres e-mail" autocomplete="email" autocapitalize="none"></div>
+        <div class="inputrow"><input id="au-pass" type="password" placeholder="hasło (min. 6 znaków)" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}"></div>
+        ${mode === 'register' ? `<div class="inputrow"><input id="au-pass2" type="password" placeholder="powtórz hasło" autocomplete="new-password"></div>` : ''}
+        <button class="btn wide" id="au-go" style="margin-top:14px">${mode === 'login' ? 'Zaloguj się' : 'Utwórz konto'}</button>
+        <p class="tiny" style="text-align:center;margin-top:10px">Postępy zapisują się w chmurze — zaloguj się na dowolnym urządzeniu.</p>
+        <button class="btn ghost wide" id="au-close" style="margin-top:8px">Zamknij</button>
+      </div>`;
+    ov.querySelectorAll('.atab').forEach(t => t.addEventListener('click', () => { mode = t.dataset.tab; draw(); }));
+    $('#au-close', ov).addEventListener('click', () => ov.remove());
+    $('#au-go', ov).addEventListener('click', async () => {
+      const email = ($('#au-email', ov).value || '').trim();
+      const pass = $('#au-pass', ov).value || '';
+      const btn = $('#au-go', ov);
+      if (!email.includes('@')) { toast('Podaj poprawny adres e-mail'); return; }
+      if (pass.length < 6) { toast('Hasło musi mieć co najmniej 6 znaków'); return; }
+      if (mode === 'register') {
+        const pass2 = ($('#au-pass2', ov).value || '');
+        if (pass !== pass2) { toast('Hasła nie są identyczne'); return; }
+      }
+      btn.disabled = true;
+      btn.textContent = 'Czekam…';
+      try {
+        if (mode === 'login') await doLogin(email, pass);
+        else await doRegister(email, pass);
+        ov.remove();
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = mode === 'login' ? 'Zaloguj się' : 'Utwórz konto';
+        toast('Nie udało się: ' + e.message);
+      }
+    });
+  };
+  draw();
+  document.body.appendChild(ov);
+}
+function accountOverlay() {
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.innerHTML = `
+    <div class="panel">
+      <div class="big">✅</div>
+      <h2>Twoje konto</h2>
+      <p class="sub" style="margin:-2px 0 4px">${esc(sessionUser.email || '')}</p>
+      <p class="sub" style="margin:0 0 12px">☁️ Postępy zapisują się w chmurze</p>
+      <button class="btn wide" id="ac-sync">🔄 Synchronizuj teraz</button>
+      <button class="btn ghost wide" id="ac-logout" style="margin-top:8px">Wyloguj</button>
+      <button class="btn ghost wide" id="ac-close" style="margin-top:8px">Zamknij</button>
+    </div>`;
+  document.body.appendChild(ov);
+  $('#ac-sync', ov).addEventListener('click', async () => {
+    const b = $('#ac-sync', ov);
+    b.disabled = true; b.textContent = 'Synchronizuję…';
+    try {
+      const r = await cloudSyncNow();
+      ov.remove();
+      toast(r === 'pulled' ? '☁️ Postęp wczytany z konta'
+        : r === 'pushed' ? '☁️ Postęp zapisany w chmurze' : '✅ Postępy zgodne');
+    } catch (e) {
+      b.disabled = false; b.textContent = '🔄 Synchronizuj teraz';
+      toast('Nie udało się: ' + e.message);
+    }
+  });
+  $('#ac-logout', ov).addEventListener('click', () => { logout(); ov.remove(); });
+  $('#ac-close', ov).addEventListener('click', () => ov.remove());
+}
+function mergeOverlay(remote) {
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  const d = remote.data || {};
+  ov.innerHTML = `
+    <div class="panel">
+      <div class="big">☁️</div>
+      <h2>Znaleziono postęp na koncie</h2>
+      <p class="sub" style="margin:-2px 0 12px">Na koncie ${esc(sessionUser && sessionUser.email ? sessionUser.email : '')}: <b>${d.xp || 0} XP</b>, ${d.sessions || 0} sesji, seria ${d.streak || 0} 🔥.<br>Na tym urządzeniu: <b>${state.xp} XP</b>, ${state.sessions} sesji.</p>
+      <button class="btn wide" id="mg-here">📱 Zostaw obecny — wgraj na konto</button>
+      <button class="btn ghost wide" id="mg-cloud" style="margin-top:8px">☁️ Użyj postępu z konta</button>
+    </div>`;
+  document.body.appendChild(ov);
+  $('#mg-here', ov).addEventListener('click', async () => {
+    cloudPause = false;
+    ov.remove();
+    try { await cloudPush(); clearDirty(); toast('☁️ Obecny postęp wgrany na konto'); }
+    catch (e) { toast('Nie udało się wgrać: ' + e.message); }
+  });
+  $('#mg-cloud', ov).addEventListener('click', () => {
+    cloudPause = false;
+    ov.remove();
+    adoptRemote(remote);
+    toast('☁️ Użyto postępu z konta');
+  });
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && sessionUser && !cloudPause && isDirty() && !cloudTimer) {
+    cloudPush().then(() => clearDirty()).catch(() => {});
+  }
+});
 
 /* =========================================================
    NARZĘDZIA
@@ -1250,7 +1631,7 @@ function updateHud() {
   const badge = $('#hud-diff');
   badge.textContent = DIFFS[lvMax].code + (state.diff.lock ? ' 🔒' : '');
   badge.className = 'pill diff ' + DIFFS[lvMax].color;
-  badge.title = `Trudności: ${MODE_KEYS.map(m => MODES[m].icon + ' ' + modeLv(m)).join(' · ')}${state.diff.lock ? ' · awans zablokowany' : ''}`;
+  badge.title = `Trudności: ${MODE_KEYS.map(m => MODES[m].icon + ' ' + modeLv(m) + (state.diff.fixed && state.diff.fixed[m] ? '📌' : '')).join(' · ')}${state.diff.lock ? ' · awans zablokowany' : ''}`;
 }
 
 /* =========================================================
@@ -1400,6 +1781,7 @@ function evaluateDifficulty() {
   const changes = {};
   let lockedHit = false;
   MODE_KEYS.forEach(m => {
+    if (state.diff.fixed && state.diff.fixed[m]) return; /* poziom ustawiony ręcznie — nie ruszamy */
     const r = state.diff.recents[m] || [];
     const lv = state.diff.levels[m] || 1;
     const acc = r.length >= 10 ? r.reduce((a, b) => a + b, 0) / r.length : null;
@@ -1761,8 +2143,8 @@ function renderHome() {
       <span class="dbadge ${dMax.color}">${dMax.code}</span>
       <div class="dtext">
         <b>Poziom trudności wg trybu</b>
-        <div class="dminis">${MODE_KEYS.map(m => `<span class="dmini" title="${esc(diffTitle(m))}">${MODES[m].icon}<i class="${DIFFS[modeLv(m)].color}">${DIFFS[modeLv(m)].code}</i></span>`).join('')}</div>
-        <span>Awans po przerobieniu całego materiału poziomu i ≥70% skuteczności. ${state.diff.lock ? '🔒 Awans zablokowany.' : ''}</span>
+        <div class="dminis">${MODE_KEYS.map(m => `<span class="dmini" data-m="${m}" role="button" style="cursor:pointer" title="${esc(diffTitle(m))} — kliknij, aby ustawić poziom">${MODES[m].icon}<i class="${DIFFS[modeLv(m)].color}">${DIFFS[modeLv(m)].code}</i></span>`).join('')}</div>
+        <span>Awans po przerobieniu całego materiału poziomu i ≥70% skuteczności. ${state.diff.lock ? '🔒 Awans zablokowany.' : ''} Kliknij chip, aby ustawić poziom ręcznie.</span>
       </div>
       <button class="switch ${state.diff.lock ? 'on' : ''}" id="diff-lock" role="switch"
         aria-checked="${state.diff.lock}" aria-label="Zablokuj awans trudności"
@@ -1788,6 +2170,8 @@ function renderHome() {
 
   view.querySelectorAll('[data-lesson]').forEach(b =>
     b.addEventListener('click', () => go('lesson', b.dataset.lesson)));
+  view.querySelectorAll('.dmini[data-m]').forEach(el =>
+    el.addEventListener('click', () => levelPickerOverlay(el.dataset.m)));
   const lockBtn = $('#diff-lock');
   if (lockBtn) lockBtn.addEventListener('click', toggleDiffLock);
 
@@ -2261,7 +2645,7 @@ function renderProgress() {
         aria-checked="${state.diff.lock}" aria-label="Zablokuj awans trudności"
         title="Nie zwiększaj automatycznie poziomu trudności"><i></i></button>
     </div>
-    <div class="dminis big">${MODE_KEYS.map(m => `<span class="dmini" title="${esc(diffTitle(m))}">${MODES[m].icon}<i class="${DIFFS[modeLv(m)].color}">${DIFFS[modeLv(m)].code}</i></span>`).join('')}</div>
+    <div class="dminis big">${MODE_KEYS.map(m => `<span class="dmini" data-m="${m}" role="button" style="cursor:pointer" title="${esc(diffTitle(m))} — kliknij, aby ustawić poziom">${MODES[m].icon}<i class="${DIFFS[modeLv(m)].color}">${DIFFS[modeLv(m)].code}</i></span>`).join('')}</div>
     <div class="ladder">
       ${[1, 2, 3].map(n => `<div class="lstep ${maxLv() >= n ? 'on' : ''} ${maxLv() === n ? 'now' : ''}">
         <span class="lb">${DIFFS[n].code}</span><span class="ln">${esc(DIFFS[n].name)}</span>
@@ -2270,6 +2654,7 @@ function renderProgress() {
     <div class="diffinfo">
       <b>Najwyższy poziom: ${DIFFS[maxLv()].code} · ${esc(DIFFS[maxLv()].name)} (XP ×${DIFFS[maxLv()].mult})</b><br>
       Awans dopiero po <b>przerobieniu całego materiału</b> z aktualnego poziomu (100% haseł i zdań trybu) oraz przy skuteczności <b>≥70%</b>. Spadek poniżej <b>55%</b>.<br>
+      Kliknij chip trybu powyżej, aby ustawić poziom ręcznie (📌) albo wrócić do trybu AUTO.<br>
       ${state.diff.lock ? '🔒 <b>Awans zablokowany</b> — zadania zostają na aktualnych poziomach.' : '🔓 Awans automatyczny aktywny — przełącznik u góry pozwala go zablokować.'}
     </div>
 
@@ -2326,6 +2711,8 @@ function renderProgress() {
       renderProgress();
     }
   });
+  view.querySelectorAll('.dmini[data-m]').forEach(el =>
+    el.addEventListener('click', () => levelPickerOverlay(el.dataset.m)));
   const lockBtn = $('#diff-lock');
   if (lockBtn) lockBtn.addEventListener('click', toggleDiffLock);
 }
@@ -2384,6 +2771,8 @@ document.addEventListener('keydown', (e) => {
 updateHud();
 applyTheme(document.documentElement.getAttribute('data-theme') || 'light');
 go('home');
+$('#auth-btn').addEventListener('click', authOverlay);
+cloudBoot();
 </script>
 </body>
 </html>

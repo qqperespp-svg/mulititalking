@@ -32,8 +32,9 @@ Mobilna aplikacja PWA do nauki hiszpańskiego dla osób mówiących po polsku.
   8. 🛢️ Hydraulika siłowa · 9. 💨 Pneumatyka · 10. 🦺 BHP i bezpieczeństwo ·
   11. 🔥 Spawalnictwo i metal · 12. 🖥️ Obróbka CNC · 13. 📦 Magazyn i logistyka ·
   14. 🌬️ Wieże turbin wiatrowych
-- **❤️ Serca** — każdy błąd kosztuje jedno serce (5 na start); odnawia się co 30 min
-  i codziennie rano. Bez serc nie zaczniesz sesji — wróć później albo jutro
+- **Bez ograniczeń** — żadnych serc, energii ani limitów czasu: uczysz się dokładnie
+  tyle, ile chcesz (nawet godzinę czy dwie z rzędu) — cel dzienny to tylko podpowiedź,
+  nie blokada
 - **🎯 Cel dzienny XP** — wybierasz 10–100 XP dziennie; pasek postępu na ekranie
   głównym, odliczanie na ekranie wyniku, odznaki za regularność
 - **📈 Ranking tygodnia** — Twój tygodniowy XP ląduje w Neonie i widzisz TOP 10

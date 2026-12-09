@@ -506,8 +506,7 @@ html[data-theme="dark"] #toast{background:#3a4150;border:1px solid #4a5262}
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
 }
-/* — v9: serca, drzewo, TTS, odznaki, ranking, cel dzienny — */
-.pill.empty{background:rgba(255,80,80,.35);color:#ffd9d9;animation:none}
+/* — v9: drzewo, TTS, odznaki, ranking, cel dzienny — */
 .mode.locked{opacity:.6;filter:grayscale(.65);cursor:not-allowed}
 .mode.locked:active{transform:none}
 .mode .lockreq{display:inline-block;margin-top:4px;font-size:12.5px;font-weight:800;color:var(--amber,#e8a200)}
@@ -566,7 +565,6 @@ html[data-theme="dark"] #toast{background:#3a4150;border:1px solid #4a5262}
       <span class="pill diff d1" id="hud-diff" title="Poziom trudności wg trybu">A1</span>
       <button class="iconbtn" id="auth-btn" aria-label="Konto i synchronizacja" title="Zaloguj się, aby zapisywać postępy w chmurze">👤</button>
       <button class="iconbtn" id="theme-btn" aria-label="Zmień motyw jasny/ciemny" title="Zmień motyw">🌙</button>
-      <span class="pill" id="pill-hearts" title="Serca — każdy błąd kosztuje jedno; odnawia się co 30 min">❤️ <b id="hud-hearts">5</b></span>
       <span class="pill" id="pill-streak" title="Seria dni">🔥 <b id="hud-streak">0</b></span>
       <span class="pill" title="Punkty XP">⭐ <b id="hud-xp">0</b></span>
     </div>
@@ -1486,7 +1484,6 @@ function freshState() {
   const stats = {};
   MODE_KEYS.forEach(k => { stats[k] = { c: 0, w: 0 }; });
   return { xp: 0, streak: 0, lastDay: null, sessions: 0, stats, items: {},
-    hearts: 5, heartAt: 0,
     goal: 30, dayXp: 0, dayDate: null, goalHit: '', goalDays: 0, perfects: 0,
     week: null, weekXp: 0,
     diff: { levels: { choice: 1, order: 1, translate: 1, speak: 1, kombi: 1 },
@@ -1508,8 +1505,6 @@ function loadState() {
     base.lastDay = s.lastDay || null;
     base.sessions = s.sessions || 0;
     base.items = s.items || {};
-    base.hearts = typeof s.hearts === 'number' ? Math.max(0, Math.min(5, s.hearts)) : 5;
-    base.heartAt = s.heartAt || 0;
     base.goal = s.goal || 30;
     base.dayXp = s.dayXp || 0;
     base.dayDate = s.dayDate || null;
@@ -1975,40 +1970,8 @@ function touchStreak() {
 }
 
 /* =========================================================
-   SERCA, CEL DZIENNY, TYDZIEŃ, ODBLOKOWYWANIE, ODZNAKI, TTS
+   CEL DZIENNY, TYDZIEŃ, ODBLOKOWYWANIE, ODZNAKI, TTS
 ========================================================= */
-const HEARTS_MAX = 5;
-const HEART_REGEN_MS = 30 * 60 * 1000; /* jedno serce co 30 minut */
-
-function syncHearts() {
-  if (state.hearts >= HEARTS_MAX) { state.heartAt = 0; return; }
-  if (!state.heartAt) { state.heartAt = Date.now(); return; }
-  const gained = Math.floor((Date.now() - state.heartAt) / HEART_REGEN_MS);
-  if (gained > 0) {
-    state.hearts = Math.min(HEARTS_MAX, state.hearts + gained);
-    state.heartAt = state.hearts >= HEARTS_MAX ? 0 : state.heartAt + gained * HEART_REGEN_MS;
-  }
-}
-function loseHeart() {
-  syncHearts();
-  if (state.hearts > 0) { state.hearts--; state.heartAt = Date.now(); }
-}
-function heartWaitMsg() {
-  if (state.hearts >= HEARTS_MAX) return '';
-  const at = state.heartAt || Date.now();
-  const mins = Math.max(1, Math.ceil((HEART_REGEN_MS - (Date.now() - at)) / 60000));
-  return `❤️ następne serce za ok. ${mins} min`;
-}
-function heartsEmptyOverlay() {
-  const ov = document.createElement('div');
-  ov.className = 'overlay';
-  ov.innerHTML = `<div class="panel"><div class="big">💔</div><h2>Brak serc!</h2>
-    <p class="sub">Każdy błąd kosztuje jedno serce. ${heartWaitMsg()} albo wróć jutro — serca odnawiają się też co dzień.</p>
-    <button class="btn wide" id="hearts-close">Rozumiem</button></div>`;
-  document.body.appendChild(ov);
-  ov.querySelector('#hearts-close').addEventListener('click', () => ov.remove());
-}
-
 /* — cel dzienny i XP tygodnia — */
 function isoWeekStr(d) {
   const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
@@ -2178,11 +2141,8 @@ function mascotSVG(tier, extraClass) {
 }
 
 function updateHud() {
-  syncHearts();
   $('#hud-streak').textContent = state.streak;
   $('#hud-xp').textContent = state.xp;
-  $('#hud-hearts').textContent = state.hearts;
-  $('#pill-hearts').classList.toggle('empty', state.hearts === 0);
   $('#pill-streak').classList.toggle('hot', state.streak >= 3);
   const lvMax = maxLv();
   const badge = $('#hud-diff');
@@ -2294,8 +2254,6 @@ function freshQuestion(mode, lesson, qType, excludeId, lv) {
 
 function startMode(mode, lessonId) {
   const lv = modeLv(mode);
-  syncHearts();
-  if (state.hearts <= 0) { heartsEmptyOverlay(); return; }
   session = { mode, lv, lessonId: lessonId || 'podstawy', qs: buildSet(mode, getLesson(lessonId || 'podstawy'), lv),
     i: 0, score: 0, xp: 0, combo: 0, answered: false, streakUp: false, levelUp: false,
     swaps: 0, mistakes: [], pairs: [], diffChanges: null, lockedHit: false };
@@ -2319,7 +2277,6 @@ function recordResult(q, ok) {
   } else {
     session.combo = 0;
     lastGain = 0;
-    loseHeart();
   }
   session.xp += lastGain;
   session.answered = true;
@@ -2332,8 +2289,6 @@ function nextQuestion() {
   session.i++;
   session.answered = false;
   if (session.i >= session.qs.length) { finishSession(); return; }
-  syncHearts();
-  if (state.hearts <= 0) { toast('💔 Brak serc — koniec sesji'); finishSession(); return; }
   renderPlay();
 }
 
@@ -3162,7 +3117,7 @@ function renderResult() {
         <div><b>${pct}%</b><span>skuteczność</span></div>
         <div><b>🔥 ${state.streak}</b><span>${state.streak === 1 ? 'dzień serii' : 'dni serii'}</span></div>
       </div>
-      <div class="resline">🎯 Dziś: ${state.dayXp}/${state.goal} XP ${state.dayXp >= state.goal ? '✓' : ''} · ❤️ ${state.hearts} serc</div>
+      <div class="resline">🎯 Dziś: ${state.dayXp}/${state.goal} XP ${state.dayXp >= state.goal ? '✓' : ''}</div>
       ${session.newBadges && session.newBadges.length ? `<div class="newb">${session.newBadges.map(b => `<span>${b.icon} ${esc(b.title)}</span>`).join('')}</div>` : ''}
       ${session.goalDone ? `<p class="sub" style="margin-top:6px">🎯 Cel dzienny osiągnięty — jutro zaczynasz z czystym kontem!</p>` : ''}
       ${session.streakUp ? `<p class="sub" style="margin-top:-8px">🦜 Postać rośnie — seria przedłużona!</p>` : ''}

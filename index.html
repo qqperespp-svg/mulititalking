@@ -913,6 +913,31 @@ function levelPool(pool, lv, kind) {
 function modeLv(m) { return state.diff.levels[m] || 1; }
 function maxLv() { return Math.max.apply(null, MODE_KEYS.map(modeLv)); }
 
+/* materiał danego trybu na danym poziomie — awans wymaga przerobienia CAŁEGO */
+function modePool(lv, m) {
+  const isSent = m === 'order' || m === 'speak';
+  const src = [];
+  LESSONS.forEach(l => { if (isSent) src.push.apply(src, l.sentences); else src.push.apply(src, l.words, l.sentences); });
+  return levelPool(src, lv, m);
+}
+function coverage(m, lv) {
+  const pool = modePool(lv, m);
+  if (!pool.length) return 1;
+  let done = 0;
+  for (let i = 0; i < pool.length; i++) {
+    const s = state.items[pool[i].id];
+    if (s && s.c > 0) done++;
+  }
+  return done / pool.length;
+}
+function diffTitle(m) {
+  const lv = modeLv(m);
+  if (lv >= 3) return MODES[m].title + ' · 🏆 najwyższy poziom';
+  const cov = Math.round(coverage(m, lv) * 100);
+  const ra = recentAcc(m);
+  return MODES[m].title + ` · materiał ${cov}%` + (ra !== null ? ` · skut. ${Math.round(ra * 100)}%` : '');
+}
+
 /* =========================================================
    STAN
 ========================================================= */
@@ -1324,7 +1349,7 @@ function recordResult(q, ok) {
   if (ok) {
     session.combo++;
     const base = 10 + (session.combo >= 3 ? 5 : 0);
-    lastGain = Math.max(3, Math.round((q.hinted ? base / 2 : base) * DIFFS[session.lv].mult));
+    lastGain = Math.max(3, Math.round((q.hinted ? base * (q.hintFactor || 0.5) : base) * DIFFS[session.lv].mult));
     session.score++;
   } else {
     session.combo = 0;
@@ -1351,16 +1376,16 @@ function evaluateDifficulty() {
   let lockedHit = false;
   MODE_KEYS.forEach(m => {
     const r = state.diff.recents[m] || [];
-    if (r.length < 10) return;
     const lv = state.diff.levels[m] || 1;
-    const acc = r.reduce((a, b) => a + b, 0) / r.length;
-    const need = m === 'order' ? 18 : 15;
-    if (acc >= 0.85 && r.length >= need && lv < 3) {
+    const acc = r.length >= 10 ? r.reduce((a, b) => a + b, 0) / r.length : null;
+    /* awans dopiero po przerobieniu CAŁEGO materiału poziomu (≥1 poprawna
+       odpowiedź na każde hasło/zdanie trybu) i skuteczności ≥70% */
+    if (lv < 3 && acc !== null && acc >= 0.7 && coverage(m, lv) >= 1) {
       if (state.diff.lock) { lockedHit = true; return; }
       state.diff.levels[m] = lv + 1;
       state.diff.recents[m] = [];
       changes[m] = 'up';
-    } else if (acc < 0.55 && lv > 1) {
+    } else if (lv > 1 && acc !== null && acc < 0.55) {
       state.diff.levels[m] = lv - 1;
       state.diff.recents[m] = [];
       changes[m] = 'down';
@@ -1399,66 +1424,110 @@ function quitSession() {
 /* =========================================================
    PODPOWIEDZI I PODMIANA PYTANIA
 ========================================================= */
+const HINT_STEPS = { choice: 3, order: 3, translate: 3, speak: 2 };
+const HINT_FACTORS = [0, 0.75, 0.5, 0.25];
+
 function useHint() {
   if (!session || session.answered) return;
   const q = session.qs[session.i];
-  if (q.hintUsed) return;
-  q.hintUsed = true;
+  const max = HINT_STEPS[q.type] || 1;
+  const step = (q.hintStep || 0) + 1;
+  if (step > max) return;
+  q.hintStep = step;
   q.hinted = true;
+  q.hintFactor = HINT_FACTORS[step];
+  const penalty = Math.round((1 - q.hintFactor) * 100);
   const hb = $('#hint-btn');
-  if (hb) { hb.disabled = true; hb.classList.add('used'); hb.innerHTML = '💡 Użyto podpowiedzi'; }
+  if (hb) {
+    if (step >= max) { hb.disabled = true; hb.classList.add('used'); hb.innerHTML = '💡 Wyczerpano'; }
+    else hb.innerHTML = `💡 Podpowiedź ${step + 1}/${max}`;
+  }
 
   if (q.type === 'choice') {
-    /* eliminuje dwie błędne odpowiedzi */
+    /* kroki1-2: po jednej błędnej odpowiedzi; krok3: pierwsza litera hasła */
     const opts = Array.from(document.querySelectorAll('.opt'));
-    const wrongIdx = q.options.map((o, i) => i).filter(i => q.options[i] !== q.answer);
-    shuffle(wrongIdx).slice(0, 2).forEach(i => {
-      if (opts[i]) opts[i].classList.add('elim');
-    });
-    toast('Podpowiedź: dwie odpowiedzi odrzucone');
+    if (step <= 2) {
+      const wrong = q.options.map((o, i) => i).filter(i =>
+        q.options[i] !== q.answer && opts[i] && !opts[i].classList.contains('elim'));
+      const pick = shuffle(wrong)[0];
+      if (pick !== undefined) {
+        opts[pick].classList.add('elim');
+        toast(`Podpowiedź ${step}/${max}: odrzucono błędną odpowiedź (XP −${penalty}%)`);
+      } else {
+        toast('Wszystkie błędne odpowiedzi już odrzucone');
+      }
+    } else {
+      const body = $('#qbody');
+      let line = $('#hintline');
+      if (!line && body) {
+        line = document.createElement('div');
+        line.className = 'hintline';
+        line.id = 'hintline';
+        body.appendChild(line);
+      }
+      const a = q.answer.replace(/^[¿¡]+/, '');
+      if (line) { line.hidden = false; line.textContent = `Podpowiedź: ${a.length} liter, zaczyna się na „${a[0] || '?'}”`; }
+      toast(`Podpowiedź ${step}/${max}: pierwsza litera odpowiedzi (XP −${penalty}%)`);
+    }
   } else if (q.type === 'order') {
-    /* ustawia następne poprawne słowo */
+    /* każdy krok wstawia kolejne poprawne słowo */
     const next = q.words[q.placed.length];
-    const idx = q.bag.findIndex(c => c.w === next);
+    const idx = next !== undefined ? q.bag.findIndex(c => c.w === next) : -1;
     if (idx >= 0) {
       const chip = q.bag.splice(idx, 1)[0];
       q.placed.push(chip);
       if (q._redraw) q._redraw(true);
+      toast(`Podpowiedź ${step}/${max}: wstawiono ${step === 1 ? 'pierwsze' : 'kolejne'} słowo (XP −${penalty}%)`);
+    } else {
+      toast('Brak kolejnego słowa do wstawienia');
     }
-    toast('Podpowiedź: wstawiono pierwsze słowo');
   } else if (q.type === 'translate') {
     const words = q.answerTarget.split(/\s+/);
     const n = words.length;
     const label = n === 1 ? 'słowo'
       : (n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14)) ? 'słowa' : 'słów';
+    const clean = w => w.replace(/^[¿¡]+/, '') || '?';
     const line = $('#hintline');
     if (line) {
       line.hidden = false;
-      line.textContent = `Podpowiedź: ${n} ${label}, zaczyna się na „${words[0].replace(/^[¿¡]+/, '')[0]}”`;
+      if (step === 1) line.textContent = `Podpowiedź: ${n} ${label}, zaczyna się na „${clean(words[0])[0]}”`;
+      else if (step === 2) line.textContent = `Podpowiedź: ${n} ${label} — pierwsze litery: ${words.map(w => '„' + clean(w)[0] + '”').join(' ')}`;
+      else line.textContent = `Podpowiedź: ${words.map((w, i) => i === 0 ? clean(w) : clean(w)[0] + '.').join(' ')}`;
     }
     const inp = $('#tin');
     if (inp) inp.focus();
+    toast(`Podpowiedź ${step}/${max} (XP −${penalty}%)`);
   } else if (q.type === 'speak') {
-    /* dzieli zdanie na kawałki do powtórzenia */
-    const ws = q.item.es.split(/\s+/);
-    const groups = [];
-    for (let i = 0; i < ws.length; i += 3) groups.push(ws.slice(i, i + 3).join(' '));
     const body = $('#qbody');
-    if (body && !$('#chunks')) {
-      const div = document.createElement('div');
-      div.className = 'chunks';
-      div.id = 'chunks';
-      div.innerHTML = groups.map(g => esc(g)).join(' <span style="opacity:.5">/</span> ') +
-        `<div style="font-size:12.5px;font-weight:600;margin-top:6px;opacity:.75">posłuchaj wolniej 🔊</div>`;
-      body.appendChild(div);
-      const slow = document.createElement('button');
-      slow.className = 'btn ghost';
-      slow.style.cssText = 'margin-top:10px;padding:9px 16px;font-size:14px';
-      slow.textContent = '🐢 Powtórz wolno';
-      slow.addEventListener('click', () => speak(q.item.es, true));
-      body.appendChild(slow);
+    if (step === 1) {
+      /* wolne odtwarzanie */
+      if (body && !$('#slow-hint')) {
+        const slow = document.createElement('button');
+        slow.className = 'btn ghost';
+        slow.id = 'slow-hint';
+        slow.style.cssText = 'margin-top:10px;padding:9px 16px;font-size:14px';
+        slow.textContent = '🐢 Powtórz wolno';
+        slow.addEventListener('click', () => speak(q.item.es, true));
+        body.appendChild(slow);
+      }
+      toast(`Podpowiedź 1/${max}: wolne odtwarzanie 🐢 (XP −${penalty}%)`);
+    } else {
+      /* podział zdania na kawałki do powtórzenia */
+      const ws = q.item.es.split(/\s+/);
+      const groups = [];
+      for (let i = 0; i < ws.length; i += 3) groups.push(ws.slice(i, i + 3).join(' '));
+      if (body && !$('#chunks')) {
+        const div = document.createElement('div');
+        div.className = 'chunks';
+        div.id = 'chunks';
+        div.innerHTML = groups.map(g => esc(g)).join(' <span style="opacity:.5">/</span> ') +
+          `<div style="font-size:12.5px;font-weight:600;margin-top:6px;opacity:.75">posłuchaj wolniej 🔊</div>`;
+        const slow = $('#slow-hint');
+        if (slow && slow.parentNode === body) body.insertBefore(div, slow);
+        else body.appendChild(div);
+      }
+      toast(`Podpowiedź ${step}/${max}: zdanie podzielone na kawałki (XP −${penalty}%)`);
     }
-    toast('Podpowiedź: zdanie podzielone na części');
   }
 }
 
@@ -1622,8 +1691,8 @@ function renderHome() {
       <span class="dbadge ${dMax.color}">${dMax.code}</span>
       <div class="dtext">
         <b>Poziom trudności wg trybu</b>
-        <div class="dminis">${MODE_KEYS.map(m => `<span class="dmini" title="${esc(MODES[m].title)}">${MODES[m].icon}<i class="${DIFFS[modeLv(m)].color}">${DIFFS[modeLv(m)].code}</i></span>`).join('')}</div>
-        <span>Awans przy ≥85% skuteczności (15 pytań, a w układaniu słów 18). ${state.diff.lock ? '🔒 Awans zablokowany.' : ''}</span>
+        <div class="dminis">${MODE_KEYS.map(m => `<span class="dmini" title="${esc(diffTitle(m))}">${MODES[m].icon}<i class="${DIFFS[modeLv(m)].color}">${DIFFS[modeLv(m)].code}</i></span>`).join('')}</div>
+        <span>Awans po przerobieniu całego materiału poziomu i ≥70% skuteczności. ${state.diff.lock ? '🔒 Awans zablokowany.' : ''}</span>
       </div>
       <button class="switch ${state.diff.lock ? 'on' : ''}" id="diff-lock" role="switch"
         aria-checked="${state.diff.lock}" aria-label="Zablokuj awans trudności"
@@ -1716,6 +1785,10 @@ function renderPlay() {
   const d = DIFFS[session.lv];
   const meta = `${L.icon} ${esc(L.title)} · ${MODES[session.mode].icon} ${MODES[session.mode].title}` +
     ` · pytanie ${session.i + 1}/${SESSION_LEN}`;
+  const hStep = q.hintStep || 0;
+  const hMax = HINT_STEPS[q.type] || 1;
+  const hintLabel = hStep === 0 ? '💡 Podpowiedź'
+    : hStep >= hMax ? '💡 Wyczerpano' : `💡 Podpowiedź ${hStep + 1}/${hMax}`;
 
   view.innerHTML = `
     <div class="playhead">
@@ -1730,7 +1803,7 @@ function renderPlay() {
     </div>
     <div id="qbody"></div>
     <div class="qactions" id="actions">
-      <button class="qact" id="hint-btn" ${q.hintUsed ? 'disabled' : ''}>💡 Podpowiedź</button>
+      <button class="qact ${hStep >= hMax ? 'used' : ''}" id="hint-btn" ${hStep >= hMax ? 'disabled' : ''}>${hintLabel}</button>
       <button class="qact" id="swap-btn" ${session.swaps >= MAX_SWAPS ? 'disabled' : ''}>
         🔁 Zmień pytanie <span class="cnt">${MAX_SWAPS - session.swaps}</span></button>
     </div>
@@ -1754,7 +1827,7 @@ function showFeedback(ok, correctHtml, yourHtml) {
   fb.hidden = false;
   fb.className = 'fb ' + (ok ? 'ok' : 'bad');
   const notes = [];
-  if (q.hinted) notes.push('<span class="xpnote">z podpowiedzią</span>');
+  if (q.hinted) notes.push(`<span class="xpnote">z podpowiedzią (−${Math.round((1 - (q.hintFactor || 0.5)) * 100)}%)</span>`);
   if (session.lv > 1) notes.push(`<span class="xpnote">XP ×${DIFFS[session.lv].mult} · ${DIFFS[session.lv].code}</span>`);
   fb.innerHTML = `
     <div class="fbtitle">${ok ? '✅ Dobrze!' : '❌ Błąd'}</div>
@@ -2088,7 +2161,7 @@ function renderResult() {
   } else if (chKey && session.diffChanges[chKey] === 'down') {
     setTimeout(() => toast(`💪 Skuteczność w trybie ${MODES[chKey].icon} spadła — poziom: ${DIFFS[state.diff.levels[chKey]].code}. Potrenuj spokojnie!`), 1400);
   } else if (session.lockedHit) {
-    setTimeout(() => toast('🎯 Świetny wynik! 🔒 Awans zablokowany — odblokuj go na ekranie głównym, jeśli chcesz trudniejsze zadania.'), 1400);
+    setTimeout(() => toast('🎯 Komplet materiału i ≥70% skuteczności! 🔒 Awans zablokowany — odblokuj na ekranie głównym, aby awansować.'), 1400);
   }
 }
 
@@ -2115,7 +2188,7 @@ function renderProgress() {
         aria-checked="${state.diff.lock}" aria-label="Zablokuj awans trudności"
         title="Nie zwiększaj automatycznie poziomu trudności"><i></i></button>
     </div>
-    <div class="dminis big">${MODE_KEYS.map(m => `<span class="dmini" title="${esc(MODES[m].title)}: skuteczność z ostatnich odpowiedzi ${recentAcc(m) === null ? '—' : Math.round(recentAcc(m) * 100) + '%'}">${MODES[m].icon}<i class="${DIFFS[modeLv(m)].color}">${DIFFS[modeLv(m)].code}</i></span>`).join('')}</div>
+    <div class="dminis big">${MODE_KEYS.map(m => `<span class="dmini" title="${esc(diffTitle(m))}">${MODES[m].icon}<i class="${DIFFS[modeLv(m)].color}">${DIFFS[modeLv(m)].code}</i></span>`).join('')}</div>
     <div class="ladder">
       ${[1, 2, 3].map(n => `<div class="lstep ${maxLv() >= n ? 'on' : ''} ${maxLv() === n ? 'now' : ''}">
         <span class="lb">${DIFFS[n].code}</span><span class="ln">${esc(DIFFS[n].name)}</span>
@@ -2123,7 +2196,7 @@ function renderProgress() {
     </div>
     <div class="diffinfo">
       <b>Najwyższy poziom: ${DIFFS[maxLv()].code} · ${esc(DIFFS[maxLv()].name)} (XP ×${DIFFS[maxLv()].mult})</b><br>
-      Awans przy <b>≥85%</b> skuteczności z ostatnich <b>15</b> pytań (w układaniu słów z <b>18</b>, żeby nie rósł zbyt szybko); spadek poniżej <b>55%</b>.<br>
+      Awans dopiero po <b>przerobieniu całego materiału</b> z aktualnego poziomu (100% haseł i zdań trybu) oraz przy skuteczności <b>≥70%</b>. Spadek poniżej <b>55%</b>.<br>
       ${state.diff.lock ? '🔒 <b>Awans zablokowany</b> — zadania zostają na aktualnych poziomach.' : '🔓 Awans automatyczny aktywny — przełącznik u góry pozwala go zablokować.'}
     </div>
 

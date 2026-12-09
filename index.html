@@ -172,14 +172,19 @@ html[data-theme="dark"] .wd{background:#2a2f38}
 .mascot[data-tier="0"] .egg{display:block}
 .mascot[data-tier="1"] .chick{display:block}
 .mascot[data-tier="2"] .parrot,.mascot[data-tier="3"] .parrot,
-.mascot[data-tier="4"] .parrot,.mascot[data-tier="5"] .parrot{display:block}
+.mascot[data-tier="4"] .parrot,.mascot[data-tier="5"] .parrot,
+.mascot[data-tier="6"] .parrot,.mascot[data-tier="7"] .parrot{display:block}
 .mascot .crest,.mascot .crown,.mascot .sparkle{display:none}
-.mascot[data-tier="3"] .crest,.mascot[data-tier="4"] .crest,.mascot[data-tier="5"] .crest{display:block}
-.mascot[data-tier="5"] .crown,.mascot[data-tier="5"] .sparkle{display:block}
+.mascot[data-tier="3"] .crest,.mascot[data-tier="4"] .crest,.mascot[data-tier="5"] .crest,
+.mascot[data-tier="6"] .crest,.mascot[data-tier="7"] .crest{display:block}
+.mascot[data-tier="5"] .crown,.mascot[data-tier="6"] .crown,.mascot[data-tier="7"] .crown,
+.mascot[data-tier="5"] .sparkle,.mascot[data-tier="6"] .sparkle,.mascot[data-tier="7"] .sparkle{display:block}
 .mascot[data-tier="2"]{--m-body:#2fb344;--m-wing:#1d8f35;--m-tail:#1d8f35}
 .mascot[data-tier="3"]{--m-body:#2fb344;--m-wing:#c8102e;--m-tail:#ffc400}
 .mascot[data-tier="4"]{--m-body:#ffc400;--m-wing:#e6a700;--m-tail:#c8102e}
 .mascot[data-tier="5"]{--m-body:#ffd34d;--m-wing:#ff8c1a;--m-tail:#c8102e}
+.mascot[data-tier="6"]{--m-body:#b7f0ff;--m-wing:#4da3ff;--m-tail:#c8102e}
+.mascot[data-tier="7"]{--m-body:#e8d4ff;--m-wing:#9b59ff;--m-tail:#ffc400}
 
 /* karty trybów i lekcji */
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -543,6 +548,32 @@ html[data-theme="dark"] #toast{background:#3a4150;border:1px solid #4a5262}
 .newb span{background:var(--card);border:1px solid var(--amber,#ffc400);border-radius:999px;padding:6px 12px;
   font-size:13px;font-weight:700;animation:pop .4s}
 .treehint{font-size:13px;opacity:.8;margin:-4px 0 10px}
+/* — v11: bohaterowie i szafa — */
+.chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:9px;margin-top:8px}
+.charcard{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 8px;
+  display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transition:transform .12s}
+.charcard:active{transform:scale(.96)}
+.charcard .ci{font-size:30px;line-height:1}
+.charcard b{font-size:13.5px}
+.charcard span:last-child{font-size:11.5px;opacity:.72;text-align:center}
+.charcard.on{border-color:var(--red);background:var(--red-bg,rgba(200,16,46,.07))}
+.charcard.off{opacity:.55;filter:grayscale(.7);cursor:not-allowed}
+.wardslot{margin-top:12px}
+.wardslot-t{font-size:13px;font-weight:800;letter-spacing:.4px;opacity:.85;margin-bottom:6px}
+.wrow{display:flex;gap:8px;flex-wrap:wrap}
+.witem{background:var(--card);border:2px solid var(--line);border-radius:13px;padding:9px 10px 7px;
+  display:flex;flex-direction:column;align-items:center;gap:3px;min-width:74px;cursor:pointer;
+  transition:transform .12s}
+.witem:active{transform:scale(.95)}
+.witem span{font-size:24px;line-height:1}
+.witem small{font-size:10.8px;opacity:.8;text-align:center;line-height:1.25}
+.witem.on{border-color:var(--ok);background:var(--ok-bg,rgba(47,179,68,.09))}
+.witem.on small{font-weight:800;opacity:1}
+.witem.off{opacity:.5;filter:grayscale(.85);cursor:not-allowed}
+.wpreview{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--r);padding:12px 14px;margin-top:8px}
+.wpreview .winfo b{font-size:15px}
+.wpreview .winfo div{font-size:12.5px;opacity:.78;margin-top:3px}
 </style>
 <script>
 /* wczesne ustawienie motywu — bez migotania */
@@ -1486,6 +1517,7 @@ function freshState() {
   return { xp: 0, streak: 0, lastDay: null, sessions: 0, stats, items: {},
     goal: 30, dayXp: 0, dayDate: null, goalHit: '', goalDays: 0, perfects: 0,
     week: null, weekXp: 0,
+    character: 'papuga', outfit: { hat: null, mask: null, top: null },
     diff: { levels: { choice: 1, order: 1, translate: 1, speak: 1, kombi: 1 },
             recents: { choice: [], order: [], translate: [], speak: [], kombi: [] },
             lock: false,
@@ -1513,6 +1545,11 @@ function loadState() {
     base.perfects = s.perfects || 0;
     base.week = s.week || null;
     base.weekXp = s.weekXp || 0;
+    base.character = typeof s.character === 'string' && s.character ? s.character : 'papuga';
+    base.outfit = { hat: null, mask: null, top: null };
+    if (s.outfit && typeof s.outfit === 'object') {
+      ['hat', 'mask', 'top'].forEach(k => { if (typeof s.outfit[k] === 'string') base.outfit[k] = s.outfit[k]; });
+    }
     MODE_KEYS.forEach(k => { base.stats[k] = (s.stats && s.stats[k]) || { c: 0, w: 0 }; });
     if (s.diff && s.diff.levels) {
       base.diff = {
@@ -2008,6 +2045,60 @@ function lessonUnlocked(l) {
 }
 function unlockedCount() { return LESSONS.filter(lessonUnlocked).length; }
 
+/* — postacie (do wyboru w Postępach) — */
+const CHARACTERS = [
+  { id: 'papuga', icon: '🦜', name: 'Papuga', desc: 'Klasyczna towarzyszka podróży', req: 1, beast: 'parrot',
+    palette: { body: '#2fb344', wing: '#1d8f35', tail: '#1d8f35', feet: '#ff8c1a', beak: '#ffc400' }, hatY: 12, maskY: 37 },
+  { id: 'kot', icon: '🐱', name: 'Kot', desc: 'Zwinny i ciekawy świata', req: 1, beast: 'cat',
+    palette: { body: '#ff9f68', wing: '#f27b3d', tail: '#f27b3d', feet: '#f27b3d', beak: '#ff7a45' }, hatY: 13, maskY: 38 },
+  { id: 'pies', icon: '🐶', name: 'Pies', desc: 'Wierny towarzysz codziennych sesji', req: 5, beast: 'dog',
+    palette: { body: '#c98a4b', wing: '#a86f38', tail: '#a86f38', feet: '#8f5c2c', beak: '#f5e6d0' }, hatY: 13, maskY: 38 },
+  { id: 'zaba', icon: '🐸', name: 'Żaba', desc: 'Skacze z lekcji na lekcję', req: 10, beast: 'frog',
+    palette: { body: '#5ecb6a', wing: '#3fae4e', tail: '#3fae4e', feet: '#3fae4e', beak: '#2f8f3c' }, hatY: 6, maskY: 42 },
+  { id: 'lis', icon: '🦊', name: 'Lis', desc: 'Sprytny mistrz słówek', req: 14, beast: 'fox',
+    palette: { body: '#ff8c42', wing: '#e86f1c', tail: '#e86f1c', feet: '#c9600f', beak: '#fff2e0' }, hatY: 12, maskY: 38 },
+  { id: 'sowa', icon: '🦉', name: 'Sowa', desc: 'Mądra głowa nocnych maratonów', req: 20, beast: 'owl',
+    palette: { body: '#a5845f', wing: '#8a6c4b', tail: '#8a6c4b', feet: '#ffc400', beak: '#ff8c1a' }, hatY: 4, maskY: 36 }
+];
+function charUnlocked(c) { return (c.req || 1) <= level(); }
+function activeCharacter() {
+  const c = CHARACTERS.find(x => x.id === state.character);
+  return c && charUnlocked(c) ? c : CHARACTERS[0];
+}
+function tierName(ch, ti) { return (ch && ch.id === 'papuga') ? (TIERS[ti] || TIERS[0]).name : (NEUTRAL_TIERS[ti] || NEUTRAL_TIERS[0]); }
+
+/* — szafa: nakrycia, maski, stroje — */
+const SLOTS = [
+  { id: 'hat', icon: '🎩', title: 'Nakrycia głowy' },
+  { id: 'mask', icon: '🎭', title: 'Maski' },
+  { id: 'top', icon: '👕', title: 'Stroje' }
+];
+const ITEMS = [
+  { slot: 'hat', id: 'cylindry', icon: '🎩', name: 'Czapka cylindrowa', hint: 'Ukończ 1. sesję', test: s => s.sessions >= 1 },
+  { slot: 'hat', id: 'kask', icon: '⛑️', name: 'Kask roboczy', hint: 'Ukończ 10 sesji', test: s => s.sessions >= 10 },
+  { slot: 'hat', id: 'korona', icon: '👑', name: 'Korona', hint: 'Seria 7 dni', test: s => s.streak >= 7 },
+  { slot: 'hat', id: 'sombrero', icon: '👒', name: 'Sombrero', hint: '1000 XP', test: s => s.xp >= 1000 },
+  { slot: 'hat', id: 'diadem', icon: '🎓', name: 'Czapka studencka', hint: '5 celów dziennych', test: s => s.goalDays >= 5 },
+  { slot: 'hat', id: 'sombrero2', icon: '🪖', name: 'Hełm', hint: '25 sesji', test: s => s.sessions >= 25 },
+  { slot: 'mask', id: 'okulary', icon: '🕶️', name: 'Okulary', hint: '500 XP', test: s => s.xp >= 500 },
+  { slot: 'mask', id: 'wenecka', icon: '🎭', name: 'Maska wenecka', hint: 'Sesja perfekcyjna', test: s => s.perfects >= 1 },
+  { slot: 'mask', id: 'wampir', icon: '🧛', name: 'Wampir', hint: 'Seria 14 dni', test: s => s.streak >= 14 },
+  { slot: 'mask', id: 'robot', icon: '🤖', name: 'Robot', hint: '200 poprawnych wyborów', test: s => s.stats.choice && s.stats.choice.c >= 200 },
+  { slot: 'mask', id: 'ninja', icon: '🥷', name: 'Ninja', hint: '100 poprawnych wypowiedzi 🎤', test: s => s.stats.speak && s.stats.speak.c >= 100 },
+  { slot: 'top', id: 'szalik', icon: '🧣', name: 'Szalik', hint: 'Seria 3 dni', test: s => s.streak >= 3 },
+  { slot: 'top', id: 'kamizelka', icon: '🦺', name: 'Kamizelka BHP', hint: '10 sesji', test: s => s.sessions >= 10 },
+  { slot: 'top', id: 'fartuch', icon: '🥘', name: 'Fartuch kucharza', hint: '3 sesje perfekcyjne', test: s => s.perfects >= 3 },
+  { slot: 'top', id: 'peleryna', icon: '🦸', name: 'Peleryna superbohatera', hint: '2000 XP', test: s => s.xp >= 2000 },
+  { slot: 'top', id: 'sweter', icon: '🧶', name: 'Sweter babci', hint: '10 celów dziennych', test: s => s.goalDays >= 10 },
+  { slot: 'top', id: 'kimono', icon: '🥋', name: 'Kimono', hint: 'Opanuj 250 haseł', test: s => masteredCount() >= 250 }
+];
+function itemUnlocked(it) { try { return !!it.test(state); } catch (e) { return false; } }
+function toggleItem(slot, id) {
+  state.outfit = state.outfit || { hat: null, mask: null, top: null };
+  state.outfit[slot] = (state.outfit[slot] === id) ? null : id;
+  saveState();
+}
+
 /* — odznaki — */
 const BADGES = [
   { id: 'first', icon: '🌱', title: 'Pierwsza sesja', desc: 'Ukończ pierwszą sesję', test: s => s.sessions >= 1 },
@@ -2024,7 +2115,21 @@ const BADGES = [
   { id: 'perfect', icon: '💯', title: 'Perfekcyjna sesja', desc: 'Sesja bez ani jednego błędu', test: s => s.perfects >= 1 },
   { id: 'tree8', icon: '🌳', title: 'Odkrywca', desc: 'Odblokuj 8 tematów', test: () => unlockedCount() >= 8 },
   { id: 'all', icon: '🏆', title: 'Całe drzewo', desc: 'Odblokuj wszystkie tematy', test: () => unlockedCount() >= LESSONS.length },
-  { id: 'master100', icon: '🧠', title: 'Mistrz słówek', desc: 'Opanuj 100 haseł', test: () => masteredCount() >= 100 }
+  { id: 'master100', icon: '🧠', title: 'Mistrz słówek', desc: 'Opanuj 100 haseł', test: () => masteredCount() >= 100 },
+  { id: 's25', icon: '📖', title: '25 sesji', desc: 'Ukończ 25 sesji', test: s => s.sessions >= 25 },
+  { id: 's50b', icon: '🎓', title: '50 sesji', desc: 'Ukończ 50 sesji', test: s => s.sessions >= 50 },
+  { id: 'st14', icon: '⚡', title: 'Seria 14 dni', desc: 'Ćwicz przez 14 dni z rzędu', test: s => s.streak >= 14 },
+  { id: 'st60', icon: '🌋', title: 'Seria 60 dni', desc: 'Ćwicz przez 60 dni z rzędu', test: s => s.streak >= 60 },
+  { id: 'xp1000', icon: '🏅', title: '1000 XP', desc: 'Zdobądź 1000 XP', test: s => s.xp >= 1000 },
+  { id: 'xp10000', icon: '🪙', title: '10000 XP', desc: 'Zdobądź 10000 XP', test: s => s.xp >= 10000 },
+  { id: 'goal30', icon: '📅', title: '30 celów', desc: 'Osiągnij cel dzienny 30 razy', test: s => s.goalDays >= 30 },
+  { id: 'perfect5', icon: '✨', title: '5 perfekcyjnych', desc: '5 sesji bez ani jednego błędu', test: s => s.perfects >= 5 },
+  { id: 'master500', icon: '🗂️', title: '500 opanowanych', desc: 'Opanuj 500 haseł', test: () => masteredCount() >= 500 },
+  { id: 'speak100', icon: '🗣️', title: 'Mówca', desc: '100 poprawnych wypowiedzi w trybie 🎤', test: s => s.stats.speak && s.stats.speak.c >= 100 },
+  { id: 'choice200', icon: '🎯', title: 'Celny strzelec', desc: '200 poprawnych odpowiedzi w trybie 🎯', test: s => s.stats.choice && s.stats.choice.c >= 200 },
+  { id: 'dress3', icon: '👗', title: 'Stylówka', desc: 'Odblokuj 3 elementy garderoby', test: () => ITEMS.filter(itemUnlocked).length >= 3 },
+  { id: 'fullfit', icon: '🎩', title: 'Pełny strój', desc: 'Załóż nakrycie, maskę i strój naraz', test: s => !!(s.outfit && s.outfit.hat && s.outfit.mask && s.outfit.top) },
+  { id: 'crew', icon: '🐾', title: 'Zwierzęcy wybór', desc: 'Odblokuj trzecią postać', test: () => CHARACTERS.filter(charUnlocked).length >= 3 }
 ];
 function badgeIds() { return BADGES.filter(b => b.test(state)).map(b => b.id); }
 function newBadgesSince(before) { return BADGES.filter(b => !before.includes(b.id) && b.test(state)); }
@@ -2095,8 +2200,12 @@ const TIERS = [
   { min: 3,  name: 'Młoda papużka',   msg: 'Rozwijasz się świetnie — nie przerywaj serii!' },
   { min: 7,  name: 'Papuga',          msg: 'Tydzień z rzędu — ¡muy bien! Trzymaj tempo.' },
   { min: 14, name: 'Złota papuga',    msg: 'Dwa tygodnie regularności. Jesteś w formie!' },
-  { min: 30, name: 'Legenda 🏆',      msg: 'Miesiąc bez przerwy — mistrz hiszpańskiego!' }
+  { min: 30, name: 'Legenda 🏆',      msg: 'Miesiąc bez przerwy — mistrz hiszpańskiego!' },
+  { min: 60, name: 'Wirtuoz 🌟',      msg: 'Dwa miesiące bez przerwy — absolutny szczyt!' },
+  { min: 100,name: 'Nieśmiertelny ✨', msg: 'Sto dni z rzędu — legenda na zawsze!' }
 ];
+/* nazwy etapów dla postaci innych niż papuga */
+const NEUTRAL_TIERS = ['Jajo', 'Wylęg', 'Junior', 'Towarzysz', 'Mistrz', 'Legenda 🏆', 'Wirtuoz 🌟', 'Nieśmiertelny ✨'];
 function tierIndex(streak) {
   let t = 0;
   TIERS.forEach((x, i) => { if (streak >= x.min) t = i; });
@@ -2104,25 +2213,18 @@ function tierIndex(streak) {
 }
 function nextTier() { return TIERS.find(x => x.min > state.streak) || null; }
 
-function mascotSVG(tier, extraClass) {
+/* — zawartość etapów dla papugi (klasyczna ewolucja, kolory wg poziomu) — */
+function chickParrotSVG() {
   return `
-  <svg class="mascot ${extraClass || ''}" data-tier="${tier}" viewBox="0 0 100 100" role="img"
-       aria-label="Twoja postać: ${esc(TIERS[tier].name)}">
-    <g class="egg">
-      <ellipse cx="50" cy="58" rx="29" ry="35" fill="#fff6e3" stroke="#e8d9b0" stroke-width="3"/>
-      <circle cx="40" cy="52" r="4" fill="#efe0bd"/><circle cx="58" cy="66" r="5" fill="#efe0bd"/>
-      <circle cx="52" cy="43" r="3" fill="#efe0bd"/>
-      <path d="M35 38 l7 5 -6 6" fill="none" stroke="#d9c493" stroke-width="3" stroke-linecap="round"/>
-    </g>
-    <g class="chick">
       <ellipse cx="50" cy="64" rx="24" ry="22" fill="#ffd34d"/>
       <circle cx="50" cy="38" r="17" fill="#ffd34d"/>
       <circle cx="56" cy="35" r="3.4" fill="#17181c"/>
       <path d="M65 39 l12 3 -12 4 z" fill="#ff8c1a"/>
       <path d="M34 60 q-12 8 -6 20 q10 0 16 -10 z" fill="#f2b705"/>
-      <path d="M42 84 v6 M56 84 v6" stroke="#ff8c1a" stroke-width="4" stroke-linecap="round"/>
-    </g>
-    <g class="parrot">
+      <path d="M42 84 v6 M56 84 v6" stroke="#ff8c1a" stroke-width="4" stroke-linecap="round"/>`;
+}
+function parrotSVG() {
+  return `
       <path d="M60 76 q22 6 28 18 q-16 0 -34 -10 z" fill="var(--m-tail)"/>
       <ellipse cx="46" cy="60" rx="26" ry="24" fill="var(--m-body)"/>
       <path d="M36 52 q-14 10 -8 26 q12 0 20 -12 z" fill="var(--m-wing)"/>
@@ -2135,8 +2237,149 @@ function mascotSVG(tier, extraClass) {
       <path d="M38 82 v7 M54 82 v7" stroke="#ff8c1a" stroke-width="4" stroke-linecap="round"/>
       <path class="crown" d="M45 12 l4 -9 5 6 5 -8 4 10 z" fill="#ffd700" stroke="#e6a700" stroke-width="1.5"/>
       <path class="sparkle" d="M88 16 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 z" fill="#fff"/>
-      <path class="sparkle" d="M12 30 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5 z" fill="#fff"/>
+      <path class="sparkle" d="M12 30 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5 z" fill="#fff"/>`;
+}
+
+/* — postacie zwierzęce: etap „Wylęg" (maleństwo) — */
+function beastBaby(ch) {
+  const p = ch.palette;
+  const eye = '<circle cx="56" cy="35" r="3.4" fill="#17181c"/>';
+  const wing = '<path d="M34 60 q-12 8 -6 20 q10 0 16 -10 z" fill="' + p.wing + '"/>';
+  const feet = '<path d="M42 84 v6 M56 84 v6" stroke="' + p.feet + '" stroke-width="4" stroke-linecap="round"/>';
+  let extra = '';
+  if (ch.beast === 'cat') {
+    extra = '<path d="M40 26 L37 8 L53 17 Z" fill="' + p.body + '"/><path d="M41 24 L40 13 L48 18 Z" fill="#ffd9d0"/>' +
+      '<path d="M62 17 L74 7 L74 25 Z" fill="' + p.body + '"/><path d="M64 19 L71 13 L71 22 Z" fill="#ffd9d0"/>' +
+      eye + '<path d="M65 40 l7 2 -7 3 z" fill="#ff7a45"/>' +
+      '<path d="M72 39 l8 -2 M72 43 l8 2" stroke="#17181c" stroke-width="1.2" stroke-linecap="round"/>';
+  } else if (ch.beast === 'dog') {
+    extra = '<path d="M43 20 q-13 3 -11 21 q11 3 15 -12 z" fill="' + p.wing + '"/>' +
+      '<path d="M66 18 q12 5 9 22 q-10 2 -13 -12 z" fill="' + p.wing + '"/>' + eye +
+      '<ellipse cx="67" cy="40" rx="9" ry="6.5" fill="' + p.beak + '"/><circle cx="74" cy="37" r="2.6" fill="#17181c"/>';
+  } else if (ch.beast === 'frog') {
+    extra = '<circle cx="43" cy="24" r="8" fill="#ffffff"/><circle cx="44.5" cy="24" r="3.6" fill="#17181c"/>' +
+      '<circle cx="61" cy="21" r="8" fill="#ffffff"/><circle cx="62.5" cy="21" r="3.6" fill="#17181c"/>' +
+      '<path d="M48 44 q12 7 24 0" stroke="#1f6b2a" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="50" cy="70" rx="14" ry="10" fill="' + p.wing + '" opacity=".55"/>';
+  } else if (ch.beast === 'fox') {
+    extra = '<path d="M39 27 L34 6 L54 16 Z" fill="' + p.body + '"/><path d="M41 25 L39 12 L49 18 Z" fill="#fff2e0"/>' +
+      '<path d="M63 16 L76 5 L76 26 Z" fill="' + p.body + '"/><path d="M65 19 L72 13 L72 23 Z" fill="#fff2e0"/>' +
+      eye + '<ellipse cx="67" cy="40" rx="8" ry="5.5" fill="' + p.beak + '"/><circle cx="73" cy="38" r="2.4" fill="#17181c"/>';
+  } else if (ch.beast === 'owl') {
+    extra = '<path d="M42 22 L38 8 L51 15 Z" fill="' + p.wing + '"/><path d="M64 15 L74 5 L74 21 Z" fill="' + p.wing + '"/>' +
+      '<circle cx="46" cy="36" r="6.5" fill="#ffffff"/><circle cx="47" cy="36" r="3" fill="#17181c"/>' +
+      '<circle cx="61" cy="34" r="6.5" fill="#ffffff"/><circle cx="62" cy="34" r="3" fill="#17181c"/>' +
+      '<path d="M52 41 L59 41 L55.5 47 Z" fill="' + p.beak + '"/>';
+  } else {
+    extra = eye + '<path d="M65 39 l11 3 -11 4 z" fill="' + p.beak + '"/>';
+  }
+  return `
+      <ellipse cx="50" cy="64" rx="24" ry="22" fill="${p.body}"/>
+      <circle cx="50" cy="38" r="17" fill="${p.body}"/>
+      ${extra}
+      ${wing}
+      ${feet}`;
+}
+
+/* — postacie zwierzęce: etapy dorosłe (kolor stały, korona/iskry wg poziomu) — */
+function beastAdult(ch) {
+  const p = ch.palette;
+  const crown = '<path class="crown" d="M45 12 l4 -9 5 6 5 -8 4 10 z" fill="#ffd700" stroke="#e6a700" stroke-width="1.5"/>';
+  const sparkles = '<path class="sparkle" d="M88 16 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 z" fill="#fff"/>' +
+    '<path class="sparkle" d="M12 30 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5 z" fill="#fff"/>';
+  const feet = '<path d="M38 82 v7 M54 82 v7" stroke="' + p.feet + '" stroke-width="4" stroke-linecap="round"/>';
+  const eyeL = '<circle cx="52" cy="30" r="3.6" fill="#17181c"/><circle cx="53.3" cy="28.8" r="1.2" fill="#fff"/>';
+  const eyeR = '<circle cx="66" cy="31" r="3.6" fill="#17181c"/><circle cx="67.3" cy="29.8" r="1.2" fill="#fff"/>';
+  let tail = '', body = '', head = '', face = '';
+  const bodyEl = '<ellipse cx="46" cy="60" rx="26" ry="24" fill="' + p.body + '"/>';
+  const headEl = '<circle cx="58" cy="32" r="18" fill="' + p.body + '"/>';
+  const wingEl = '<path d="M36 52 q-14 10 -8 26 q12 0 20 -12 z" fill="' + p.wing + '"/>';
+
+  if (ch.beast === 'cat') {
+    tail = '<path d="M22 70 q-16 -2 -13 -22 q10 6 13 16 z" fill="' + p.tail + '"/>';
+    face = '<path d="M42 20 L38 4 L55 14 Z" fill="' + p.body + '"/><path d="M43 18 L42 8 L50 14 Z" fill="#ffd9d0"/>' +
+      '<path d="M63 14 L77 3 L77 24 Z" fill="' + p.body + '"/><path d="M65 17 L73 11 L73 21 Z" fill="#ffd9d0"/>' +
+      eyeL + eyeR + '<path d="M71 38 l6 2 -6 3 z" fill="#ff7a45"/>' +
+      '<path d="M77 37 l9 -3 M77 42 l9 3" stroke="#17181c" stroke-width="1.4" stroke-linecap="round"/>';
+  } else if (ch.beast === 'dog') {
+    tail = '<path d="M22 64 q-10 -12 -3 -23 q9 10 9 19 z" fill="' + p.tail + '"/>';
+    face = '<path d="M43 16 q-14 4 -12 23 q12 3 16 -13 z" fill="' + p.wing + '"/>' +
+      '<path d="M67 15 q13 6 10 24 q-11 2 -14 -13 z" fill="' + p.wing + '"/>' +
+      eyeL + eyeR +
+      '<ellipse cx="64" cy="42" rx="11" ry="7.5" fill="' + p.beak + '"/><circle cx="72" cy="39" r="3" fill="#17181c"/>';
+  } else if (ch.beast === 'frog') {
+    tail = '';
+    face = '<circle cx="46" cy="15" r="9.5" fill="#ffffff"/><circle cx="47.5" cy="15" r="4.2" fill="#17181c"/>' +
+      '<circle cx="66" cy="13" r="9.5" fill="#ffffff"/><circle cx="67.5" cy="13" r="4.2" fill="#17181c"/>' +
+      '<path d="M46 42 q16 9 32 -1" stroke="#1f6b2a" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="46" cy="66" rx="15" ry="12" fill="' + p.wing + '" opacity=".5"/>';
+    body = bodyEl; head = headEl;
+    return `
+      ${body}
+      ${head}
+      ${face}
+      ${feet}
+      ${crown}
+      ${sparkles}`;
+  } else if (ch.beast === 'fox') {
+    tail = '<path d="M20 72 q-18 -8 -11 -29 q13 10 15 22 z" fill="' + p.tail + '"/>' +
+      '<path d="M9 43 q7 7 12 10 q-8 3 -14 -3 z" fill="#fff2e0"/>';
+    face = '<path d="M41 22 L34 2 L56 14 Z" fill="' + p.body + '"/><path d="M43 20 L40 8 L51 15 Z" fill="#fff2e0"/>' +
+      '<path d="M64 14 L79 2 L79 25 Z" fill="' + p.body + '"/><path d="M66 17 L74 10 L74 21 Z" fill="#fff2e0"/>' +
+      eyeL + eyeR +
+      '<ellipse cx="64" cy="42" rx="10" ry="7" fill="' + p.beak + '"/><circle cx="72" cy="39" r="2.8" fill="#17181c"/>' +
+      '<path d="M52 44 q12 8 8 20 q-10 2 -16 -8 z" fill="#fff2e0" opacity=".9"/>';
+  } else if (ch.beast === 'owl') {
+    tail = '';
+    face = '<path d="M44 18 L38 2 L53 11 Z" fill="' + p.wing + '"/><path d="M65 11 L77 1 L77 20 Z" fill="' + p.wing + '"/>' +
+      '<circle cx="51" cy="31" r="8.5" fill="#ffffff"/><circle cx="52.5" cy="31" r="4" fill="#17181c"/>' +
+      '<circle cx="67" cy="31" r="8.5" fill="#ffffff"/><circle cx="68.5" cy="31" r="4" fill="#17181c"/>' +
+      '<path d="M56 39 L64 39 L60 47 Z" fill="' + p.beak + '"/>' +
+      '<path d="M36 56 q10 8 8 20" stroke="' + p.wing + '" stroke-width="6" fill="none" stroke-linecap="round"/>';
+  }
+  return `
+      ${tail}
+      ${bodyEl}
+      ${wingEl}
+      ${headEl}
+      ${face}
+      ${feet}
+      ${crown}
+      ${sparkles}`;
+}
+
+/* — nakrycia, maski i stroje rysowane na postaci (emoji w SVG) — */
+function outfitSVG(ch, tier) {
+  if (tier < 1) return '';
+  const fit = state.outfit || {};
+  const hy = (tier === 1 ? 16 : (ch.hatY || 12)) + 6;
+  const my = (tier === 1 ? 42 : (ch.maskY || 37)) + 6;
+  const parts = [];
+  const pick = id => (!id ? null : ITEMS.find(i => i.id === id) || null);
+  const top = pick(fit.top); if (top && itemUnlocked(top)) parts.push('<text x="46" y="76" font-size="21" text-anchor="middle">' + top.icon + '</text>');
+  const mask = pick(fit.mask); if (mask && itemUnlocked(mask)) parts.push('<text x="61" y="' + (my + 2) + '" font-size="15" text-anchor="middle">' + mask.icon + '</text>');
+  const hat = pick(fit.hat); if (hat && itemUnlocked(hat)) parts.push('<text x="56" y="' + (hy + 2) + '" font-size="19" text-anchor="middle">' + hat.icon + '</text>');
+  return parts.join('');
+}
+
+function mascotSVG(tier, extraClass) {
+  const ch = activeCharacter();
+  const tn = tierName(ch, tier);
+  const parrotLike = ch.beast === 'parrot';
+  const g1 = parrotLike ? chickParrotSVG() : beastBaby(ch);
+  const g2 = parrotLike ? parrotSVG() : beastAdult(ch);
+  return `
+  <svg class="mascot ${extraClass || ''}" data-tier="${tier}" viewBox="0 0 100 100" role="img"
+       aria-label="Twoja postać: ${esc(tn)}">
+    <g class="egg">
+      <ellipse cx="50" cy="58" rx="29" ry="35" fill="#fff6e3" stroke="#e8d9b0" stroke-width="3"/>
+      <circle cx="40" cy="52" r="4" fill="#efe0bd"/><circle cx="58" cy="66" r="5" fill="#efe0bd"/>
+      <circle cx="52" cy="43" r="3" fill="#efe0bd"/>
+      <path d="M35 38 l7 5 -6 6" fill="none" stroke="#d9c493" stroke-width="3" stroke-linecap="round"/>
     </g>
+    <g class="chick">${g1}</g>
+    <g class="parrot">${g2}</g>
+    ${outfitSVG(ch, tier)}
   </svg>`;
 }
 
@@ -2655,11 +2898,11 @@ function renderHome() {
     <div class="mascot-card">
       ${mascotSVG(ti)}
       <div class="minfo">
-        <div class="mname">🦜 ${esc(TIERS[ti].name)}<span class="tierbadge">seria 🔥 ${state.streak}</span></div>
+        <div class="mname">${activeCharacter().icon} ${esc(tierName(activeCharacter(), ti))}<span class="tierbadge">seria 🔥 ${state.streak}</span></div>
         <div class="mmsg">${esc(msg)}</div>
         <div class="bar"><i style="width:${pctNext}%"></i></div>
         <div class="mnext">${nt
-          ? `Do poziomu „${esc(nt.name)}”: jeszcze ${nt.min - state.streak} ${nt.min - state.streak === 1 ? 'dzień' : 'dni'} serii`
+          ? `Do poziomu „${esc(tierName(activeCharacter(), TIERS.indexOf(nt)))}”: jeszcze ${nt.min - state.streak} ${nt.min - state.streak === 1 ? 'dzień' : 'dni'} serii`
           : 'Najwyższy poziom postaci osiągnięty! 🏆'}</div>
       </div>
     </div>
@@ -3120,7 +3363,7 @@ function renderResult() {
       <div class="resline">🎯 Dziś: ${state.dayXp}/${state.goal} XP ${state.dayXp >= state.goal ? '✓' : ''}</div>
       ${session.newBadges && session.newBadges.length ? `<div class="newb">${session.newBadges.map(b => `<span>${b.icon} ${esc(b.title)}</span>`).join('')}</div>` : ''}
       ${session.goalDone ? `<p class="sub" style="margin-top:6px">🎯 Cel dzienny osiągnięty — jutro zaczynasz z czystym kontem!</p>` : ''}
-      ${session.streakUp ? `<p class="sub" style="margin-top:-8px">🦜 Postać rośnie — seria przedłużona!</p>` : ''}
+      ${session.streakUp ? `<p class="sub" style="margin-top:-8px">${activeCharacter().icon} Postać rośnie — seria przedłużona!</p>` : ''}
       ${chUp ? `<p class="sub" style="margin-top:-8px;color:var(--ok)"><b>🎯 Trudność w trybie ${MODES[chKey].icon} rośnie do ${DIFFS[state.diff.levels[chKey]].code}!</b></p>` : ''}
       <div class="resbtns">
         <button class="btn wide" id="again">🔁 Jeszcze raz</button>
@@ -3186,7 +3429,7 @@ function renderProgress() {
       <div class="stat"><b>🔥 ${state.streak}</b><span>${state.streak === 1 ? 'dzień serii' : 'dni serii'}</span></div>
       <div class="stat"><b>${state.sessions}</b><span>ukończonych sesji</span></div>
       <div class="stat"><b>${masteredCount()}/${totalItems}</b><span>owładanych haseł</span></div>
-      <div class="stat"><b>${esc(TIERS[tierIndex(state.streak)].name)}</b><span>poziom postaci</span></div>
+      <div class="stat"><b>${activeCharacter().icon} ${esc(tierName(activeCharacter(), tierIndex(state.streak)))}</b><span>poziom postaci</span></div>
     </div>
 
     <div class="section-title"><span>🎯 Poziom trudności wg trybu</span>
@@ -3252,6 +3495,43 @@ function renderProgress() {
       ${[10, 20, 30, 50, 75, 100].map(g => `<button data-g="${g}" class="${state.goal === g ? 'on' : ''}">${g} XP</button>`).join('')}
     </div>
 
+    <div class="section-title">🎭 Bohater</div>
+    <p class="treehint">Wybierz postać — każdy bohater rozwija się przez poziomy serii, a w stroju wygląda jak mistrz.</p>
+    <div class="chars" id="chars">
+      ${CHARACTERS.map(c => {
+        const un = charUnlocked(c);
+        const act = activeCharacter().id === c.id;
+        return `<button class="charcard ${act ? 'on' : ''} ${un ? '' : 'off'}" data-char="${c.id}" ${un ? '' : 'disabled'}>
+          <span class="ci">${un ? c.icon : '🔒'}</span><b>${esc(c.name)}</b>
+          <span>${un ? (act ? '✓ wybrany' : esc(c.desc)) : '🔒 poziom ' + (c.req || 1)}</span>
+        </button>`;
+      }).join('')}
+    </div>
+
+    <div class="section-title">🎒 Szafa</div>
+    <div class="wpreview">
+      ${mascotSVG(tierIndex(state.streak), 'sm')}
+      <div class="winfo">
+        <b>${activeCharacter().icon} ${esc(tierName(activeCharacter(), tierIndex(state.streak)))}</b>
+        <div>${['hat', 'mask', 'top'].map(sl => {
+          const it = (state.outfit || {})[sl] ? ITEMS.find(i => i.id === state.outfit[sl]) : null;
+          return (SLOTS.find(s => s.id === sl).icon + ' ' + (it ? it.icon + ' ' + esc(it.name) : '—'));
+        }).join('<br>')}</div>
+      </div>
+    </div>
+    ${SLOTS.map(sl => `<div class="wardslot">
+      <div class="wardslot-t">${sl.icon} ${esc(sl.title)}</div>
+      <div class="wrow">
+        ${ITEMS.filter(i => i.slot === sl.id).map(it => {
+          const un = itemUnlocked(it);
+          const on = (state.outfit || {})[sl.id] === it.id;
+          return `<button class="witem ${on ? 'on' : ''} ${un ? '' : 'off'}" data-item="${it.id}" data-slot="${sl.id}"
+            ${un ? '' : 'disabled'} title="${un ? esc(it.name) + (on ? ' — kliknij, aby zdjąć' : ' — kliknij, aby założyć') : '🔒 ' + esc(it.hint)}">
+            <span>${it.icon}</span><small>${esc(it.name)}</small></button>`;
+        }).join('')}
+      </div>
+    </div>`).join('')}
+
     <div class="section-title">🏆 Odznaki (${BADGES.filter(b => b.test(state)).length}/${BADGES.length})</div>
     <div class="badges">
       ${BADGES.map(b => {
@@ -3289,6 +3569,24 @@ function renderProgress() {
       saveState();
       renderProgress();
       toast('🎯 Cel dzienny: ' + state.goal + ' XP');
+    }));
+  view.querySelectorAll('#chars [data-char]').forEach(b =>
+    b.addEventListener('click', () => {
+      const c = CHARACTERS.find(x => x.id === b.dataset.char);
+      if (!c || !charUnlocked(c)) return;
+      state.character = c.id;
+      saveState();
+      renderProgress();
+      toast(c.icon + ' ' + c.name + ' dołącza do Twojej drużyny!');
+    }));
+  view.querySelectorAll('#wardrobe [data-item], .witem[data-item]').forEach(b =>
+    b.addEventListener('click', () => {
+      const it = ITEMS.find(x => x.id === b.dataset.item);
+      if (!it || !itemUnlocked(it)) return;
+      toggleItem(it.slot, it.id);
+      const on = state.outfit[it.slot] === it.id;
+      renderProgress();
+      toast(on ? (it.icon + ' ' + it.name + ' — założone!') : (it.icon + ' ' + it.name + ' — zdjęte'));
     }));
   loadLeaderboard();
 }

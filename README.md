@@ -39,8 +39,15 @@ Mobilna aplikacja PWA do nauki hiszpańskiego dla osób mówiących po polsku.
   głównym, odliczanie na ekranie wyniku, odznaki za regularność
 - **📈 Ranking tygodnia** — Twój tygodniowy XP ląduje w Neonie i widzisz TOP 10
   kont (własne API `/api/leaderboard`); Ty podświetlone w tabeli
-- **🏆 15 odznak** — za sesje, serie, XP, cele dzienne, perfekcyjne sesje i odblokowane
-  drzewo; nowe odznaki z konfetti na ekranie wyniku
+- **🎭 6 postaci do wyboru** — papuga 🦜, kot 🐱, pies 🐶, żaba 🐸, lis 🦊 i sowa 🦉;
+  kolejne odblokowują się z poziomem XP, a wybrana postać rośnie z Twoją serią dni
+- **📈 8 etapów ewolucji** — od Jaja po Nieśmiertelny ✨ (100 dni serii); wyższe etapy
+  dostają koronę i iskry, a papuga dodatkowo zmienia barwy
+- **🎒 Szafa (17 elementów)** — nakrycia głowy 🎩, maski 🎭 i stroje 👕 zdobywane za
+  postępy (sesje, serie, XP, cele, perfekcyjne sesje); zakładaj po jednym z każdego
+  slotu — strój widać na postaci w aplikacji
+- **🏆 29 odznak** — za sesje, serie, XP, cele dzienne, perfekcyjne sesje, tryby ćwiczeń,
+  garderobę i odblokowane drzewo; nowe odznaki z konfetti na ekranie wyniku
 - **🔊 Lektor przy każdym hiszpańskim tekście** — przycisk 🔊 w pytaniach
   i w informacji zwrotnej (wymowa i tak miała lektora w trybie 🎤)
 - **Rozwój postaci za regularność** (jak w Duolingo): maskotka rośnie ze serią dni 🔥 — od jaja po złotą papugę

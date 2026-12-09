@@ -2065,7 +2065,10 @@ function activeCharacter() {
   const c = CHARACTERS.find(x => x.id === state.character);
   return c && charUnlocked(c) ? c : CHARACTERS[0];
 }
-function tierName(ch, ti) { return (ch && ch.id === 'papuga') ? (TIERS[ti] || TIERS[0]).name : (NEUTRAL_TIERS[ti] || NEUTRAL_TIERS[0]); }
+function tierName(ch, ti) {
+  const arr = (ch && STAGE_NAMES[ch.id]) || null;
+  return arr ? (arr[ti] || arr[0]) : (TIERS[ti] || TIERS[0]).name;
+}
 
 /* — szafa: nakrycia, maski, stroje — */
 const SLOTS = [
@@ -2195,7 +2198,7 @@ function weekDays() {
 
 /* poziomy maskotki za regularność */
 const TIERS = [
-  { min: 0,  name: 'Jajo',            msg: 'Wylęgnij się — wykonaj pierwszą sesję już dziś!' },
+  { min: 0,  name: 'Jajo',            msg: 'Zacznij od pierwszej sesji — poznaj swoją postać!' },
   { min: 1,  name: 'Pisklak',         msg: 'Pierwszy dzień serii! Jutro urośniesz.' },
   { min: 3,  name: 'Młoda papużka',   msg: 'Rozwijasz się świetnie — nie przerywaj serii!' },
   { min: 7,  name: 'Papuga',          msg: 'Tydzień z rzędu — ¡muy bien! Trzymaj tempo.' },
@@ -2204,8 +2207,16 @@ const TIERS = [
   { min: 60, name: 'Wirtuoz 🌟',      msg: 'Dwa miesiące bez przerwy — absolutny szczyt!' },
   { min: 100,name: 'Nieśmiertelny ✨', msg: 'Sto dni z rzędu — legenda na zawsze!' }
 ];
-/* nazwy etapów dla postaci innych niż papuga */
-const NEUTRAL_TIERS = ['Jajo', 'Wylęg', 'Junior', 'Towarzysz', 'Mistrz', 'Legenda 🏆', 'Wirtuoz 🌟', 'Nieśmiertelny ✨'];
+/* nazwy etapów rozwoju — dopasowane do biologii każdego gatunku:
+   ptaki i żaba zaczynają od jaja (żaba: jajko → kijanka), ssaki rodzą się jako młode */
+const STAGE_NAMES = {
+  papuga: ['Jajo', 'Pisklak', 'Młoda papużka', 'Papuga', 'Złota papuga', 'Legenda 🏆', 'Wirtuoz 🌟', 'Nieśmiertelny ✨'],
+  kot:    ['Kocię', 'Mały kotek', 'Młody kot', 'Kot', 'Dorosły kot', 'Legenda 🏆', 'Wirtuoz 🌟', 'Nieśmiertelny ✨'],
+  pies:   ['Szczeniak', 'Figlarz', 'Młody pies', 'Pies', 'Dorosły pies', 'Legenda 🏆', 'Wirtuoz 🌟', 'Nieśmiertelny ✨'],
+  zaba:   ['Jajko', 'Kijanka', 'Młoda żaba', 'Żaba', 'Dojrzała żaba', 'Legenda 🏆', 'Wirtuoz 🌟', 'Nieśmiertelny ✨'],
+  lis:    ['Lisie szczenię', 'Mały lis', 'Młody lis', 'Lis', 'Dorosły lis', 'Legenda 🏆', 'Wirtuoz 🌟', 'Nieśmiertelny ✨'],
+  sowa:   ['Jajo', 'Pisklę sowy', 'Młoda sowa', 'Sowa', 'Mądra sowa', 'Legenda 🏆', 'Wirtuoz 🌟', 'Nieśmiertelny ✨']
+};
 function tierIndex(streak) {
   let t = 0;
   TIERS.forEach((x, i) => { if (streak >= x.min) t = i; });
@@ -2241,8 +2252,8 @@ function parrotSVG() {
 }
 
 /* — postacie zwierzęce: etap „Wylęg" (maleństwo) — */
-function beastBaby(ch) {
-  const p = ch.palette;
+function beastBaby(ch, pal) {
+  const p = pal || ch.palette;
   const eye = '<circle cx="56" cy="35" r="3.4" fill="#17181c"/>';
   const wing = '<path d="M34 60 q-12 8 -6 20 q10 0 16 -10 z" fill="' + p.wing + '"/>';
   const feet = '<path d="M42 84 v6 M56 84 v6" stroke="' + p.feet + '" stroke-width="4" stroke-linecap="round"/>';
@@ -2362,21 +2373,75 @@ function outfitSVG(ch, tier) {
   return parts.join('');
 }
 
+/* — etap 0: jajo (ptaki i żaba) albo noworodek ssaka (kot/pies/lis — nie wykluwają się z jaj!) — */
+const EGG_SVG = `
+      <ellipse cx="50" cy="58" rx="29" ry="35" fill="#fff6e3" stroke="#e8d9b0" stroke-width="3"/>
+      <circle cx="40" cy="52" r="4" fill="#efe0bd"/><circle cx="58" cy="66" r="5" fill="#efe0bd"/>
+      <circle cx="52" cy="43" r="3" fill="#efe0bd"/>
+      <path d="M35 38 l7 5 -6 6" fill="none" stroke="#d9c493" stroke-width="3" stroke-linecap="round"/>`;
+
+function stage0SVG(ch) {
+  if (ch.beast === 'parrot' || ch.beast === 'owl' || ch.beast === 'frog') return EGG_SVG;
+  return newbornSVG(ch);
+}
+function stage1SVG(ch) {
+  if (ch.beast === 'parrot') return chickParrotSVG();
+  if (ch.beast === 'frog') return tadpoleSVG(ch);
+  if (ch.beast === 'owl') return beastBaby(ch, { body: '#efe7d8', wing: '#d8c9a6', tail: '#d8c9a6', feet: '#ff9f42', beak: '#ffb03a' });
+  return beastBaby(ch); /* kot, pies, lis — młode ssaki */
+}
+
+function newbornSVG(ch) {
+  const p = ch.palette;
+  let ears = '';
+  if (ch.beast === 'kot') {
+    ears = '<path d="M53 45 L50 33 L61 39 Z" fill="' + p.body + '"/><path d="M54 44 L53 37 L59 40 Z" fill="#ffd9d0"/>' +
+      '<path d="M70 39 L77 30 L78 43 Z" fill="' + p.body + '"/><path d="M71 41 L75 35 L76 41 Z" fill="#ffd9d0"/>';
+  } else if (ch.beast === 'pies') {
+    ears = '<path d="M53 47 q-9 2 -7 13 q8 1 11 -8 z" fill="' + p.wing + '"/>' +
+      '<path d="M73 42 q9 3 6 14 q-8 0 -10 -9 z" fill="' + p.wing + '"/>';
+  } else {
+    ears = '<path d="M52 46 L47 32 L60 39 Z" fill="' + p.body + '"/><path d="M53 44 L51 36 L58 40 Z" fill="#fff2e0"/>' +
+      '<path d="M70 38 L79 27 L80 42 Z" fill="' + p.body + '"/><path d="M72 40 L77 33 L78 40 Z" fill="#fff2e0"/>';
+  }
+  const tailTip = ch.beast === 'lis' ? '<circle cx="49" cy="84" r="4.5" fill="#fff2e0"/>' : '';
+  return `
+      <g class="newborn">
+      <path d="M22 74 q4 13 27 11" stroke="${p.tail}" stroke-width="8" fill="none" stroke-linecap="round"/>
+      ${tailTip}
+      <ellipse cx="50" cy="67" rx="31" ry="21" fill="${p.body}"/>
+      <circle cx="65" cy="55" r="14" fill="${p.body}"/>
+      ${ears}
+      <path d="M60 56 q3 2.6 6 0" stroke="#17181c" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M70 56 q3 2.6 6 0" stroke="#17181c" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M66 61 l4 1 -4 2 z" fill="#17181c" opacity=".85"/>
+      </g>`;
+}
+
+function tadpoleSVG(ch) {
+  const p = ch.palette;
+  return `
+      <g class="tadpole">
+      <path d="M32 63 q-14 4 -24 -8 q13 -8 27 -1 z" fill="${p.wing}"/>
+      <ellipse cx="53" cy="62" rx="24" ry="19" fill="${p.body}"/>
+      <circle cx="45" cy="51" r="7" fill="#ffffff"/><circle cx="46.2" cy="51" r="3.2" fill="#17181c"/>
+      <circle cx="63" cy="49" r="7" fill="#ffffff"/><circle cx="64.2" cy="49" r="3.2" fill="#17181c"/>
+      <path d="M49 71 q10 5 18 -2" stroke="#1f6b2a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <ellipse cx="55" cy="70" rx="10" ry="5" fill="#ffffff" opacity=".35"/>
+      </g>`;
+}
+
 function mascotSVG(tier, extraClass) {
   const ch = activeCharacter();
   const tn = tierName(ch, tier);
   const parrotLike = ch.beast === 'parrot';
-  const g1 = parrotLike ? chickParrotSVG() : beastBaby(ch);
+  const g0 = stage0SVG(ch);
+  const g1 = stage1SVG(ch);
   const g2 = parrotLike ? parrotSVG() : beastAdult(ch);
   return `
   <svg class="mascot ${extraClass || ''}" data-tier="${tier}" viewBox="0 0 100 100" role="img"
        aria-label="Twoja postać: ${esc(tn)}">
-    <g class="egg">
-      <ellipse cx="50" cy="58" rx="29" ry="35" fill="#fff6e3" stroke="#e8d9b0" stroke-width="3"/>
-      <circle cx="40" cy="52" r="4" fill="#efe0bd"/><circle cx="58" cy="66" r="5" fill="#efe0bd"/>
-      <circle cx="52" cy="43" r="3" fill="#efe0bd"/>
-      <path d="M35 38 l7 5 -6 6" fill="none" stroke="#d9c493" stroke-width="3" stroke-linecap="round"/>
-    </g>
+    <g class="egg">${g0}</g>
     <g class="chick">${g1}</g>
     <g class="parrot">${g2}</g>
     ${outfitSVG(ch, tier)}

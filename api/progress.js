@@ -29,6 +29,20 @@ module.exports = async (req, res) => {
           'returning updated_at',
           [user.uid, JSON.stringify(data)]
         );
+        /* ranking tygodnia: tygodniowy XP (gdy tydzień ten sam — max, bo urządzenia
+           mogą mieć różne narastające wartości; nowy tydzień — nadpisz zerem) */
+        const week = req.body && typeof req.body.week === 'string' ? req.body.week : null;
+        const weekXp = req.body && Number.isFinite(req.body.weekXp) ? Math.max(0, Math.floor(req.body.weekXp)) : null;
+        if (week && weekXp !== null && /^\d{4}-W\d{2}$/.test(week)) {
+          await client.query(
+            'insert into stats(account_id, week, xp, updated_at) values($1, $2, $3, now()) ' +
+            'on conflict (account_id) do update set ' +
+            'week = excluded.week, ' +
+            'xp = case when stats.week = excluded.week then greatest(stats.xp, excluded.xp) else excluded.xp end, ' +
+            'updated_at = now()',
+            [user.uid, week, weekXp]
+          );
+        }
         return json(res, 200, { ok: true, updated_at: r.rows[0].updated_at });
       } finally {
         client.release();

@@ -25,19 +25,30 @@ Mobilna aplikacja PWA do nauki hiszpańskiego dla osób mówiących po polsku.
   - 🎤 Wymowa (lektor + rozpoznawanie mowy, próg zależny od trudności)
   - 🌀 Lekcja kombinacyjna — skonfigurowalny zestaw trybów (sam wybierasz, które
     tryby mają pojawiać się w sesji kombi, minimum jeden)
-- **5 lekcji tematycznych:**
-  - 🇪🇸 Podstawy (na co dzień)
-  - 🔧 Utrzymanie ruchu
-  - 🛢️ Hydraulika siłowa
-  - 💨 Pneumatyka
-  - 🌬️ Wieże turbin wiatrowych
+- **14 lekcji w ścieżce od podstaw do specjalisty** — tematy odblokowują się
+  w miarę postępów (poziom XP albo cokolwiek już ćwiczone w temacie):
+  1. 🇪🇸 Podstawy · 2. 👋 Codzienne zwroty · 3. 🔢 Liczby i czas · 4. 🏠 Życie codzienne ·
+  5. 🛠️ Narzędzia i części · 6. 🔧 Utrzymanie ruchu · 7. ⚡ Elektryka i automatyka ·
+  8. 🛢️ Hydraulika siłowa · 9. 💨 Pneumatyka · 10. 🦺 BHP i bezpieczeństwo ·
+  11. 🔥 Spawalnictwo i metal · 12. 🖥️ Obróbka CNC · 13. 📦 Magazyn i logistyka ·
+  14. 🌬️ Wieże turbin wiatrowych
+- **❤️ Serca** — każdy błąd kosztuje jedno serce (5 na start); odnawia się co 30 min
+  i codziennie rano. Bez serc nie zaczniesz sesji — wróć później albo jutro
+- **🎯 Cel dzienny XP** — wybierasz 10–100 XP dziennie; pasek postępu na ekranie
+  głównym, odliczanie na ekranie wyniku, odznaki za regularność
+- **📈 Ranking tygodnia** — Twój tygodniowy XP ląduje w Neonie i widzisz TOP 10
+  kont (własne API `/api/leaderboard`); Ty podświetlone w tabeli
+- **🏆 15 odznak** — za sesje, serie, XP, cele dzienne, perfekcyjne sesje i odblokowane
+  drzewo; nowe odznaki z konfetti na ekranie wyniku
+- **🔊 Lektor przy każdym hiszpańskim tekście** — przycisk 🔊 w pytaniach
+  i w informacji zwrotnej (wymowa i tak miała lektora w trybie 🎤)
 - **Rozwój postaci za regularność** (jak w Duolingo): maskotka rośnie ze serią dni 🔥 — od jaja po złotą papugę
 - **Animacje**: konfetti, nakładka awansu poziomu, płynne przejścia
 - **Ciemny motyw** 🌙 (przełącznik w pasku górnym)
-- **Konta w chmurze (Supabase)** — rejestracja e-mail + hasło; postępy synchronizują
-  się automatycznie między urządzeniami. Przy pierwszym logowaniu wybierasz, czy
-  wgrać obecny postęp na konto, czy użyć postępu z konta. Tryb offline działa
-  lokalnie, a zmiany synchronizują się przy następnym połączeniu
+- **Konta w chmurze (własne API + Neon Postgres)** — rejestracja e-mail + hasło;
+  postępy synchronizują się automatycznie między urządzeniami. Przy pierwszym
+  logowaniu wybierasz, czy wgrać obecny postęp na konto, czy użyć postępu z konta.
+  Tryb offline działa lokalnie, a zmiany synchronizują się przy następnym połączeniu
 - **Ręczny wybór poziomu trudności** — kliknij chip trybu (ekran główny / Postępy),
   żeby ustawić A1 / A2 / B1 na stałe (📌) albo wrócić do trybu AUTO
 - **Zapis postępu**: XP, poziomy, serie, statystyki (localStorage + chmura po zalogowaniu)

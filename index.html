@@ -506,6 +506,44 @@ html[data-theme="dark"] #toast{background:#3a4150;border:1px solid #4a5262}
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
 }
+/* — v9: serca, drzewo, TTS, odznaki, ranking, cel dzienny — */
+.pill.empty{background:rgba(255,80,80,.35);color:#ffd9d9;animation:none}
+.mode.locked{opacity:.6;filter:grayscale(.65);cursor:not-allowed}
+.mode.locked:active{transform:none}
+.mode .lockreq{display:inline-block;margin-top:4px;font-size:12.5px;font-weight:800;color:var(--amber,#e8a200)}
+.tnum{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;
+  background:var(--red);color:#fff;font-size:11.5px;font-weight:800;margin-right:6px;flex:none}
+.tts{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:5px 10px;font-size:16px;
+  cursor:pointer;line-height:1;vertical-align:middle;transition:transform .12s}
+.tts:active{transform:scale(.9)}
+.prompt .tts{float:right;margin:3px 0 0 10px}
+.fbline .tts{margin-left:auto;padding:3px 8px;font-size:14px}
+.goalbar .bar i{background:linear-gradient(90deg,#ffc400,#2fb344)}
+.goalbar.done .bar i{background:var(--ok)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 11px;position:relative}
+.bcard.off{opacity:.45;filter:grayscale(.8)}
+.bcard .bi{font-size:26px}
+.bcard b{display:block;font-size:13.5px;margin-top:5px}
+.bcard span{display:block;font-size:12px;opacity:.75;margin-top:2px;line-height:1.35}
+.bcard .got{position:absolute;top:8px;right:10px;font-size:12px;color:var(--ok);font-weight:800}
+.lbrow{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px}
+.lbrow:last-child{border-bottom:none}
+.lbrow .rk{width:26px;font-weight:800;opacity:.8;text-align:center;flex:none}
+.lbrow .em{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbrow .xp{font-weight:800;color:var(--red);flex:none}
+.lbrow.me{background:var(--red-bg,rgba(200,16,46,.08));border-radius:10px}
+.lbbox{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:8px}
+.lbnote{font-size:12.5px;opacity:.7;padding:8px 12px;border-top:1px solid var(--line)}
+.goalsel{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.goalsel button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 13px;
+  font-size:13px;font-weight:700;cursor:pointer}
+.goalsel button.on{background:var(--red);border-color:var(--red);color:#fff}
+.resline{margin-top:6px;font-size:14.5px;font-weight:700}
+.newb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.newb span{background:var(--card);border:1px solid var(--amber,#ffc400);border-radius:999px;padding:6px 12px;
+  font-size:13px;font-weight:700;animation:pop .4s}
+.treehint{font-size:13px;opacity:.8;margin:-4px 0 10px}
 </style>
 <script>
 /* wczesne ustawienie motywu — bez migotania */
@@ -528,6 +566,7 @@ html[data-theme="dark"] #toast{background:#3a4150;border:1px solid #4a5262}
       <span class="pill diff d1" id="hud-diff" title="Poziom trudności wg trybu">A1</span>
       <button class="iconbtn" id="auth-btn" aria-label="Konto i synchronizacja" title="Zaloguj się, aby zapisywać postępy w chmurze">👤</button>
       <button class="iconbtn" id="theme-btn" aria-label="Zmień motyw jasny/ciemny" title="Zmień motyw">🌙</button>
+      <span class="pill" id="pill-hearts" title="Serca — każdy błąd kosztuje jedno; odnawia się co 30 min">❤️ <b id="hud-hearts">5</b></span>
       <span class="pill" id="pill-streak" title="Seria dni">🔥 <b id="hud-streak">0</b></span>
       <span class="pill" title="Punkty XP">⭐ <b id="hud-xp">0</b></span>
     </div>
@@ -862,6 +901,391 @@ const T_S = [
   ['Comprueba el apriete de los tornillos.','Sprawdź dokręcenie śrub.']
 ];
 
+/* ===== TEMAT 2: CODZIENNE ZWROTY (fw/fs) ===== */
+const FW = [
+  ['¿Cómo estás?','Jak się masz?'],
+  ['Estoy bien','Dobrze się czuję'],
+  ['Más o menos','Mniej więcej'],
+  ['¿Cómo te llamas?','Jak masz na imię?'],
+  ['Me llamo...','Na imię mi...'],
+  ['¿De dónde eres?','Skąd jesteś?'],
+  ['Soy de Polonia','Jestem z Polski'],
+  ['Mucho gusto','Miło mi'],
+  ['Muchas gracias','Dziękuję bardzo'],
+  ['De nada','Nie ma za co'],
+  ['Lo siento','Przepraszam'],
+  ['Perdón','Wybacz'],
+  ['¿Puede repetir?','Czy może pan powtórzyć?'],
+  ['Más despacio','Wolniej'],
+  ['¿Qué significa...?','Co znaczy...?'],
+  ['No entiendo','Nie rozumiem'],
+  ['Entiendo','Rozumiem'],
+  ['¿Habla inglés?','Czy mówi pan po angielsku?'],
+  ['Un momento','Chwilkę'],
+  ['¿Qué hora es?','Która godzina?'],
+  ['Tengo hambre','Jestem głodny'],
+  ['Tengo sed','Jestem spragniony'],
+  ['Tengo frío','Jest mi zimno'],
+  ['Tengo calor','Jest mi gorąco'],
+  ['Estoy cansado','Jestem zmęczony'],
+  ['Estoy enfermo','Jestem chory'],
+  ['¡Qué bien!','Jak świetnie!'],
+  ['¡Qué lástima!','Szkoda!'],
+  ['Ojalá','Mam nadzieję'],
+  ['Claro','Jasne'],
+  ['Ahora mismo','W tej chwili'],
+  ['Más tarde','Później'],
+  ['Temprano','Wcześnie'],
+  ['Rápido','Szybko'],
+  ['Despacio','Powoli'],
+  ['Fácil','Łatwo'],
+  ['Difícil','Trudno'],
+  ['Barato','Tani'],
+  ['Caro','Drogi'],
+  ['Cerca','Blisko'],
+  ['Lejos','Daleko'],
+  ['Arriba','Góra'],
+  ['Abajo','Dół'],
+  ['Aquí','Tutaj'],
+  ['Allí','Tam'],
+  ['Siempre','Zawsze'],
+  ['Nunca','Nigdy'],
+  ['A veces','Czasami'],
+  ['Después','Potem'],
+  ['Antes','Przedtem'],
+  ['También','Także'],
+  ['Solo','Tylko'],
+  ['Ya está','Gotowe'],
+  ['¡Vamos!','Chodźmy!'],
+  ['¡Cuidado!','Uwaga!'],
+  ['¡Ayuda!','Pomocy!'],
+  ['¡Buen provecho!','Smacznego!'],
+  ['¡Buen viaje!','Dobrą drogę!'],
+  ['Feliz cumpleaños','Wszystkiego dobrego z okazji urodzin'],
+  ['Hasta luego','Do zobaczenia'],
+  ['¿Cómo se dice... en polaco?','Jak się mówi... po polsku?'],
+  ['Lo siento, soy principiante','Przepraszam, jestem początkujący']
+];
+const FS = [
+  ['¿Cómo te llamas?','Jak masz na imię?'],
+  ['Me llamo Tomasz','Na imię mi Tomasz'],
+  ['¿De dónde eres?','Skąd jesteś?'],
+  ['Soy de Wrocław','Jestem z Wrocławia'],
+  ['¿Puede hablar más despacio?','Może pan mówić wolniej?'],
+  ['No entiendo, perdón','Nie rozumiem, przepraszam'],
+  ['¿Qué significa esto?','Co to znaczy?'],
+  ['Estoy muy contento','Jestem bardzo zadowolony'],
+  ['Hasta mañana','Do jutra'],
+  ['Que tengas un buen día','Miłego dnia'],
+  ['Ha sido un placer','To była przyjemność'],
+  ['Tengo una pregunta','Mam pytanie'],
+  ['¿Me puede ayudar?','Może mi pan pomóc?'],
+  ['¿Habla despacio, por favor?','Proszę mówić wolniej'],
+  ['No hablo mucho español','Nie mówię dużo po hiszpańsku'],
+  ['Estoy aprendiendo español','Uczę się hiszpańskiego']
+];
+
+/* ===== TEMAT 3: LICZBY I CZAS (nw/ns) ===== */
+const NW = [
+  ['uno','jeden'],['dos','dwa'],['tres','trzy'],['cuatro','cztery'],['cinco','pięć'],
+  ['seis','sześć'],['siete','siedem'],['ocho','osiem'],['nueve','dziewięć'],['diez','dziesięć'],
+  ['once','jedenaście'],['doce','dwanaście'],['trece','trzynaście'],['catorce','czternaście'],['quince','piętnaście'],
+  ['veinte','dwadzieścia'],['treinta','trzydzieści'],['cuarenta','czterdzieści'],['cincuenta','pięćdziesiąt'],['sesenta','sześćdziesiąt'],
+  ['setenta','siedemdziesiąt'],['ochenta','osiemdziesiąt'],['noventa','dziewięćdziesiąt'],['cien','sto'],['mil','tysiąc'],
+  ['lunes','poniedziałek'],['martes','wtorek'],['miércoles','środa'],['jueves','czwartek'],['viernes','piątek'],
+  ['sábado','sobota'],['domingo','niedziela'],
+  ['enero','styczeń'],['febrero','luty'],['marzo','marzec'],['abril','kwiecień'],['mayo','maj'],
+  ['junio','czerwiec'],['julio','lipiec'],['agosto','sierpień'],['septiembre','wrzesień'],['octubre','październik'],
+  ['noviembre','listopad'],['diciembre','grudzień'],
+  ['primavera','wiosna'],['verano','lato'],['otoño','jesień'],['invierno','zima'],
+  ['la hora','godzina'],['la semana','tydzień'],['el mes','miesiąc'],['el año','rok'],['el día','dzień'],
+  ['la mañana','poranek'],['la tarde','popołudnie'],['la noche','noc'],['la madrugada','świt'],
+  ['el minuto','minuta'],['el segundo','sekunda'],
+  ['el reloj','zegarek'],['la cita','umówiona wizyta'],['el fin de semana','weekend'],
+  ['el festivo','dzień wolny'],['el turno de noche','zmiana nocna']
+];
+const NS = [
+  ['Son las tres y media','Jest wpół do czwartej'],
+  ['Son las diez en punto','Jest dziesiąta dokładnie'],
+  ['¿Qué hora es?','Która godzina?'],
+  ['Hoy es lunes','Dzisiaj jest poniedziałek'],
+  ['La semana tiene siete días','Tydzień ma siedem dni'],
+  ['En qué mes cumples años?','W którym miesiącu masz urodziny?'],
+  ['En primavera hace calor','Wiosną jest ciepło'],
+  ['En invierno hace frío','Zimą jest zimno'],
+  ['Me gusta el otoño','Lubię jesień'],
+  ['El tren sale a las ocho','Pociąg odjeżdża o ósmej'],
+  ['¿Cuánto tiempo tarda?','Ile to trwa?'],
+  ['Voy el viernes','Jadę w piątek'],
+  ['La próxima semana','Przyszły tydzień'],
+  ['Siempre llego puntual','Zawsze przychodzę punktualnie'],
+  ['Mañana es festivo','Jutro jest dzień wolny'],
+  ['Trabajo en el turno de noche','Pracuję na zmianie nocnej']
+];
+
+/* ===== TEMAT 4: ŻYCIE CODZIENNE (dw/ds) ===== */
+const DW = [
+  ['la casa','dom'],['la puerta','drzwi'],['la ventana','okno'],['la mesa','stół'],['la silla','krzesło'],
+  ['la cama','łóżko'],['el sofá','kanapa'],['la cocina','kuchnia'],['el baño','łazienka'],['el cuarto','pokój'],
+  ['la escalera','schody'],['el piso','mieszkanie'],['la calle','ulica'],['la ciudad','miasto'],['el pueblo','wieś'],
+  ['el vecino','sąsiad'],
+  ['la comida','jedzenie'],['el desayuno','śniadanie'],['el almuerzo','lunch'],['la cena','kolacja'],
+  ['el pan','chleb'],['la leche','mleko'],['el agua','woda'],['el café','kawa'],['el té','herbata'],
+  ['la cerveza','piwo'],['el vino','wino'],['el queso','ser'],['el jamón','szynka'],['el arroz','ryż'],
+  ['la pasta','makaron'],['la fruta','owoc'],['la manzana','jabłko'],['el plátano','banan'],['el huevo','jajko'],
+  ['la zanahoria','marchewka'],['la patata','ziemniak'],['la cebolla','cebula'],['el tomate','pomidor'],
+  ['el restaurante','restauracja'],['el bar','bar'],['la tienda','sklep'],['el mercado','targ'],['el supermercado','supermarket'],
+  ['la cesta','koszyk'],['el dinero','pieniądze'],['el precio','cena'],['la tarjeta','karta'],['el cambio','reszta'],
+  ['el autobús','autobus'],['el tren','pociąg'],['el metro','metro'],['el coche','samochód'],['la bicicleta','rower'],
+  ['el avión','samolot'],['el taxi','taksówka'],['la estación','dworzec'],['el aeropuerto','lotnisko'],
+  ['la parada','przystanek'],
+  ['comprar','kupować'],['pagar','płacić'],['cocinar','gotować'],['comer','jeść'],['beber','pić']
+];
+const DS = [
+  ['Voy al mercado','Jadę na targ'],
+  ['¿Cuánto cuesta el pan?','Ile kosztuje chleb?'],
+  ['Quiero comprar pan','Chcę kupić chleb'],
+  ['El autobús llega en cinco minutos','Autobus przyjeżdża za pięć minut'],
+  ['Vivo en un piso pequeño','Mieszkam w małym mieszkaniu'],
+  ['La familia cena a las siete','Rodzina je kolację o siódmej'],
+  ['Me gusta cocinar','Lubię gotować'],
+  ['¿Dónde está el supermercado?','Gdzie jest supermarket?'],
+  ['Estoy en casa','Jestem w domu'],
+  ['Salgo a las siete','Wychodzę o siódmej'],
+  ['Llego tarde al trabajo','Spóźniam się do pracy'],
+  ['Prefiero el té','Wolę herbatę'],
+  ['La sopa está buena','Zupa jest dobra'],
+  ['Hay pan en la cesta','Jest chleb w koszyku'],
+  ['¿Aceptan tarjeta?','Czy akceptujecie kartę?'],
+  ['El metro es rápido','Metro jest szybkie']
+];
+
+/* ===== TEMAT 5: NARZĘDZIA I CZĘŚCI (rw/rs) ===== */
+const RW = [
+  ['el destornillador','śrubokręt'],['el martillo','młotek'],['la llave inglesa','klucz nastawny'],
+  ['la llave allen','klucz imbusowy'],['la pinza','szczypce'],['el alicate','obcęgi'],['la sierra','piła'],
+  ['el taladro','wiertarka'],['la amoladora','szlifierka'],['la cinta métrica','miarka'],
+  ['el nivel de burbuja','poziomica'],['el papel de lija','papier ścierny'],['la grasa','smar'],['el aceite','olej'],
+  ['el tornillo','śruba'],['la tuerca','nakrętka'],['la arandela','podkładka'],['el clavo','gwóźdź'],
+  ['el perno','śruba czołowa'],['el pasador','zatrzask'],['el resorte','sprężyna'],['la tijera','nożyce'],
+  ['el calibre','suwmiarka'],['la regla','linijka'],['el gancho','hak'],['la eslinga','lina spinająca'],
+  ['la herramienta','narzędzie'],['la caja de herramientas','skrzynka z narzędziami'],['la pieza','część'],
+  ['la pieza de repuesto','część zamienne'],['el desgaste','zużycie'],['la holgura','luz'],
+  ['el ajuste','regulacja'],['apretar','dokręcać'],['aflojar','poluzować'],['alinear','wyrównywać'],
+  ['sustituir','wymieniać'],['medir','mierzyć'],['comprobar','sprawdzać'],['el rendimiento','wydajność'],
+  ['la vibración','wibracja'],['el ruido','hałas'],['la fuga','wyciek'],['el molde','matryca'],
+  ['la plantilla','szablon'],['la escuadra','kątownik'],['el desgaste de la fresa','zużycie frezy'],
+  ['el utillaje','przyrząd'],['el juego de llaves','zestaw kluczy'],['la grasa de alta temperatura','smar do wysokich temperatur'],
+  ['el limpiador','odtłuszczacz'],
+];
+const RS = [
+  ['Aprieta los tornillos','Dokręć śruby'],
+  ['Sustituye la pieza desgastada','Zamień zużytą część'],
+  ['¿Dónde está la caja de herramientas?','Gdzie jest skrzynka z narzędziami?'],
+  ['Necesito una llave allen','Potrzebuję klucza imbusowego'],
+  ['Mide la pieza con el calibre','Zmierz część suwmiarką'],
+  ['El motor está frío','Silnik jest zimny'],
+  ['Hay una fuga de aceite','Jest wyciek oleju'],
+  ['Ajusta la holgura','Wyreguluj luz'],
+  ['El tornillo está flojo','Śruba jest luźna'],
+  ['Cambia la correa','Zmień pasek'],
+  ['Revisa el rodamiento','Sprawdź łożysko'],
+  ['Las herramientas están en su sitio','Narzędzia są na swoim miejscu'],
+  ['Primero apaga la máquina','Najpierw wyłącz maszynę'],
+  ['Guarda el taladro después de usar','Odłóż wiertarkę po użyciu']
+];
+
+/* ===== TEMAT 6: ELEKTRYKA I AUTOMATYKA (ew/es) ===== */
+const EW = [
+  ['el cable','kabel'],['el cableado','okablowanie'],['el enchufe','gniazdko'],['el interruptor','wyłącznik'],
+  ['el botón','przycisk'],['la luz','światło'],['la corriente','prąd'],['el voltaje','napięcie'],
+  ['el amperio','amper'],['la resistencia','rezystancja'],['el condensador','kondensator'],
+  ['el transformator','transformator'],['el fusible','bezpiecznik'],['el relé','przekaźnik'],
+  ['el contacto','styk'],['la bobina','cewka'],['el motor eléctrico','silnik elektryczny'],
+  ['el generador','prądnica'],['la puesta a tierra','uziemienie'],['el cortocircuito','zwarcie'],
+  ['el apagón','brak prądu'],['la tensión','napięcie'],['el esquema eléctrico','schemat elektryczny'],
+  ['el PLC','sterownik PLC'],['el sensor de proximidad','czujnik zbliżeniowy'],['el actuador','aktuator'],
+  ['la automatización','automatyzacja'],['el temporizador','wyłącznik czasowy'],['la señal','sygnał'],
+  ['la salida','wyjście'],['la entrada','wejście'],['el variador','falownik'],
+  ['el servo motor','silnik serwonapędu'],['la posición','pozycja'],['el aislamiento','izolacja'],
+  ['peligro eléctrico','zagrożenie elektryczne'],['alto voltaje','wysokie napięcie'],
+  ['corriente alterna','prąd przemienny'],['corriente continua','prąd stały'],
+  ['el cable de tierra','kabel uziemiający'],['el multímetro','multimetr'],['el error','błąd'],
+  ['el módulo','moduł'],['la pantalla','ekran'],['el botón de paro','przycisk awaryjny'],
+  ['el cuadro de mando','pulpit sterowniczy'],['el arranque','rozruch'],['la parada','zatrzymanie'],
+  ['el cableado de control','okablowanie sterownicze'],['el circuito','obwód'],
+  ['el relé de seguridad','przekaźnik bezpieczeństwa'],['la prueba de continuidad','test ciągłości']
+];
+const ES = [
+  ['El motor no arranca','Silnik nie chodzi'],
+  ['Hay un cortocircuito','Jest zwarcie'],
+  ['Comprueba la señal de entrada','Sprawdź sygnał wejściowy'],
+  ['El PLC está en modo manual','Sterownik PLC jest w trybie ręcznym'],
+  ['Corta la corriente antes de trabajar','Odłącz prąd przed pracą'],
+  ['Falta corriente en la línea','Brak prądu w linii'],
+  ['El relé no conecta','Przekaźnik nie łączy'],
+  ['Cambia el fusible quemado','Zamień przepalony bezpiecznik'],
+  ['El sensor detecta el metal','Czujnik wykrywa metal'],
+  ['Ajusta el variador a cincuenta hercios','Ustaw falownik na pięćdziesiąt herców'],
+  ['El esquema está en el panel','Schemat jest na panelu'],
+  ['Mide el voltaje con el multímetro','Zmierz napięcie multimetrem'],
+  ['El cable está dañado','Kabel jest uszkodzony'],
+  ['¡Peligro eléctrico!','Zagrożenie elektryczne!'],
+  ['La luz está encendida','Światło jest włączone']
+];
+
+/* ===== TEMAT 10: BHP I BEZPIECZEŃSTWO (sf/sn) ===== */
+const SF = [
+  ['el casco','kask'],['las gafas de seguridad','okulary ochronne'],['los guantes','rękawice'],
+  ['las botas de seguridad','buty ochronne'],['los tapones','zatyczki do uszu'],['la mascarilla','maska'],
+  ['el chaleco reflectante','kamizelka odblaskowa'],['el arnés','uprząż'],['la cuerda de seguridad','lina bezpieczeństwa'],
+  ['el extintor','gaśnica'],['la salida de emergencia','wyjście awaryjne'],['la señalización','oznakowanie'],
+  ['el cartel de peligro','tablica ostrzegawcza'],['el peligro','zagrożenie'],['el riesgo','ryzyko'],
+  ['el accidente','wypadek'],['la lesión','uraz'],['el corte','skaleczenie'],['la quemadura','oparzenie'],
+  ['el golpe','uderzenie'],['los primeros auxilios','pierwsza pomoc'],['el botiquín','apteczka'],
+  ['el número de emergencia','numer alarmowy'],['el riesgo laboral','zagrożenie zawodowe'],
+  ['la norma','norma'],['el procedimiento','procedura'],['el reglamento','regulamin'],
+  ['la revisión de seguridad','przegląd bezpieczeństwa'],['el permiso de trabajo','pozwolenie na pracę'],
+  ['el bloqueo y etiquetado','blokowanie i oznakowanie'],['la etiqueta','etykieta'],
+  ['limpiar','sprzątać'],['ordenar','porządkować'],['resbaladizo','śliski'],['afilado','ostry'],
+  ['caliente','gorący'],['tóxico','toksyczny'],['inflamable','łatwopalny'],['el polvo','pył'],
+  ['la ventilación','wentylación'],['el EPI','ŚOI'],['la seguridad','bezpieczeństwo'],
+  ['el suelo mojado','mokra podłoga'],['el derrame','rozlanie'],['prohibido fumar','zakaz palenia'],
+  ['el área de riesgo','strefa ryzyka'],['la instrucción de seguridad','instrukcja bezpieczeństwa'],
+  ['la altura','wysokość'],['el espacio confinado','przestrzeń zamknięta'],
+  ['la caída','upadek'],['el equipo de protección','sprzęt ochronny']
+];
+const SN = [
+  ['Lleva el casco en la nave','Noś kask w hali'],
+  ['Usa guantes para manipular','Noś rękawice przy manipulacji'],
+  ['Apaga y bloquea la máquina','Wyłącz i zablokuj maszynę'],
+  ['El extintor está vencido','Gaśnica jest przeterminowana'],
+  ['Hay que limpiar el pasillo','Trzeba oczyścić korytarz'],
+  ['Prohibido fumar aquí','Palenie wzbronione'],
+  ['Cuidado, suelo resbaladizo','Uwaga, śliska podłoga'],
+  ['Reporta el accidente','Zgłoś wypadek'],
+  ['Llama al número de emergencia','Zadzwoń pod numer alarmowy'],
+  ['El riesgo es eléctrico','Zagrożenie jest elektryczne'],
+  ['Revisa la señalización','Sprawdź oznakowanie'],
+  ['Trabaja con el EPI puesto','Pracuj w założonym ŚOI'],
+  ['La zona está bloqueada','Strefa jest zablokowana'],
+  ['Primero corta la energía','Najpierw odłącz zasilanie'],
+  ['Usa el arnés en la altura','Użyj uprzęży na wysokości']
+];
+
+/* ===== TEMAT 11: SPAWALNICTWO I METAL (sw/so) ===== */
+const SW = [
+  ['la soldadura','spawanie'],['el soldador','spawacz'],['la soldadura por arco','spawanie łukowe'],
+  ['el electrodo','elektroda'],['la varilla de soldar','pręt spawalniczy'],['el hilo de soldar','drut spawalniczy'],
+  ['el gas de protección','gaz osłonowy'],['la antorcha','palnik'],['el soplete','palnik'],
+  ['el corte','cięcie'],['el corte por plasma','cięcie plazmą'],['el oxicorte','cięcie tlenowe'],
+  ['el punto de soldadura','punkt spawalniczy'],['el cordón de soldadura','ścieg spawalniczy'],
+  ['la penetración','wtopienie'],['el defecto de soldadura','wada spawalnicza'],['la grieta','pęknięcie'],
+  ['el poro','por'],['la chapa','blacha'],['la placa','płyta'],['el tubo','rura'],['el perfil','profil'],
+  ['el ángulo','kątownik'],['el acero','stal'],['el aluminio','aluminium'],['el hierro','żelazo'],
+  ['el cobre','miedź'],['el metal','metal'],['la limadura','wiór metalowy'],['el esmeril','szlifierka stołowa'],
+  ['templar','hartować'],['el temple','hartowanie'],['el revenido','odpuszczanie'],
+  ['el tratamiento térmico','obróbka cieplna'],['el bisel','fazka'],['el chaflán','fazowanie'],
+  ['pulir','polerować'],['lijar','szlifować'],['el espesor','grubość'],['la dimensión','wymiar'],
+  ['el plano','rysunek techniczny'],['la soldadura MIG','spawanie MIG'],['la soldadura TIG','spawanie TIG'],
+  ['la máscara de soldar','maska spawacza'],['el delantal de cuero','fartuch skórzany'],
+  ['las chispas','iskry'],['la escoria','żużel'],['la unión','połączenie'],
+  ['el biselado','fazowanie'],['la pieza soldada','spawana część']
+];
+const SO = [
+  ['Solda el tubo con el electrodo','Zespaw rurę elektrodą'],
+  ['Limpia la chapa antes de soldar','Oczyść blachę przed spawaniem'],
+  ['Hay una grieta en la soldadura','Jest pęknięcie w spawie'],
+  ['El punto está bien hecho','Punkt jest dobrze zrobiony'],
+  ['Usa la máscara de soldar','Użyj maski spawacza'],
+  ['Corta el metal por plasma','Potnij metal plazmą'],
+  ['El cordón es uniforme','Ścieg jest równy'],
+  ['Pule el borde después de cortar','Obrób krawędź po cięciu'],
+  ['La chapa tiene dos milímetros','Blacha ma dwa milimetry'],
+  ['El acero es resistente','Stal jest wytrzymała'],
+  ['Hay muchas chispas','Jest dużo iskier'],
+  ['El soldador lleva guantes','Spawacz ma rękawice'],
+  ['Mide el ángulo antes','Zmierz kąt przed pracą'],
+  ['El metal está caliente','Metal jest gorący'],
+  ['Se limpia la escoria después','Żużel czyści się po spawaniu']
+];
+
+/* ===== TEMAT 12: OBRÓBKA CNC (cw/cn) ===== */
+const CW = [
+  ['la fresadora','frezarka'],['el torno','tokarka'],['la máquina CNC','maszyna CNC'],['el eje','oś'],
+  ['el husillo','wrzeciono'],['la fresa','frez'],['la broca','wiertło'],['la viruta','wior'],
+  ['el refrigerante','chłodziwo'],['la herramienta de corte','narzędzie skrawające'],
+  ['la portaherramientas','uchwyt narzędzia'],['el mandril','uchwyt'],['el programa','program'],
+  ['el código G','kod G'],['el comando','polecenie'],['el parámetro','parametr'],
+  ['la velocidad de corte','prędkość skrawania'],['el avance','posuw'],['la profundidad','głębokość'],
+  ['la tolerancia','tolerancja'],['la medida','wymiar'],['el desbaste','skrawanie zgrubne'],
+  ['el acabado','wykańczanie'],['la pieza mecanizada','część obrobiona'],['el mecanizado','obróbka'],
+  ['el control de calidad','kontrola jakości'],['la inspección','inspekcja'],['el roscado','gwintowanie'],
+  ['la rosca','gwint'],['el centro de mecanizado','centro obróbcze'],['el panel de control','panel sterowniczy'],
+  ['el botón de arranque','przycisk startu'],['el error de programa','błąd programu'],
+  ['la simulación','symulacja'],['el archivo','plik'],['la coordenada','współrzędna'],
+  ['el origen','punkt zerowy'],['el cero','zero'],['la placa de sujecja','płyta mocująca'],
+  ['el utillaje de fijación','przyrząd mocujący'],['la pieza en bruto','surowa część'],
+  ['la sobremedida','naddatek'],['producir','produkować'],['el torno CNC','tokarka CNC'],
+  ['el husillo principal','wrzeciono główne'],['la herramienta de repuesto','narzędzie zamienne'],
+  ['el ciclo de mecanizado','cykl obróbczy'],['la pieza terminada','część gotowa'],
+  ['el mecanizado de precisión','obróbka precyzyjna'],['el operario','operator']
+];
+const CN = [
+  ['La fresadora está programada','Frezarka jest zaprogramowana'],
+  ['Cambia la fresa desgastada','Zamień zużytą frezę'],
+  ['El eje X no se mueve','Oś X się nie rusza'],
+  ['Usa refrigerante al taladrar','Użyj chłodziwa przy wierceniu'],
+  ['La tolerancia es de un milímetro','Tolerancja wynosi milimetr'],
+  ['Lee el plano antes de mecanizar','Przeczytaj rysunek przed obróbką'],
+  ['El código G es correcto','Kod G jest poprawny'],
+  ['La pieza está terminada','Część jest gotowa'],
+  ['Limpia las virutas','Oczyść wióry'],
+  ['Ajusta el avance','Ustaw posuw'],
+  ['El husillo gira muy rápido','Wrzeciono obraca się bardzo szybko'],
+  ['Mide la rosca','Zmierz gwint'],
+  ['Hay un error en el programa','Jest błąd w programie'],
+  ['La máquina está en automático','Maszyna jest w trybie automatycznym'],
+  ['El operario lee el plano','Operator czyta rysunek']
+];
+
+/* ===== TEMAT 13: MAGAZYN I LOGISTYKA (mw/ml) ===== */
+const MW = [
+  ['el almacén','magazyn'],['la estantería','regał'],['la paleta','paleta'],['el carretilla','wózek ręczny'],
+  ['el montacargas','wózek widłowy'],['el pedido','zamówienie'],['la entrega','dostawa'],
+  ['el proveedor','dostawca'],['el cliente','klient'],['el envío','przesyłka'],['el paquete','paczka'],
+  ['la caja','karton'],['el embalaje','opakowanie'],['el albarán','list przewozowy'],['la factura','faktura'],
+  ['la recepción','przyjęcie towaru'],['el inventario','inwentarz'],['el recuento','spis'],
+  ['las existencias','zapasy'],['la reposición','uzupełnianie'],['el espacio libre','wolne miejsce'],
+  ['la ubicación','lokalizacja'],['el pasillo','korytarz'],['la zona de carga','strefa załadunku'],
+  ['la descarga','rozładunek'],['el camión','ciężarówka'],['el remolque','naczepa'],['la ruta','trasa'],
+  ['el conductor','kierowca'],['la distancia','dystans'],['el peso','waga'],['el volumen','objętość'],
+  ['la unidad','sztuka'],['el conjunto','zestaw'],['reservar','rezerwować'],['despachar','wysyłać'],
+  ['cargar','załadować'],['descargar','rozładować'],['contar','liczyć'],['organizar','organizować'],
+  ['el defecto','wada'],['el retraso','opóźnienie'],['el horario','harmonogram'],['la llegada','przyjazd'],
+  ['la rampa','rampa'],['el muelle de carga','pomost załadunkowy'],['la mercancía','towar'],
+  ['el almacén refrigerado','chłodnia'],['la orden de compra','zamówienie zakupowe'],
+  ['la dirección de entrega','adres dostawy'],['el reparto','roznoszenie'],['la devolución','zwrot'],
+  ['el contenedor','kontener'],['la grúa','dźwig']
+];
+const ML = [
+  ['El camión llega a las seis','Ciężarówka przyjeżdża o szóstej'],
+  ['Coloca la paleta en la estantería','Postaw paletę na regale'],
+  ['Falta mercancía en el almacén','Brakuje towaru w magazynie'],
+  ['Cuenta las unidades antes de enviar','Policz sztuki przed wysyłką'],
+  ['El pedido sale hoy','Zamówienie wychodzi dzisiaj'],
+  ['Hay un retraso en la entrega','Jest opóźnienie w dostawie'],
+  ['Descarga el camión primero','Najpierw rozładuj ciężarówkę'],
+  ['Etiqueta cada caja','Oznakuj każdy karton'],
+  ['El montacargas está averiado','Wózek widłowy jest zepsuty'],
+  ['Pasillo número tres','Korytarz numer trzy'],
+  ['El inventario es correcto','Inwentarz jest poprawny'],
+  ['Guarda el albarán','Odłóż list przewozowy'],
+  ['La ruta es larga','Trasa jest długa'],
+  ['El peso máximo es de una tonelada','Maksymalna waga to tona'],
+  ['La entrega llega el lunes','Dostawa przyjeżdża w poniedziałek']
+];
+
 function tag3(rows, prefix) {
   return rows.map((r, i) => ({ id: prefix + i, es: r[0], pl: r[1], cat: r[2] || '' }));
 }
@@ -872,18 +1296,59 @@ function tag2(rows, prefix) {
 const LESSONS = [
   { id: 'podstawy', icon: '🇪🇸', title: 'Podstawy',
     desc: 'Najważniejsze słowa i zwroty na co dzień',
+    req: 1, pfx: ['bw', 'bs'],
     words: tag3(W, 'bw'), sentences: tag2(S, 'bs') },
+  { id: 'zwroty', icon: '👋', title: 'Codzienne zwroty',
+    desc: 'Pytania, prośby i zwroty na co dzień',
+    req: 2, pfx: ['fw', 'fs'],
+    words: tag2(FW, 'fw'), sentences: tag2(FS, 'fs') },
+  { id: 'liczby', icon: '🔢', title: 'Liczby i czas',
+    desc: 'Liczby, dni, miesiące i pory roku',
+    req: 4, pfx: ['nw', 'ns'],
+    words: tag2(NW, 'nw'), sentences: tag2(NS, 'ns') },
+  { id: 'zycie', icon: '🏠', title: 'Życie codzienne',
+    desc: 'Dom, jedzenie, zakupy i transport',
+    req: 6, pfx: ['dw', 'ds'],
+    words: tag2(DW, 'dw'), sentences: tag2(DS, 'ds') },
+  { id: 'narzedzia', icon: '🛠️', title: 'Narzędzia i części',
+    desc: 'Narzędzia ręczne, śruby i pomiary',
+    req: 8, pfx: ['rw', 'rs'],
+    words: tag2(RW, 'rw'), sentences: tag2(RS, 'rs') },
   { id: 'utrzymanie', icon: '🔧', title: 'Utrzymanie ruchu',
     desc: 'Awarie, przeglądy, narzędzia i zmiany w zakładzie',
+    req: 10, pfx: ['uw', 'us'],
     words: tag2(U_W, 'uw'), sentences: tag2(U_S, 'us') },
+  { id: 'elektryka', icon: '⚡', title: 'Elektryka i automatyka',
+    desc: 'Prąd, przekaźniki, PLC i czujniki',
+    req: 12, pfx: ['ew', 'es'],
+    words: tag2(EW, 'ew'), sentences: tag2(ES, 'es') },
   { id: 'hydraulika', icon: '🛢️', title: 'Hydraulika siłowa',
     desc: 'Pompy, cylindry, zawory i ciśnienie',
+    req: 14, pfx: ['hw', 'hs'],
     words: tag2(H_W, 'hw'), sentences: tag2(H_S, 'hs') },
   { id: 'pneumatyka', icon: '💨', title: 'Pneumatyka',
     desc: 'Powietrze sprężone, sprężarki i siłowniki',
+    req: 16, pfx: ['pw', 'ps'],
     words: tag2(P_W, 'pw'), sentences: tag2(P_S, 'ps') },
+  { id: 'bhp', icon: '🦺', title: 'BHP i bezpieczeństwo',
+    desc: 'Ochrona, wypadki i zasady w zakładzie',
+    req: 18, pfx: ['sf', 'sn'],
+    words: tag2(SF, 'sf'), sentences: tag2(SN, 'sn') },
+  { id: 'spawalnictwo', icon: '🔥', title: 'Spawalnictwo i metal',
+    desc: 'Spawy, cięcie, blacha i stal',
+    req: 20, pfx: ['sw', 'so'],
+    words: tag2(SW, 'sw'), sentences: tag2(SO, 'so') },
+  { id: 'cnc', icon: '🖥️', title: 'Obróbka CNC',
+    desc: 'Frezarki, programy, tolerancje i pomiary',
+    req: 22, pfx: ['cw', 'cn'],
+    words: tag2(CW, 'cw'), sentences: tag2(CN, 'cn') },
+  { id: 'magazyn', icon: '📦', title: 'Magazyn i logistyka',
+    desc: 'Palety, dostawy, inwentaryzacja i transport',
+    req: 24, pfx: ['mw', 'ml'],
+    words: tag2(MW, 'mw'), sentences: tag2(ML, 'ml') },
   { id: 'wieze', icon: '🌬️', title: 'Wieże turbin wiatrowych',
     desc: 'Cięcie, spawanie, malowanie i montaż wież',
+    req: 26, pfx: ['tw', 'ts'],
     words: tag2(T_W, 'tw'), sentences: tag2(T_S, 'ts') }
 ];
 
@@ -1021,6 +1486,9 @@ function freshState() {
   const stats = {};
   MODE_KEYS.forEach(k => { stats[k] = { c: 0, w: 0 }; });
   return { xp: 0, streak: 0, lastDay: null, sessions: 0, stats, items: {},
+    hearts: 5, heartAt: 0,
+    goal: 30, dayXp: 0, dayDate: null, goalHit: '', goalDays: 0, perfects: 0,
+    week: null, weekXp: 0,
     diff: { levels: { choice: 1, order: 1, translate: 1, speak: 1, kombi: 1 },
             recents: { choice: [], order: [], translate: [], speak: [], kombi: [] },
             lock: false,
@@ -1040,6 +1508,16 @@ function loadState() {
     base.lastDay = s.lastDay || null;
     base.sessions = s.sessions || 0;
     base.items = s.items || {};
+    base.hearts = typeof s.hearts === 'number' ? Math.max(0, Math.min(5, s.hearts)) : 5;
+    base.heartAt = s.heartAt || 0;
+    base.goal = s.goal || 30;
+    base.dayXp = s.dayXp || 0;
+    base.dayDate = s.dayDate || null;
+    base.goalHit = s.goalHit || '';
+    base.goalDays = s.goalDays || 0;
+    base.perfects = s.perfects || 0;
+    base.week = s.week || null;
+    base.weekXp = s.weekXp || 0;
     MODE_KEYS.forEach(k => { base.stats[k] = (s.stats && s.stats[k]) || { c: 0, w: 0 }; });
     if (s.diff && s.diff.levels) {
       base.diff = {
@@ -1154,7 +1632,9 @@ function scheduleCloudSave() {
   }, 2500);
 }
 async function cloudPush() {
-  await apiAuthed('/progress', { method: 'PUT', body: JSON.stringify({ data: state }) });
+  ensureWeek();
+  await apiAuthed('/progress', { method: 'PUT',
+    body: JSON.stringify({ data: state, week: state.week, weekXp: state.weekXp }) });
 }
 async function cloudPull() {
   try {
@@ -1494,6 +1974,109 @@ function touchStreak() {
   return true;
 }
 
+/* =========================================================
+   SERCA, CEL DZIENNY, TYDZIEŃ, ODBLOKOWYWANIE, ODZNAKI, TTS
+========================================================= */
+const HEARTS_MAX = 5;
+const HEART_REGEN_MS = 30 * 60 * 1000; /* jedno serce co 30 minut */
+
+function syncHearts() {
+  if (state.hearts >= HEARTS_MAX) { state.heartAt = 0; return; }
+  if (!state.heartAt) { state.heartAt = Date.now(); return; }
+  const gained = Math.floor((Date.now() - state.heartAt) / HEART_REGEN_MS);
+  if (gained > 0) {
+    state.hearts = Math.min(HEARTS_MAX, state.hearts + gained);
+    state.heartAt = state.hearts >= HEARTS_MAX ? 0 : state.heartAt + gained * HEART_REGEN_MS;
+  }
+}
+function loseHeart() {
+  syncHearts();
+  if (state.hearts > 0) { state.hearts--; state.heartAt = Date.now(); }
+}
+function heartWaitMsg() {
+  if (state.hearts >= HEARTS_MAX) return '';
+  const at = state.heartAt || Date.now();
+  const mins = Math.max(1, Math.ceil((HEART_REGEN_MS - (Date.now() - at)) / 60000));
+  return `❤️ następne serce za ok. ${mins} min`;
+}
+function heartsEmptyOverlay() {
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.innerHTML = `<div class="panel"><div class="big">💔</div><h2>Brak serc!</h2>
+    <p class="sub">Każdy błąd kosztuje jedno serce. ${heartWaitMsg()} albo wróć jutro — serca odnawiają się też co dzień.</p>
+    <button class="btn wide" id="hearts-close">Rozumiem</button></div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('#hearts-close').addEventListener('click', () => ov.remove());
+}
+
+/* — cel dzienny i XP tygodnia — */
+function isoWeekStr(d) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  const yStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  const wk = Math.ceil(((t - yStart) / 86400000 + 1) / 7);
+  return t.getUTCFullYear() + '-W' + String(wk).padStart(2, '0');
+}
+function ensureDay() {
+  const today = new Date().toDateString();
+  if (state.dayDate !== today) { state.dayDate = today; state.dayXp = 0; state.goalHit = ''; }
+}
+function ensureWeek() {
+  const w = isoWeekStr(new Date());
+  if (state.week !== w) { state.week = w; state.weekXp = 0; }
+}
+function addSessionXp(n) {
+  ensureDay(); ensureWeek();
+  const before = state.dayXp;
+  state.dayXp += n; state.weekXp += n;
+  if (before < state.goal && state.dayXp >= state.goal && state.goalHit !== state.dayDate) {
+    state.goalHit = state.dayDate; state.goalDays++;
+    return true;
+  }
+  return false;
+}
+
+/* — odblokowywanie tematów: poziom XP albo cokolwiek już ćwiczone w temacie — */
+function lessonUnlocked(l) {
+  if ((l.req || 1) <= level()) return true;
+  const keys = Object.keys(state.items);
+  return (l.pfx || []).some(p => keys.some(k => k.startsWith(p)));
+}
+function unlockedCount() { return LESSONS.filter(lessonUnlocked).length; }
+
+/* — odznaki — */
+const BADGES = [
+  { id: 'first', icon: '🌱', title: 'Pierwsza sesja', desc: 'Ukończ pierwszą sesję', test: s => s.sessions >= 1 },
+  { id: 's10', icon: '📚', title: '10 sesji', desc: 'Ukończ 10 sesji', test: s => s.sessions >= 10 },
+  { id: 's50', icon: '🎓', title: '50 sesji', desc: 'Ukończ 50 sesji', test: s => s.sessions >= 50 },
+  { id: 'st3', icon: '🔥', title: 'Seria 3 dni', desc: 'Ćwicz przez 3 dni z rzędu', test: s => s.streak >= 3 },
+  { id: 'st7', icon: '🦜', title: 'Seria 7 dni', desc: 'Ćwicz przez 7 dni z rzędu', test: s => s.streak >= 7 },
+  { id: 'st30', icon: '👑', title: 'Seria 30 dni', desc: 'Ćwicz przez 30 dni z rzędu', test: s => s.streak >= 30 },
+  { id: 'xp500', icon: '⭐', title: '500 XP', desc: 'Zdobądź 500 XP', test: s => s.xp >= 500 },
+  { id: 'xp2000', icon: '🌟', title: '2000 XP', desc: 'Zdobądź 2000 XP', test: s => s.xp >= 2000 },
+  { id: 'xp5000', icon: '💫', title: '5000 XP', desc: 'Zdobądź 5000 XP', test: s => s.xp >= 5000 },
+  { id: 'goal1', icon: '🎯', title: 'Cel dzienny', desc: 'Osiągnij cel XP w jeden dzień', test: s => s.goalDays >= 1 },
+  { id: 'goal7', icon: '🥇', title: '7 celów', desc: 'Osiągnij cel dzienny 7 razy', test: s => s.goalDays >= 7 },
+  { id: 'perfect', icon: '💯', title: 'Perfekcyjna sesja', desc: 'Sesja bez ani jednego błędu', test: s => s.perfects >= 1 },
+  { id: 'tree8', icon: '🌳', title: 'Odkrywca', desc: 'Odblokuj 8 tematów', test: () => unlockedCount() >= 8 },
+  { id: 'all', icon: '🏆', title: 'Całe drzewo', desc: 'Odblokuj wszystkie tematy', test: () => unlockedCount() >= LESSONS.length },
+  { id: 'master100', icon: '🧠', title: 'Mistrz słówek', desc: 'Opanuj 100 haseł', test: () => masteredCount() >= 100 }
+];
+function badgeIds() { return BADGES.filter(b => b.test(state)).map(b => b.id); }
+function newBadgesSince(before) { return BADGES.filter(b => !before.includes(b.id) && b.test(state)); }
+
+/* — lektor: przycisk 🔊 wpychany tam, gdzie widać hiszpański tekst — */
+function ttsBtn(text) {
+  return `<button type="button" class="tts" data-tts="${esc(text)}" aria-label="Posłuchaj po hiszpańsku" title="Posłuchaj">🔊</button>`;
+}
+function bindTts(root) {
+  if (!root) return;
+  root.querySelectorAll('.tts[data-tts]').forEach(b => {
+    b.addEventListener('click', (e) => { e.stopPropagation(); speak(b.dataset.tts); });
+  });
+}
+
 const level = () => Math.floor(state.xp / 100) + 1;
 const levelPct = () => state.xp % 100;
 const trainedToday = () => state.lastDay === new Date().toDateString();
@@ -1595,8 +2178,11 @@ function mascotSVG(tier, extraClass) {
 }
 
 function updateHud() {
+  syncHearts();
   $('#hud-streak').textContent = state.streak;
   $('#hud-xp').textContent = state.xp;
+  $('#hud-hearts').textContent = state.hearts;
+  $('#pill-hearts').classList.toggle('empty', state.hearts === 0);
   $('#pill-streak').classList.toggle('hot', state.streak >= 3);
   const lvMax = maxLv();
   const badge = $('#hud-diff');
@@ -1708,6 +2294,8 @@ function freshQuestion(mode, lesson, qType, excludeId, lv) {
 
 function startMode(mode, lessonId) {
   const lv = modeLv(mode);
+  syncHearts();
+  if (state.hearts <= 0) { heartsEmptyOverlay(); return; }
   session = { mode, lv, lessonId: lessonId || 'podstawy', qs: buildSet(mode, getLesson(lessonId || 'podstawy'), lv),
     i: 0, score: 0, xp: 0, combo: 0, answered: false, streakUp: false, levelUp: false,
     swaps: 0, mistakes: [], pairs: [], diffChanges: null, lockedHit: false };
@@ -1731,6 +2319,7 @@ function recordResult(q, ok) {
   } else {
     session.combo = 0;
     lastGain = 0;
+    loseHeart();
   }
   session.xp += lastGain;
   session.answered = true;
@@ -1742,8 +2331,10 @@ function nextQuestion() {
   if (!session) return;
   session.i++;
   session.answered = false;
-  if (session.i >= session.qs.length) finishSession();
-  else renderPlay();
+  if (session.i >= session.qs.length) { finishSession(); return; }
+  syncHearts();
+  if (state.hearts <= 0) { toast('💔 Brak serc — koniec sesji'); finishSession(); return; }
+  renderPlay();
 }
 
 /* ewaluacja poziomu trudności — osobno dla każdego trybu
@@ -1774,11 +2365,17 @@ function evaluateDifficulty() {
 }
 
 function finishSession() {
+  const badgesBefore = badgeIds();
   const before = level();
   state.xp += session.xp;
   state.sessions++;
   session.streakUp = touchStreak();
   session.levelUp = level() > before;
+  /* cel dzienny + XP tygodnia (ranking) */
+  session.goalDone = addSessionXp(session.xp);
+  if (session.score === session.qs.length && session.qs.length > 0) state.perfects++;
+  /* nowe odznaki */
+  session.newBadges = newBadgesSince(badgesBefore);
   /* aktywność dnia */
   const iso = isoDate(new Date());
   state.days[iso] = (state.days[iso] || 0) + 1;
@@ -1788,6 +2385,11 @@ function finishSession() {
   evaluateDifficulty();
   saveState();
   updateHud();
+  if (session.goalDone) toast('🎯 Cel dzienny osiągnięty!');
+  if (session.newBadges && session.newBadges.length) {
+    toast('🏆 Nowa odznaka: ' + session.newBadges.map(b => b.icon + ' ' + b.title).join(', '));
+    confettiBurst();
+  }
   renderResult();
 }
 
@@ -2110,6 +2712,11 @@ function renderHome() {
       <div class="row"><span>Poziom XP <b>${level()}</b></span><span><b>${levelPct()}</b>/100 do następnego</span></div>
       <div class="bar"><i style="width:${levelPct()}%"></i></div>
     </div>
+    ${(() => { ensureDay(); const gp = Math.min(100, Math.round((state.dayXp / Math.max(1, state.goal)) * 100));
+      return `<div class="level goalbar ${state.dayXp >= state.goal ? 'done' : ''}">
+      <div class="row"><span>🎯 Cel dzienny ${state.dayXp >= state.goal ? '✓' : ''}</span>
+        <span><b>${state.dayXp}</b>/${state.goal} XP dziś</span></div>
+      <div class="bar"><i style="width:${gp}%"></i></div></div>`; })()}
     <div class="diffbar">
       <span class="dbadge ${dMax.color}">${dMax.code}</span>
       <div class="dtext">
@@ -2124,16 +2731,20 @@ function renderHome() {
     <div class="week" aria-label="Aktywność w ostatnich 7 dniach">
       ${wd.map(w => `<div class="wday"><div class="wd ${w.count > 0 ? 'on' : ''} ${w.today ? 'today' : ''}">${w.count > 0 ? '✓' : ''}</div><span>${w.day}</span></div>`).join('')}
     </div>
-    <div class="section-title">Wybierz lekcję</div>
+    <div class="section-title">🌳 Ścieżka nauki</div>
+    <p class="treehint">Tematy odblokowują się w miarę postępów — zdobywaj XP, żeby otwierać kolejne. Zablokowane? Ćwicz dalej albo wróć do tego, co już zacząłeś.</p>
     <div class="modes">
       ${LESSONS.map((l, i) => {
         const ls = lessonStats(l);
-        return `<button class="mode" data-lesson="${l.id}" style="--d:${i}">
-          <span class="ico">${l.icon}</span>
-          <span class="t">${esc(l.title)}</span>
-          <span class="d">${esc(l.desc)}</span>
-          <span class="acc">${ls.acc === null ? 'jeszcze nie ćwiczyłeś' : 'skuteczność ' + ls.acc + '%'}
-            ${ls.acc !== null ? miniRing(ls.acc) : ''}</span>
+        const un = lessonUnlocked(l);
+        return `<button class="mode ${un ? '' : 'locked'}" data-lesson="${l.id}" style="--d:${i}" ${un ? '' : 'disabled aria-disabled="true"'}>
+          <span class="ico">${un ? l.icon : '🔒'}</span>
+          <span class="t"><span class="tnum">${i + 1}</span>${esc(l.title)}</span>
+          <span class="d">${un ? esc(l.desc) : `Odblokuj na poziomie ${l.req || 1}`}</span>
+          <span class="acc">${un
+            ? (ls.acc === null ? 'jeszcze nie ćwiczyłeś' : 'skuteczność ' + ls.acc + '%')
+            : `<b class="lockreq">⭐ poziom ${l.req || 1}</b>`}
+            ${un && ls.acc !== null ? miniRing(ls.acc) : ''}</span>
         </button>`;
       }).join('')}
     </div>
@@ -2158,6 +2769,12 @@ function renderHome() {
 }
 
 function renderLesson(lessonId) {
+  const _req = LESSONS.find(l => l.id === lessonId);
+  if (_req && !lessonUnlocked(_req)) {
+    toast(`🔒 „${_req.title}” odblokuje się na poziomie ${_req.req || 1} — jesteś na ${level()}`);
+    go('home');
+    return;
+  }
   const L = getLesson(lessonId);
   const ls = lessonStats(L);
 
@@ -2260,7 +2877,7 @@ function showFeedback(ok, correctHtml, yourHtml) {
   fb.innerHTML = `
     <div class="fbtitle">${ok ? '✅ Dobrze!' : '❌ Błąd'}</div>
     <div class="fbpair">
-      <div class="fbline es"><span class="fl">🇪🇸</span><span>${esc(q.item.es)}</span></div>
+      <div class="fbline es"><span class="fl">🇪🇸</span><span>${esc(q.item.es)}</span>${ttsBtn(q.item.es)}</div>
       <div class="fbline pl"><span class="fl">🇵🇱</span><span>${esc(q.item.pl)}</span></div>
     </div>
     ${ok ? '' : `<div class="fbcorrect">Poprawnie: <b>${correctHtml}</b></div>`}
@@ -2269,6 +2886,7 @@ function showFeedback(ok, correctHtml, yourHtml) {
         : '<div class="fbxp"></div>'}
     <button class="btn wide" id="next-btn">${session.i + 1 >= SESSION_LEN ? 'Zobacz wynik ➜' : 'Dalej ➜'}</button>
   `;
+  bindTts(fb);
   $('#next-btn').addEventListener('click', nextQuestion);
   beep(ok);
   if (ok) spawnXP('+' + lastGain + ' XP');
@@ -2283,12 +2901,13 @@ function showFeedback(ok, correctHtml, yourHtml) {
 function renderChoice(q) {
   const body = $('#qbody');
   body.innerHTML = `
-    <div class="prompt ${q.toPL ? 'es' : 'pl'}">${esc(q.toPL ? q.item.es : q.item.pl)}</div>
+    <div class="prompt ${q.toPL ? 'es' : 'pl'}">${esc(q.toPL ? q.item.es : q.item.pl)}${q.toPL ? ttsBtn(q.item.es) : ''}</div>
     <p class="hint">${q.toPL ? 'Jak to przetłumaczysz na polski?' : 'Wybierz tłumaczenie po hiszpańsku'}</p>
     <div class="options">
       ${q.options.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}
     </div>
   `;
+  bindTts(body);
   body.querySelectorAll('.opt').forEach(btn => {
     btn.addEventListener('click', () => {
       if (session.answered) return;
@@ -2381,7 +3000,7 @@ function renderTranslate(q) {
   const body = $('#qbody');
   const source = q.toEs ? q.item.pl : q.item.es;
   body.innerHTML = `
-    <div class="prompt ${q.toEs ? 'pl' : 'es'}">${esc(source)}</div>
+    <div class="prompt ${q.toEs ? 'pl' : 'es'}">${esc(source)}${q.toEs ? '' : ttsBtn(q.item.es)}</div>
     <p class="hint">${q.toEs ? 'Przetłumacz na hiszpańsku' : 'Przetłumacz na polsku'}</p>
     <div class="inputrow">
       <input id="tin" type="text" autocomplete="off" autocorrect="off" autocapitalize="none"
@@ -2392,6 +3011,7 @@ function renderTranslate(q) {
     <div style="height:14px"></div>
     <button class="btn wide" id="check-btn">Sprawdź</button>
   `;
+  bindTts(body);
   const input = $('#tin');
 
   function check() {
@@ -2542,6 +3162,9 @@ function renderResult() {
         <div><b>${pct}%</b><span>skuteczność</span></div>
         <div><b>🔥 ${state.streak}</b><span>${state.streak === 1 ? 'dzień serii' : 'dni serii'}</span></div>
       </div>
+      <div class="resline">🎯 Dziś: ${state.dayXp}/${state.goal} XP ${state.dayXp >= state.goal ? '✓' : ''} · ❤️ ${state.hearts} serc</div>
+      ${session.newBadges && session.newBadges.length ? `<div class="newb">${session.newBadges.map(b => `<span>${b.icon} ${esc(b.title)}</span>`).join('')}</div>` : ''}
+      ${session.goalDone ? `<p class="sub" style="margin-top:6px">🎯 Cel dzienny osiągnięty — jutro zaczynasz z czystym kontem!</p>` : ''}
       ${session.streakUp ? `<p class="sub" style="margin-top:-8px">🦜 Postać rośnie — seria przedłużona!</p>` : ''}
       ${chUp ? `<p class="sub" style="margin-top:-8px;color:var(--ok)"><b>🎯 Trudność w trybie ${MODES[chKey].icon} rośnie do ${DIFFS[state.diff.levels[chKey]].code}!</b></p>` : ''}
       <div class="resbtns">
@@ -2668,6 +3291,25 @@ function renderProgress() {
       <div class="bar"><i class="okbar" style="width:${Math.round((masteredCount() / totalItems) * 100)}%"></i></div>
     </div>
 
+    <div class="section-title">🎯 Cel dzienny</div>
+    <p class="sub" style="margin:-2px 0 0">Dziś: <b>${state.dayXp}</b>/${state.goal} XP · osiągniętych celów: <b>${state.goalDays}</b> · ten tydzień: <b>${state.weekXp}</b> XP ${state.dayXp >= state.goal ? '· ✓ cel osiągnięty' : ''}</p>
+    <div class="goalsel" id="goalsel">
+      ${[10, 20, 30, 50, 75, 100].map(g => `<button data-g="${g}" class="${state.goal === g ? 'on' : ''}">${g} XP</button>`).join('')}
+    </div>
+
+    <div class="section-title">🏆 Odznaki (${BADGES.filter(b => b.test(state)).length}/${BADGES.length})</div>
+    <div class="badges">
+      ${BADGES.map(b => {
+        const got = b.test(state);
+        return `<div class="bcard ${got ? '' : 'off'}">
+          <div class="bi">${b.icon}</div><b>${esc(b.title)}</b><span>${esc(b.desc)}</span>
+          ${got ? '<span class="got">✓</span>' : ''}</div>`;
+      }).join('')}
+    </div>
+
+    <div class="section-title">📈 Ranking tygodnia</div>
+    <div class="lbbox" id="lb-box"><p class="sub" style="padding:10px 12px;margin:0">Ładowanie rankingu…</p></div>
+
     <button class="danger" id="reset">🗑️ Zeruj postęp i zacznij od nowa</button>
   `;
 
@@ -2686,6 +3328,51 @@ function renderProgress() {
     el.addEventListener('click', () => levelPickerOverlay(el.dataset.m)));
   const lockBtn = $('#diff-lock');
   if (lockBtn) lockBtn.addEventListener('click', toggleDiffLock);
+  view.querySelectorAll('#goalsel button').forEach(b =>
+    b.addEventListener('click', () => {
+      state.goal = +b.dataset.g;
+      saveState();
+      renderProgress();
+      toast('🎯 Cel dzienny: ' + state.goal + ' XP');
+    }));
+  loadLeaderboard();
+}
+
+/* ranking tygodnia z własnego API (Neon) */
+async function loadLeaderboard() {
+  const box = $('#lb-box');
+  if (!box) return;
+  if (apiState === 'unknown') {
+    box.innerHTML = '<p class="sub" style="padding:10px 12px;margin:0">Sprawdzanie połączenia…</p>';
+    setTimeout(loadLeaderboard, 1500);
+    return;
+  }
+  if (apiState !== 'up' || !sessionUser) {
+    box.innerHTML = '<p class="sub" style="padding:10px 12px;margin:0">Zaloguj się, aby zobaczyć ranking tygodnia z kontem.</p>';
+    return;
+  }
+  try {
+    ensureWeek();
+    const r = await apiAuthed('/leaderboard?week=' + encodeURIComponent(state.week));
+    const rows = r.rows || [];
+    if (!rows.length) {
+      box.innerHTML = `<p class="sub" style="padding:10px 12px;margin:0">Tydzień ${esc(r.week)} — jeszcze pusto. Bądź pierwszy! 🚀</p>`;
+      return;
+    }
+    const medal = i => ['🥇', '🥈', '🥉'][i] || (i + 1) + '.';
+    const me = r.me;
+    const top = rows.slice(0, 10).map((row, i) => {
+      const isMe = me && row.email === me.email;
+      return `<div class="lbrow ${isMe ? 'me' : ''}"><span class="rk">${medal(i)}</span>
+        <span class="em">${esc(row.email)}${isMe ? ' (Ty)' : ''}</span><span class="xp">${row.xp} XP</span></div>`;
+    }).join('');
+    const meRow = (me && me.rank > 10)
+      ? `<div class="lbrow me"><span class="rk">${me.rank}.</span><span class="em">${esc(me.email)} (Ty)</span><span class="xp">${me.xp} XP</span></div>`
+      : '';
+    box.innerHTML = top + meRow + `<div class="lbnote">Tydzień ${esc(r.week)} · TOP 10 · Twój ranking: ${me ? me.rank : '—'}</div>`;
+  } catch (e) {
+    box.innerHTML = `<p class="sub" style="padding:10px 12px;margin:0">Ranking niedostępny: ${esc(e.message)}</p>`;
+  }
 }
 
 /* =========================================================

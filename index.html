@@ -116,6 +116,16 @@ html[data-theme="dark"] .bar{background:#2a2f38}
 .switch.on{background:var(--ok);border-color:transparent}
 .switch.on i{transform:translateX(18px);border-color:transparent}
 
+/* —— konfiguracja trybu kombi —— */
+.kcfg{display:block;width:100%;margin-top:12px;padding:11px;border:1.5px dashed var(--line);
+  background:var(--card);border-radius:var(--r);font-size:13.5px;font-weight:700;
+  color:var(--muted);cursor:pointer;transition:border-color .15s,color .15s}
+.kcfg:hover{border-color:var(--red);color:var(--ink)}
+.klist{display:flex;flex-direction:column;gap:8px;margin:12px 0 14px}
+.krow{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.klab{font-size:14.5px;font-weight:700}
+
 /* aktywność 7 dni */
 .week{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--card);
   border:1px solid var(--line);border-radius:var(--r);padding:11px 13px;box-shadow:var(--shadow);
@@ -876,6 +886,13 @@ const MODES = {
 const MODE_KEYS = Object.keys(MODES);
 const SESSION_LEN = 10;
 const MAX_SWAPS = 2;
+const KOMBI_TYPES = ['choice', 'order', 'translate', 'speak'];
+function kombiOn() { return KOMBI_TYPES.filter(t => (state.kombiTypes || {})[t] !== false); }
+function kombiLabel() {
+  const on = kombiOn();
+  return on.length === KOMBI_TYPES.length ? MODES.kombi.desc
+    : on.map(t => MODES[t].icon + ' ' + MODES[t].title).join(' + ');
+}
 
 /* =========================================================
    POZIOMY TRUDNOŚCI (adaptacyjne A1 → A2 → B1)
@@ -951,6 +968,7 @@ function freshState() {
     diff: { levels: { choice: 1, order: 1, translate: 1, speak: 1, kombi: 1 },
             recents: { choice: [], order: [], translate: [], speak: [], kombi: [] },
             lock: false },
+    kombiTypes: { choice: true, order: true, translate: true, speak: true },
     days: {} };
 }
 
@@ -980,6 +998,12 @@ function loadState() {
         recents: { choice: [], order: [], translate: [], speak: [], kombi: [] },
         lock: false
       };
+    }
+    const kt = (s.kombiTypes && typeof s.kombiTypes === 'object') ? s.kombiTypes : null;
+    base.kombiTypes = { choice: true, order: true, translate: true, speak: true };
+    if (kt) KOMBI_TYPES.forEach(t => { if (kt[t] === false) base.kombiTypes[t] = false; });
+    if (!KOMBI_TYPES.some(t => base.kombiTypes[t])) {
+      base.kombiTypes = { choice: true, order: true, translate: true, speak: true };
     }
     base.days = (s.days && typeof s.days === 'object') ? s.days : {};
     return base;
@@ -1299,12 +1323,13 @@ function buildSet(mode, lesson, lv) {
   const all = levelPool(lesson.words.concat(lesson.sentences), lv);
   const qs = [];
   if (mode === 'kombi') {
-    const types = shuffle(['choice', 'order', 'translate', 'speak']);
+    const enabled = kombiOn().length ? kombiOn() : KOMBI_TYPES;
+    const types = shuffle(enabled);
     const ctxAll = { pool: all, bag: [] };
     const ctxOrder = { pool: levelPool(lesson.sentences, lv, 'order'), bag: [] };
     const ctxSpeak = { pool: levelPool(lesson.sentences, lv, 'speak'), bag: [] };
     for (let i = 0; i < SESSION_LEN; i++) {
-      const t = types[i % 4];
+      const t = types[i % types.length];
       const ctx = t === 'order' ? ctxOrder : t === 'speak' ? ctxSpeak : ctxAll;
       qs.push(makeQuestion(t, drawItem(ctx, qs), 'kombi', all, lv));
     }
@@ -1606,6 +1631,51 @@ function diffOverlay(newLevel, modeKey) {
   $('#ov-ok', ov).addEventListener('click', () => ov.remove());
 }
 
+/* konfiguracja trybów w lekcji kombinacyjnej */
+function kombiConfigOverlay(lessonId) {
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  const draft = {};
+  KOMBI_TYPES.forEach(t => { draft[t] = (state.kombiTypes || {})[t] !== false; });
+  const row = t => `
+    <div class="krow">
+      <span class="klab">${MODES[t].icon} ${esc(MODES[t].title)}</span>
+      <button class="switch ${draft[t] ? 'on' : ''}" data-t="${t}" role="switch"
+        aria-checked="${draft[t]}" aria-label="Włącz ${esc(MODES[t].title)}"><i></i></button>
+    </div>`;
+  ov.innerHTML = `
+    <div class="panel">
+      <div class="big">🌀</div>
+      <h2>Kombi — wybierz tryby</h2>
+      <p class="sub" style="margin:-2px 0 4px">W sesji kombi pojawią się wyłącznie wybrane tryby.</p>
+      <div class="klist">${KOMBI_TYPES.map(row).join('')}</div>
+      <button class="btn wide" id="kcfg-save">Zapisz</button>
+      <button class="btn ghost wide" id="kcfg-cancel" style="margin-top:8px">Anuluj</button>
+    </div>`;
+  document.body.appendChild(ov);
+  ov.querySelectorAll('.switch').forEach(sw => {
+    sw.addEventListener('click', () => {
+      const t = sw.dataset.t;
+      const next = !draft[t];
+      if (!next && !KOMBI_TYPES.some(x => x !== t && draft[x])) {
+        toast('Zostaw przynajmniej jeden tryb włączony');
+        return;
+      }
+      draft[t] = next;
+      sw.classList.toggle('on', next);
+      sw.setAttribute('aria-checked', String(next));
+    });
+  });
+  $('#kcfg-save', ov).addEventListener('click', () => {
+    state.kombiTypes = draft;
+    saveState();
+    ov.remove();
+    toast('🌀 Ustawienia kombi zapisane');
+    renderLesson(lessonId);
+  });
+  $('#kcfg-cancel', ov).addEventListener('click', () => ov.remove());
+}
+
 /* =========================================================
    WIDOKI
 ========================================================= */
@@ -1767,14 +1837,17 @@ function renderLesson(lessonId) {
       <button class="mode wide kombi" data-mode="kombi" style="--d:4">
         <span class="ico">${MODES.kombi.icon}</span>
         <span class="t">${MODES.kombi.title} <i class="dbadge sm ${DIFFS[modeLv('kombi')].color}">${DIFFS[modeLv('kombi')].code}</i></span>
-        <span class="d">${MODES.kombi.desc}</span>
+        <span class="d">${esc(kombiLabel())}</span>
       </button>
     </div>
+    <button class="kcfg" id="kombi-cfg">⚙️ Konfiguruj tryby kombi (${kombiOn().length}/4)</button>
   `;
 
   $('#back').addEventListener('click', () => go('home'));
   view.querySelectorAll('[data-mode]').forEach(b =>
     b.addEventListener('click', () => startMode(b.dataset.mode, L.id)));
+  const kcfg = $('#kombi-cfg');
+  if (kcfg) kcfg.addEventListener('click', () => kombiConfigOverlay(L.id));
 }
 
 /* ---------- gra ---------- */

@@ -23,7 +23,8 @@ Mobilna aplikacja PWA do nauki hiszpańskiego dla osób mówiących po polsku.
   - 🧩 Układanie słów
   - ✍️ Tłumaczenie (z podpowiedzią)
   - 🎤 Wymowa (lektor + rozpoznawanie mowy, próg zależny od trudności)
-  - 🌀 Lekcja kombinacyjna — wszystkie tryby w jednej sesji
+  - 🌀 Lekcja kombinacyjna — skonfigurowalny zestaw trybów (sam wybierasz, które
+    tryby mają pojawiać się w sesji kombi, minimum jeden)
 - **5 lekcji tematycznych:**
   - 🇪🇸 Podstawy (na co dzień)
   - 🔧 Utrzymanie ruchu

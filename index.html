@@ -163,6 +163,7 @@ html[data-theme="dark"] .wd{background:#2a2f38}
 .mmsg{font-size:13px;color:var(--muted);line-height:1.4;margin-bottom:8px}
 .mnext{font-size:12px;color:var(--muted);margin-top:6px}
 .d3{position:relative;width:100%;max-width:250px;aspect-ratio:1/1;perspective:780px;
+  container-type:inline-size;
   --dc1:#7ed957;--dc2:#3f9e2f;--gs:1;--fit:.96}
 .d3.home{width:126px;max-width:126px;flex:none;--fit:.98}
 .d3.sm{max-width:158px;--fit:1}
@@ -189,9 +190,9 @@ html[data-theme="dark"] .wd{background:#2a2f38}
 /* akcesoria ze szafy na portrecie */
 .d3-item{position:absolute;--z:30px;transform:translateZ(var(--z));line-height:1;
   filter:drop-shadow(0 2px 3px rgba(0,0,0,.4));pointer-events:none}
-.d3-hat{left:50%;top:3%;margin-left:-13px;font-size:24px;--z:26px}
-.d3-mask{left:50%;top:25%;margin-left:-15px;font-size:26px;--z:34px}
-.d3-top{left:50%;top:52%;margin-left:-14px;font-size:26px;--z:30px}
+.d3-hat{--z:26px;transform:translate(-50%,-100%) translateZ(var(--z))}
+.d3-mask{--z:34px;transform:translate(-50%,-50%) translateZ(var(--z))}
+.d3-top{--z:30px;transform:translate(-50%,-50%) translateZ(var(--z))}
 /* flaga (tylko radosny) */
 .d3-flag{position:absolute;right:-4%;top:8%;width:56px;height:86px;--z:36px;
   transform:translateZ(var(--z));display:none}
@@ -2158,17 +2159,17 @@ const SLOTS = [
   { id: 'top', icon: '👕', title: 'Stroje' }
 ];
 const ITEMS = [
-  { slot: 'hat', id: 'cylindry', icon: '🎩', name: 'Czapka cylindrowa', hint: 'Ukończ 1. sesję', test: s => s.sessions >= 1 },
+  { slot: 'hat', id: 'cylindry', icon: '🎩', sc: 1.1, name: 'Czapka cylindrowa', hint: 'Ukończ 1. sesję', test: s => s.sessions >= 1 },
   { slot: 'hat', id: 'kask', icon: '⛑️', name: 'Kask roboczy', hint: 'Ukończ 10 sesji', test: s => s.sessions >= 10 },
-  { slot: 'hat', id: 'korona', icon: '👑', name: 'Korona', hint: 'Seria 7 dni', test: s => s.streak >= 7 },
-  { slot: 'hat', id: 'sombrero', icon: '👒', name: 'Sombrero', hint: '1000 XP', test: s => s.xp >= 1000 },
+  { slot: 'hat', id: 'korona', icon: '👑', sc: .85, name: 'Korona', hint: 'Seria 7 dni', test: s => s.streak >= 7 },
+  { slot: 'hat', id: 'sombrero', icon: '👒', sc: 1.15, name: 'Sombrero', hint: '1000 XP', test: s => s.xp >= 1000 },
   { slot: 'hat', id: 'diadem', icon: '🎓', name: 'Czapka studencka', hint: '5 celów dziennych', test: s => s.goalDays >= 5 },
   { slot: 'hat', id: 'sombrero2', icon: '🪖', name: 'Hełm', hint: '25 sesji', test: s => s.sessions >= 25 },
   { slot: 'mask', id: 'okulary', icon: '🕶️', name: 'Okulary', hint: '500 XP', test: s => s.xp >= 500 },
   { slot: 'mask', id: 'wenecka', icon: '🎭', name: 'Maska wenecka', hint: 'Sesja perfekcyjna', test: s => s.perfects >= 1 },
-  { slot: 'mask', id: 'wampir', icon: '🧛', name: 'Wampir', hint: 'Seria 14 dni', test: s => s.streak >= 14 },
-  { slot: 'mask', id: 'robot', icon: '🤖', name: 'Robot', hint: '200 poprawnych wyborów', test: s => s.stats.choice && s.stats.choice.c >= 200 },
-  { slot: 'mask', id: 'ninja', icon: '🥷', name: 'Ninja', hint: '100 poprawnych wypowiedzi 🎤', test: s => s.stats.speak && s.stats.speak.c >= 100 },
+  { slot: 'mask', id: 'wampir', icon: '🧛', fit: 'head', name: 'Wampir', hint: 'Seria 14 dni', test: s => s.streak >= 14 },
+  { slot: 'mask', id: 'robot', icon: '🤖', fit: 'head', name: 'Robot', hint: '200 poprawnych wyborów', test: s => s.stats.choice && s.stats.choice.c >= 200 },
+  { slot: 'mask', id: 'ninja', icon: '🥷', fit: 'head', name: 'Ninja', hint: '100 poprawnych wypowiedzi 🎤', test: s => s.stats.speak && s.stats.speak.c >= 100 },
   { slot: 'top', id: 'szalik', icon: '🧣', name: 'Szalik', hint: 'Seria 3 dni', test: s => s.streak >= 3 },
   { slot: 'top', id: 'kamizelka', icon: '🦺', name: 'Kamizelka BHP', hint: '10 sesji', test: s => s.sessions >= 10 },
   { slot: 'top', id: 'fartuch', icon: '🥘', name: 'Fartuch kucharza', hint: '3 sesje perfekcyjne', test: s => s.perfects >= 3 },
@@ -2306,10 +2307,29 @@ const SAD_LINES = [
 ];
 const HAPPY_LINES = ['Świetna robota! 🎉', 'Smok tańczy z radości! 🐉', '¡Excelente! ¡Vamos! 🔥'];
 
+/* Kotwice garderoby per etap: [left%, top%, skala] — dopasowane do geometrii renderu
+   (hełm: dół emoji na linii glowy; okulary/kamizelka: srodek emoji na punkcie) */
+const D3_ANCHORS = {
+  0: { hat: [50, 11, .95], mask: [50, 42, 1], top: [50, 62, 1.05] },   /* jajo */
+  1: { hat: [42, 15, .8],  mask: [42, 29, .85], top: [45, 54, .85] },  /* smoczątko */
+  2: { hat: [47, 13, .9],  mask: [46, 23, .95], top: [48, 52, .95] },  /* młody */
+  3: { hat: [39, 9, .9],   mask: [38, 15, .9],  top: [47, 46, 1] },    /* stojący */
+  4: { hat: [38, 10, 1],   mask: [37, 19, 1],   top: [42, 48, 1.05] }, /* wojownik */
+  5: { hat: [37, 9, 1],    mask: [36, 18, 1],   top: [41, 48, 1.05] }, /* korona */
+  6: { hat: [46, 10, 1],   mask: [44, 16, 1],   top: [47, 48, 1.05] }, /* złoty */
+  7: { hat: [35, 10, 1],   mask: [34, 19, 1],   top: [40, 50, 1.05] }  /* nieśmiertelny */
+};
 function dragon3D(tier, mood, extraClass, bubbleText) {
   const s = Math.max(0, Math.min(7, tier | 0));
   const m = mood === 'happy' || mood === 'sad' ? mood : 'idle';
+  const A = D3_ANCHORS[s];
   const hat = outfitEmoji('hat'), mask = outfitEmoji('mask'), top = outfitEmoji('top');
+  const of = state.outfit || {};
+  const itHat = ITEMS.find(it => it.slot === 'hat' && it.id === of.hat) || {};
+  const itMask = ITEMS.find(it => it.slot === 'mask' && it.id === of.mask) || {};
+  /* rozmiar w cqi: baza26px na250px =10.4cqi — proporcjonalny w każdym rozmiarze */
+  const cqi = v => (v * 10.4).toFixed(1);
+  const maskHead = itMask.fit === 'head';
   const spark = s >= 5 ? '<i class="d3-spark s1">✨</i><i class="d3-spark s2">✦</i>' : '';
   const conf = m === 'happy'
     ? '<i class="d3-cf cf1"></i><i class="d3-cf cf2"></i><i class="d3-cf cf3"></i><i class="d3-cf cf4"></i>' : '';
@@ -2320,11 +2340,11 @@ function dragon3D(tier, mood, extraClass, bubbleText) {
     <div class="d3-world">
       <div class="d3-fig">
         <div class="d3-photo"><img src="dragon/d${s}.jpg" alt="" width="512" height="512" draggable="false"></div>
-        ${hat ? `<i class="d3-item d3-hat">${hat}</i>` : ''}
-        ${mask ? `<i class="d3-item d3-mask">${mask}</i>` : ''}
-        ${top ? `<i class="d3-item d3-top">${top}</i>` : ''}
+        ${hat ? `<i class="d3-item d3-hat" style="left:${A.hat[0]}%;top:${A.hat[1]}%;font-size:${cqi(A.hat[2] * (itHat.sc || 1))}cqi">${hat}</i>` : ''}
+        ${mask ? `<i class="d3-item d3-mask" style="left:${A.mask[0]}%;top:${(A.mask[1] + (maskHead ? 3 : 0)).toFixed(1)}%;font-size:${cqi(A.mask[2] * (maskHead ? 1.6 : 1))}cqi">${mask}</i>` : ''}
+        ${top ? `<i class="d3-item d3-top" style="left:${A.top[0]}%;top:${A.top[1]}%;font-size:${cqi(A.top[2])}cqi">${top}</i>` : ''}
         <div class="d3-flag"><i class="d3-pole"></i><i class="d3-pennant"></i></div>
-        <i class="d3-tear"></i>
+        <i class="d3-tear" style="left:${(A.mask[0] + 4).toFixed(1)}%;top:${(A.mask[1] + 8).toFixed(1)}%"></i>
         ${spark}${conf}
       </div>
     </div>

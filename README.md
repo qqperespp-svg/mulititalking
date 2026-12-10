@@ -39,19 +39,21 @@ Mobilna aplikacja PWA do nauki hiszpańskiego dla osób mówiących po polsku.
   głównym, odliczanie na ekranie wyniku, odznaki za regularność
 - **📈 Ranking tygodnia** — Twój tygodniowy XP ląduje w Neonie i widzisz TOP 10
   kont (własne API `/api/leaderboard`); Ty podświetlone w tabeli
-- **🎭 6 postaci do wyboru** — papuga 🦜, kot 🐱, pies 🐶, żaba 🐸, lis 🦊 i sowa 🦉;
-  kolejne odblokowują się z poziomem XP, a wybrana postać rośnie z Twoją serią dni
-- **📈 8 etapów ewolucji** — od Jaja po Nieśmiertelny ✨ (100 dni serii); wyższe etapy
-  dostają koronę i iskry, a papuga dodatkowo zmienia barwy
+- **🐉 Jeden bohater: smok 3D** — model budowany w czystym CSS 3D (bez bibliotek,
+  działa offline): po dobrej sesji **skacze, macha flagą i cieszy się** wśród konfetti,
+  po słabej — **jest smutny, opuszcza skrzydła** i wysyła dymek z motywacją
+- **📈 8 etapów rozwoju smoka** — od Jaja po Nieśmiertelny ✨ (100 dni serii); kolejne
+  etapy to większy smok, dłuższe rogi, korona 👑 i iskry; animacja po sesji zawsze
+  pokazuje Twój aktualny etap wraz z założonymi akcesoriami
 - **🎒 Szafa (17 elementów)** — nakrycia głowy 🎩, maski 🎭 i stroje 👕 zdobywane za
   postępy (sesje, serie, XP, cele, perfekcyjne sesje); zakładaj po jednym z każdego
-  slotu — strój widać na postaci w aplikacji
+  slotu — strój widać na smoku (także w animacji po sesji)
 - **🏆 29 odznak** — za sesje, serie, XP, cele dzienne, perfekcyjne sesje, tryby ćwiczeń,
   garderobę i odblokowane drzewo; nowe odznaki z konfetti na ekranie wyniku
 - **🔊 Lektor przy każdym hiszpańskim tekście** — przycisk 🔊 w pytaniach
   i w informacji zwrotnej (wymowa i tak miała lektora w trybie 🎤)
-- **Rozwój postaci za regularność** (jak w Duolingo): maskotka rośnie ze serią dni 🔥 — od jaja po złotą papugę
-- **Animacje**: konfetti, nakładka awansu poziomu, płynne przejścia
+- **Rozwój smoka za regularność** (jak w Duolingo): smok rośnie ze serią dni 🔥 — od jaja po nieśmiertelnego
+- **Animacje**: skaczący smok z flagą na wyniku, dymek motywacyjny, konfetti, nakładka awansu poziomu, płynne przejścia
 - **Ciemny motyw** 🌙 (przełącznik w pasku górnym)
 - **Konta w chmurze (własne API + Neon Postgres)** — rejestracja e-mail + hasło;
   postępy synchronizują się automatycznie między urządzeniami. Przy pierwszym

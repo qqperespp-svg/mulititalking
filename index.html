@@ -753,6 +753,11 @@ html[data-theme="dark"] .hm.l3{background:#58cc02;border-color:transparent}
 .hacc{font-weight:800;font-size:13px;background:var(--bg);border-radius:8px;padding:4px 8px}
 .hacc.bad{background:rgba(255,75,75,.14);color:var(--bad)}
 .hw{font-size:12.5px;font-weight:700;color:var(--bad);min-width:30px;text-align:right}
+/* --- status sync --- */
+.syncpill{font-size:11.5px;font-weight:800;padding:5px 9px;letter-spacing:.2px}
+.syncpill.off{background:rgba(255,75,75,.2);color:var(--bad)}
+.syncpill.wait{background:rgba(255,168,0,.22);color:#c77700}
+html[data-theme="dark"] .syncpill.wait{color:#ffb84d}
 .treehint{font-size:13px;opacity:.8;margin:-4px 0 10px}
 /* — v11: bohaterowie i szafa — */
 .stages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
@@ -799,6 +804,7 @@ html[data-theme="dark"] .hm.l3{background:#58cc02;border-color:transparent}
     <div class="brand">🇪🇸 MultiTalking</div>
     <div class="hud">
       <span class="pill diff d1" id="hud-diff" title="Poziom trudności wg trybu">A1</span>
+      <span class="pill syncpill" id="sync-pill" hidden title="Status synchronizacji"></span>
       <button class="iconbtn" id="auth-btn" aria-label="Konto i synchronizacja" title="Zaloguj się, aby zapisywać postępy w chmurze">👤</button>
       <button class="iconbtn" id="sfx-btn" aria-label="Włącz lub wyłącz dźwięki" title="Dźwięki">🔊</button>
       <button class="iconbtn" id="theme-btn" aria-label="Zmień motyw jasny/ciemny" title="Zmień motyw">🌙</button>
@@ -1879,10 +1885,54 @@ function scheduleCloudSave() {
     cloudPush().then(() => clearDirty()).catch(() => { /* zostaje dirty — spróbujemy później */ });
   }, 2500);
 }
+let syncState = null;      /* null | 'ok' | 'offline' | 'error' */
+let syncRetryTimer = null;
+function updateSyncPill() {
+  const el = $('#sync-pill');
+  if (!el) return;
+  if (!sessionUser || !sessionUser.token) { el.hidden = true; return; }
+  const s = (typeof navigator !== 'undefined' && navigator.onLine === false)
+    ? 'offline' : syncState;
+  if (s === 'offline') {
+    el.hidden = false;
+    el.textContent = '📡 offline';
+    el.className = 'pill syncpill off';
+    el.title = 'Brak internetu — postępy zapisują się lokalnie i zsynchronizują automatycznie';
+  } else if (s === 'error') {
+    el.hidden = false;
+    el.textContent = '☁️ ⏳';
+    el.className = 'pill syncpill wait';
+    el.title = 'Synchronizacja nieudana — spróbujemy ponownie za chwilę';
+  } else {
+    el.hidden = true; /* 'ok' i brak stanu — cicho */
+  }
+}
+function setSyncState(s) { syncState = s; updateSyncPill(); }
+function scheduleSyncRetry() {
+  if (syncRetryTimer || !sessionUser || !sessionUser.token) return;
+  syncRetryTimer = setTimeout(() => {
+    syncRetryTimer = null;
+    if (isDirty() && navigator.onLine && sessionUser && sessionUser.token) {
+      cloudPush().then(() => clearDirty()).catch(() => { /* wrócimy później */ });
+    }
+  }, 30000);
+}
 async function cloudPush() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    setSyncState('offline');
+    throw new Error('offline');
+  }
   ensureWeek();
-  await apiAuthed('/progress', { method: 'PUT',
-    body: JSON.stringify({ data: state, week: state.week, weekXp: state.weekXp }) });
+  try {
+    await apiAuthed('/progress', { method: 'PUT',
+      body: JSON.stringify({ data: state, week: state.week, weekXp: state.weekXp }) });
+    setSyncState('ok');
+  } catch (e) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) setSyncState('offline');
+    else if (e.status !== 401) setSyncState('error');
+    scheduleSyncRetry();
+    throw e;
+  }
 }
 async function cloudPull() {
   try {
@@ -1923,6 +1973,7 @@ async function cloudBoot() {
     apiState = 'unreachable';
   }
   updateAuthBtn();
+  updateSyncPill();
   if (apiState !== 'up' || !sessionUser) return;
   try {
     const r = await cloudSyncNow();
@@ -2614,6 +2665,7 @@ function updateHud() {
   badge.textContent = DIFFS[lvMax].code + (state.diff.lock ? ' 🔒' : '');
   badge.className = 'pill diff ' + DIFFS[lvMax].color;
   badge.title = `Trudności: ${MODE_KEYS.map(m => MODES[m].icon + ' ' + modeLv(m) + (state.diff.fixed && state.diff.fixed[m] ? '📌' : '')).join(' · ')}${state.diff.lock ? ' · awans zablokowany' : ''}`;
+  updateSyncPill();
 }
 
 /* =========================================================
@@ -4427,6 +4479,23 @@ function applyTheme(t) {
 ========================================================= */
 document.querySelectorAll('#nav .navbtn').forEach(b =>
   b.addEventListener('click', () => go(b.dataset.go)));
+
+window.addEventListener('offline', () => {
+  updateSyncPill();
+  if (sessionUser) toast('📡 Brak internetu — grasz dalej lokalnie, postępy zsynchronizują się automatycznie');
+});
+window.addEventListener('online', () => {
+  updateSyncPill();
+  if (!sessionUser || !sessionUser.token) return;
+  if (isDirty()) {
+    toast('☁️ Z powrotem online — synchronizuję…');
+    cloudPush().then(() => { clearDirty(); updateSyncPill(); })
+      .catch(() => { /* zostaje dirty — retry */ });
+  } else {
+    updateSyncPill();
+  }
+});
+updateSyncPill();
 
 $('#sfx-btn').textContent = state.sfx === false ? '🔇' : '🔊';
 $('#sfx-btn').addEventListener('click', () => {

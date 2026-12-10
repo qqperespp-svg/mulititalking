@@ -666,6 +666,30 @@ html[data-theme="dark"] #toast{background:#3a4150;border:1px solid #4a5262}
 .mopt.done{border-color:var(--ok);background:rgba(88,204,2,.28);color:var(--ok);
   font-weight:700;opacity:.6;pointer-events:none}
 .mopt.bad{border-color:var(--bad);background:rgba(255,75,75,.14);animation:shake .3s}
+/* --- codzienne cele (Duolingo quests) --- */
+.quests{background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:14px;margin:10px 0 16px}
+.questtitle{font-weight:800;font-size:16px;display:flex;justify-content:space-between;
+  align-items:baseline;margin-bottom:10px}
+.questtitle span{font-size:12px;font-weight:500;color:var(--muted)}
+.quest{display:flex;gap:11px;align-items:center;padding:9px 4px;border-radius:12px}
+.quest + .quest{border-top:1px solid var(--line)}
+.quest.ready{background:rgba(88,204,2,.08);margin:2px -6px;padding:9px 10px}
+.quest.claimed{opacity:.55}
+.qicon{font-size:24px;width:38px;height:38px;border-radius:10px;background:var(--bg);
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.qmain{flex:1;min-width:0}
+.qtext{font-size:13.5px;font-weight:700;margin-bottom:5px}
+.qbar{height:9px;border-radius:6px;background:var(--bg);overflow:hidden}
+.qbar i{display:block;height:100%;border-radius:6px;background:var(--ok);
+  transition:width .5s ease}
+.quest.ready .qbar i{background:linear-gradient(90deg,#58cc02,#89e219)}
+.qnum{font-size:11.5px;color:var(--muted);margin-top:3px;font-weight:600}
+.qclaim{border:none;background:var(--ok);color:#fff;font-weight:800;font-size:13px;
+  padding:9px 13px;border-radius:10px;cursor:pointer;box-shadow:0 3px 0 #46a302;
+  animation:lpulse 1.5s ease-in-out infinite;flex:0 0 auto}
+.qclaim:active{transform:translateY(2px);box-shadow:none}
+.qdone{font-size:20px;color:var(--ok);font-weight:800;padding:0 8px}
 .treehint{font-size:13px;opacity:.8;margin:-4px 0 10px}
 /* — v11: bohaterowie i szafa — */
 .stages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
@@ -1634,6 +1658,7 @@ function freshState() {
   MODE_KEYS.forEach(k => { stats[k] = { c: 0, w: 0 }; });
   return { xp: 0, streak: 0, lastDay: null, sessions: 0, stats, items: {},
     path: { done: {}, legendary: {} },
+    quests: { day: null, list: [] },
     goal: 30, dayXp: 0, dayDate: null, goalHit: '', goalDays: 0, perfects: 0,
     week: null, weekXp: 0,
     outfit: { hat: null, mask: null, top: null },
@@ -2190,8 +2215,42 @@ function ensureWeek() {
   const w = isoWeekStr(new Date());
   if (state.week !== w) { state.week = w; state.weekXp = 0; }
 }
+const QUEST_POOL = [
+  { id: 'xp',      icon: '⚡', text: n => `Zdobądź ${n} XP`,                       target: 30 },
+  { id: 'lessons', icon: '📚', text: n => `Ukończ ${n} sesje`,                     target: 2 },
+  { id: 'perfect', icon: '✅', text: n => `Odpowiedz poprawnie ${n} razy`,         target: 12 },
+  { id: 'combo',   icon: '🔥', text: n => `Zrób serię ${n} poprawnych z rzędu`,    target: 5 }
+];
+/* Codzienne cele:3 losowane deterministycznie na dzień; reset w ensureQuests. */
+function ensureQuests() {
+  const today = new Date().toDateString();
+  if (state.quests && state.quests.day === today) return;
+  const seed = [...today].reduce((a, c) => a + c.charCodeAt(0), 0);
+  const pool = QUEST_POOL.slice();
+  const list = [];
+  for (let k = 0; k < 3 && pool.length; k++) {
+    const idx = (seed * (k + 3) + k * 7 + 5) % pool.length;
+    const def = pool.splice(idx, 1)[0];
+    list.push({ id: def.id, target: def.target, p: 0, claimed: false });
+  }
+  state.quests = { day: today, list };
+  saveState();
+}
+function questProgress(id, n) {
+  ensureQuests();
+  const q = state.quests.list.find(x => x.id === id);
+  if (!q) return;
+  const was = q.p;
+  if (id === 'combo') q.p = Math.max(q.p, n);
+  else q.p = Math.min(q.target, q.p + n);
+  if (was < q.target && q.p >= q.target && !q.claimed) {
+    toast('🎯 Cel dzienny wykonany — odbierz nagrodę!');
+    saveState();
+  }
+}
 function addSessionXp(n) {
-  ensureDay(); ensureWeek();
+  ensureDay(); ensureWeek(); ensureQuests();
+  if (n > 0) questProgress('xp', n);
   const before = state.dayXp;
   state.dayXp += n; state.weekXp += n;
   if (before < state.goal && state.dayXp >= state.goal && state.goalHit !== state.dayDate) {
@@ -2605,6 +2664,8 @@ function recordResult(q, ok) {
     const base = 10 + (session.combo >= 3 ? 5 : 0);
     lastGain = Math.max(3, Math.round((q.hinted ? base * (q.hintFactor || 0.5) : base) * DIFFS[session.lv].mult));
     session.score++;
+    questProgress('perfect', 1);
+    questProgress('combo', session.combo);
   } else {
     session.combo = 0;
     lastGain = 0;
@@ -2659,6 +2720,7 @@ function finishSession() {
   session.levelUp = level() > before;
   /* cel dzienny + XP tygodnia (ranking) */
   session.goalDone = addSessionXp(session.xp);
+  questProgress('lessons', 1);
   if (session.score === session.qs.length && session.qs.length > 0) state.perfects++;
   /* nowe odznaki */
   session.newBadges = newBadgesSince(badgesBefore);
@@ -3034,8 +3096,28 @@ function seedPath(items) {
 function renderPath() {
   const units = pathUnits();
   const cur = currentPathNode();
+  ensureQuests();
   let html = `<div class="section-title">🌳 Ścieżka nauki</div>
-    <p class="treehint">Idź po kolei przez jednostki — każdy węzeł to jedna lekcja. Bez serc i limitów: ucz się ile chcesz.</p>`;
+    <p class="treehint">Idź po kolei przez jednostki — każdy węzeł to jedna lekcja. Bez serc i limitów: ucz się ile chcesz.</p>
+    <div class="quests">
+      <div class="questtitle">🎯 Codzienne cele<span>odnawiają się co dzień</span></div>
+      ${state.quests.list.map(q => {
+        const def = QUEST_POOL.find(d => d.id === q.id) || QUEST_POOL[0];
+        const p = Math.min(q.p, q.target);
+        const pct = Math.round((p / q.target) * 100);
+        const ready = p >= q.target;
+        return `<div class="quest ${q.claimed ? 'claimed' : ready ? 'ready' : ''}">
+          <span class="qicon">${def.icon}</span>
+          <div class="qmain">
+            <div class="qtext">${def.text(q.target)}</div>
+            <div class="qbar"><i style="width:${pct}%"></i></div>
+            <div class="qnum">${p}/${q.target}</div>
+          </div>
+          ${q.claimed ? '<span class="qdone">✓</span>'
+            : ready ? `<button class="qclaim" data-claim="${q.id}">🎁 Odbierz</button>` : ''}
+        </div>`;
+      }).join('')}
+    </div>`;
   PATH_SECTIONS.forEach((sec, si) => {
     const secDone = sec.units.filter(u => unitDoneCount(u) >= 4).length;
     html += `<div class="sec-hdr">
@@ -3177,6 +3259,18 @@ function renderHome() {
   }));
   view.querySelectorAll('[data-guide]').forEach(b =>
     b.addEventListener('click', () => guideOverlay(b.dataset.guide)));
+  view.querySelectorAll('[data-claim]').forEach(b =>
+    b.addEventListener('click', () => {
+      const q = state.quests.list.find(x => x.id === b.dataset.claim);
+      if (!q || q.claimed || q.p < q.target) return;
+      q.claimed = true;
+      state.xp += 10;
+      addSessionXp(10);
+      saveState();
+      toast('🎁 +10 XP za codzienny cel!');
+      confettiBurst();
+      renderHome();
+    }));
   view.querySelectorAll('.dmini[data-m]').forEach(el =>
     el.addEventListener('click', () => levelPickerOverlay(el.dataset.m)));
   const lockBtn = $('#diff-lock');

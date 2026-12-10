@@ -545,6 +545,8 @@ html[data-theme="dark"] .reviewitem .es{color:#ff6b7d}
 .pitem .mark{flex:none;font-weight:800}
 .pitem .ptext .es{font-weight:600;display:block}
 .pitem .ptext .pl{color:var(--muted);font-size:13px}
+.pitem .tts{margin-left:auto;align-self:center;flex:none;padding:4px 9px;font-size:14px}
+.reviewitem .tts{margin-left:6px;padding:2px 7px;font-size:13px;vertical-align:middle}
 
 /* ===== postępy ===== */
 .statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
@@ -2075,14 +2077,56 @@ function beep(ok) {
 
 function speak(text, slow) {
   try {
-    if (!('speechSynthesis' in window)) { toast('Twoja przeglądarka nie obsługuje lektora'); return; }
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'es-ES';
-    u.rate = slow ? 0.65 : 0.92;
-    const v = speechSynthesis.getVoices().find(v => /^es/i.test(v.lang));
-    if (v) u.voice = v;
-    speechSynthesis.speak(u);
+    if (!text) return;
+    if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance === 'undefined') {
+      toast('Twoja przeglądarka nie obsługuje lektora'); return;
+    }
+    const build = () => {
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = slow ? 0.65 : 0.92;
+      let v = null;
+      try { v = (speechSynthesis.getVoices() || []).find(x => /^es/i.test(x.lang || '')); } catch (e) {}
+      if (v) {
+        try { u.voice = v; u.lang = v.lang; } catch (e) { /* uszkodzony głos — czytaj bez niego */ }
+      }
+      if (!u.voice) {
+        /* brak hiszpańskiego głosu: czytaj domyślnym głosem urządzenia,
+           żeby było SŁYCHAĆ (niektóre silniki TTS milczą na znany, niedostępny język) */
+        const nl = (typeof navigator !== 'undefined' && navigator.language) || '';
+        u.lang = nl && !/^es\b/i.test(nl) ? nl : 'es-ES';
+      }
+      return u;
+    };
+    const fire = () => {
+      try {
+        speechSynthesis.cancel();
+        /* Chrome/Android potrafi zostać w stanie „paused" po przerwaniu —
+           wtedy speak() milczy bez błędu; resume() odblokowuje */
+        try { speechSynthesis.resume(); } catch (e) {}
+        speechSynthesis.speak(build());
+      } catch (e) { toast('Nie udało się odtworzyć dźwięku'); }
+    };
+    let ready = false;
+    try { ready = (speechSynthesis.getVoices() || []).length > 0; } catch (e) {}
+    if (ready) {
+      fire();
+      /* Chrome potrafi zjeść speak() wywołany tuż po cancel() — gdy po120ms
+         nic nie gra, powtórz; przy realnym odtwarzaniu speaking=true → bez powtórki */
+      setTimeout(() => {
+        try { if (!speechSynthesis.speaking && !speechSynthesis.pending) fire(); } catch (e) {}
+      }, 120);
+    } else {
+      /* lista głosów ładuje się asynchronicznie (voiceschanged) */
+      let done = false;
+      const go = () => {
+        if (done) return;
+        done = true;
+        try { speechSynthesis.removeEventListener('voiceschanged', go); } catch (e) {}
+        fire();
+      };
+      try { speechSynthesis.addEventListener('voiceschanged', go); } catch (e) {}
+      setTimeout(go, 300);
+    }
   } catch (e) { toast('Nie udało się odtworzyć dźwięku'); }
 }
 
@@ -2245,7 +2289,10 @@ function ttsBtn(text) {
 function bindTts(root) {
   if (!root) return;
   root.querySelectorAll('.tts[data-tts]').forEach(b => {
-    b.addEventListener('click', (e) => { e.stopPropagation(); speak(b.dataset.tts); });
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      speak(b.dataset.tts, b.dataset.slow === '1');
+    });
   });
 }
 
@@ -2679,10 +2726,11 @@ function useHint() {
         div.className = 'chunks';
         div.id = 'chunks';
         div.innerHTML = groups.map(g => esc(g)).join(' <span style="opacity:.5">/</span> ') +
-          `<div style="font-size:12.5px;font-weight:600;margin-top:6px;opacity:.75">posłuchaj wolniej 🔊</div>`;
+          `<button type="button" class="tts" data-tts="${esc(q.item.es)}" data-slow="1" style="display:block;margin-top:8px;font-size:12.5px;font-weight:600">posłuchaj wolniej 🔊</button>`;
         const slow = $('#slow-hint');
         if (slow && slow.parentNode === body) body.insertBefore(div, slow);
         else body.appendChild(div);
+        bindTts(div);
       }
       toast(`Podpowiedź ${step}/${max}: zdanie podzielone na kawałki (XP −${penalty}%)`);
     }
@@ -3359,7 +3407,7 @@ function renderResult() {
       <div class="review">
         <h3>🔁 Do powtórki (${mistakes.length})</h3>
         ${mistakes.map(m => `<div class="reviewitem">
-          <span class="es">🇪🇸 ${esc(m.es)}</span>
+          <span class="es">🇪🇸 ${esc(m.es)} ${ttsBtn(m.es)}</span>
           <span class="pl">🇵🇱 ${esc(m.pl)}</span>
         </div>`).join('')}
       </div>` : ''}
@@ -3369,6 +3417,7 @@ function renderResult() {
           ${session.pairs.map(p => `<div class="pitem">
             <span class="mark" style="color:${p.ok ? 'var(--ok)' : 'var(--bad)'}">${p.ok ? '✓' : '✗'}</span>
             <span class="ptext"><span class="es">🇪🇸 ${esc(p.es)}</span><span class="pl">🇵🇱 ${esc(p.pl)}</span></span>
+            ${ttsBtn(p.es)}
           </div>`).join('')}
         </div>
       </details>
@@ -3386,6 +3435,7 @@ function renderResult() {
   $('#again').addEventListener('click', () => startMode(session.mode, session.lessonId));
   $('#other').addEventListener('click', () => go('lesson', session.lessonId));
   $('#home-btn').addEventListener('click', () => go('home'));
+  bindTts(view); /* 🔊 przy powtórkach i wszystkich tłumaczeniach */
 
   /* sekwencja nakładek: XP → trudność */
   if (session.levelUp) setTimeout(() => levelUpOverlay(level()), 700);

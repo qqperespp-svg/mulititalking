@@ -690,6 +690,28 @@ html[data-theme="dark"] #toast{background:#3a4150;border:1px solid #4a5262}
   animation:lpulse 1.5s ease-in-out infinite;flex:0 0 auto}
 .qclaim:active{transform:translateY(2px);box-shadow:none}
 .qdone{font-size:20px;color:var(--ok);font-weight:800;padding:0 8px}
+/* --- ligi --- */
+.lgcard{background:linear-gradient(135deg, var(--lc), color-mix(in srgb, var(--lc) 55%, #000));
+  border-radius:18px;padding:20px 16px;text-align:center;color:#fff;margin:8px 0 12px;
+  box-shadow:0 6px 18px rgba(0,0,0,.14)}
+.lgbadge{font-size:46px;line-height:1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
+.lgname{font-size:20px;font-weight:800;margin:6px 0 10px;letter-spacing:.4px}
+.lgpips{display:flex;justify-content:center;gap:8px;margin-bottom:10px}
+.pip{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.22);
+  display:flex;align-items:center;justify-content:center;font-size:16px;opacity:.5;
+  border:2px solid transparent;transition:.2s}
+.pip.past{opacity:.85}
+.pip.on{opacity:1;transform:scale(1.22);border-color:#fff;
+  background:rgba(255,255,255,.38);box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+.lgsub{font-size:13.5px;opacity:.95;font-weight:600}
+.lgmove{border-radius:12px;padding:11px 14px;font-weight:800;font-size:14.5px;margin:4px 0 12px}
+.lgmove.up{background:rgba(88,204,2,.15);color:var(--ok);border:1px solid rgba(88,204,2,.4)}
+.lgmove.down{background:rgba(255,75,75,.12);color:var(--bad);border:1px solid rgba(255,75,75,.35)}
+.lgtable{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  overflow:hidden;margin:6px 0 12px}
+.lgzones{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:4px}
+.lgzones span{font-size:12.5px;font-weight:700;padding:7px 11px;border-radius:20px;
+  background:var(--card);border:1px solid var(--line)}
 .treehint{font-size:13px;opacity:.8;margin:-4px 0 10px}
 /* — v11: bohaterowie i szafa — */
 .stages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
@@ -746,6 +768,7 @@ html[data-theme="dark"] #toast{background:#3a4150;border:1px solid #4a5262}
   <nav id="nav">
     <button class="navbtn active" data-go="home">🏠<span>Nauka</span></button>
     <button class="navbtn" data-go="progress">📊<span>Postępy</span></button>
+    <button class="navbtn" data-go="leagues">🏆<span>Ligi</span></button>
   </nav>
 </div>
 <div id="toast" role="status"></div>
@@ -1659,6 +1682,7 @@ function freshState() {
   return { xp: 0, streak: 0, lastDay: null, sessions: 0, stats, items: {},
     path: { done: {}, legendary: {} },
     quests: { day: null, list: [] },
+    league: { tier: 0, week: null, rank: null, moved: 0 },
     goal: 30, dayXp: 0, dayDate: null, goalHit: '', goalDays: 0, perfects: 0,
     week: null, weekXp: 0,
     outfit: { hat: null, mask: null, top: null },
@@ -2215,6 +2239,40 @@ function ensureWeek() {
   const w = isoWeekStr(new Date());
   if (state.week !== w) { state.week = w; state.weekXp = 0; }
 }
+const LEAGUES = [
+  { id: 'bronze',   name: 'Brązowa',    icon: '🥉', color: '#cd7f32' },
+  { id: 'silver',   name: 'Srebrna',    icon: '🥈', color: '#9aa5b1' },
+  { id: 'gold',     name: 'Złota',      icon: '🥇', color: '#f5b400' },
+  { id: 'platinum', name: 'Platynowa',  icon: '💠', color: '#4fc3f7' },
+  { id: 'diamond',  name: 'Diamentowa', icon: '💎', color: '#b39ddb' }
+];
+function daysToReset() {
+  const x = (1 - new Date().getDay() + 7) % 7;
+  return x === 0 ? 7 : x;
+}
+/* Rozstrzygnięcie tygodnia: TOP10 awansuje, od16 spadek; bez rankingu — bez zmian. */
+function ensureLeague() {
+  ensureWeek();
+  if (!state.league) state.league = { tier: 0, week: state.week, rank: null, moved: 0 };
+  if (state.league.week === state.week) return;
+  const prev = state.league.rank;
+  let moved = 0;
+  if (prev != null) {
+    if (prev <= 10) { state.league.tier = Math.min(LEAGUES.length - 1, state.league.tier + 1); moved = 1; }
+    else if (prev >= 16) { state.league.tier = Math.max(0, state.league.tier - 1); moved = -1; }
+  }
+  state.league.week = state.week;
+  state.league.rank = null;
+  state.league.moved = moved;
+  saveState();
+}
+function noteRank(rank) {
+  ensureLeague();
+  if (state.league.week === state.week) {
+    state.league.rank = rank;
+    saveState();
+  }
+}
 const QUEST_POOL = [
   { id: 'xp',      icon: '⚡', text: n => `Zdobądź ${n} XP`,                       target: 30 },
   { id: 'lessons', icon: '📚', text: n => `Ukończ ${n} sesje`,                     target: 2 },
@@ -2731,6 +2789,7 @@ function finishSession() {
   while (keys.length > 60) delete state.days[keys.shift()];
   /* trudność */
   evaluateDifficulty();
+  ensureLeague();
   saveState();
   updateHud();
   if (session.goalDone) toast('🎯 Cel dzienny osiągnięty!');
@@ -3011,9 +3070,11 @@ function go(name, arg) {
   lastView = { name, arg };
   document.body.classList.remove('playing');
   document.querySelectorAll('.navbtn').forEach(b =>
-    b.classList.toggle('active', (name === 'progress' ? 'progress' : 'home') === b.dataset.go));
+    b.classList.toggle('active',
+      ((name === 'home' || name === 'lesson') ? 'home' : name) === b.dataset.go));
   if (name === 'home') renderHome();
   else if (name === 'progress') renderProgress();
+  else if (name === 'leagues') renderLeagues();
   else if (name === 'lesson') renderLesson(arg);
   view.classList.remove('view-enter');
   void view.offsetWidth;
@@ -3851,6 +3912,78 @@ function renderResult() {
 }
 
 /* ---------- postępy ---------- */
+function renderLeagues() {
+  ensureLeague();
+  const moved = state.league.moved || 0;
+  if (moved) { state.league.moved = 0; saveState(); }
+  const L = LEAGUES[state.league.tier] || LEAGUES[0];
+  const pips = LEAGUES.map((x, i) =>
+    `<span class="pip ${i === state.league.tier ? 'on' : ''} ${i < state.league.tier ? 'past' : ''}"
+       style="--pc:${x.color}" title="${x.name}">${x.icon}</span>`).join('');
+  const dleft = daysToReset();
+  view.innerHTML = `
+    <h1>🏆 Ligi</h1>
+    <p class="sub">Tydzień ${esc(state.week || isoWeekStr(new Date()))} · reset za ${dleft} ${dleft === 1 ? 'dzień' : 'dni'}</p>
+    <div class="lgcard" style="--lc:${L.color}">
+      <div class="lgbadge">${L.icon}</div>
+      <div class="lgname">${L.name} liga</div>
+      <div class="lgpips">${pips}</div>
+      <div class="lgsub">Ten tydzień: <b>${state.league.rank ? state.league.rank + ' miejsce' : '—'}</b> · ${state.weekXp} XP</div>
+    </div>
+    ${moved ? `<div class="lgmove ${moved > 0 ? 'up' : 'down'}">${moved > 0
+      ? `🎉 Awans! Witaj w ${L.name} lidze`
+      : `🔻 Spadek — ${L.name} liga. Odbuduj się w tym tygodniu!`}</div>` : ''}
+    <div class="section-title">Ranking tygodnia</div>
+    <div class="lgtable" id="lg-box"><p class="sub" style="padding:10px 12px">Ładowanie…</p></div>
+    <div class="lgzones">
+      <span class="zup">🟢 TOP10 — awans</span>
+      <span class="zdown">🔴 od16. — spadek</span>
+      <span class="zmed">🥇🥈🥉 podium</span>
+    </div>`;
+  if (moved > 0) setTimeout(() => { toast(`🏆 Awans do ligi ${L.name}!`); confettiBurst(); }, 350);
+  loadLeagueTable();
+}
+
+async function loadLeagueTable() {
+  const box = $('#lg-box');
+  if (!box) return;
+  if (apiState === 'unknown') {
+    box.innerHTML = '<p class="sub" style="padding:10px 12px">Sprawdzanie połączenia…</p>';
+    setTimeout(loadLeagueTable, 1500);
+    return;
+  }
+  if (apiState !== 'up' || !sessionUser) {
+    box.innerHTML = `
+      <div class="lbrow me"><span class="rk">🏆</span>
+        <span class="em">Ty (offline)</span><span class="xp">${state.weekXp} XP</span></div>
+      <div class="lbnote">Zaloguj się, aby rywalizować z innymi i awansować między ligami.</div>`;
+    return;
+  }
+  try {
+    ensureWeek();
+    const r = await apiAuthed('/leaderboard?week=' + encodeURIComponent(state.week));
+    if (r.me && r.me.rank) noteRank(r.me.rank);
+    const rows = r.rows || [];
+    if (!rows.length) {
+      box.innerHTML = `<p class="sub" style="padding:10px 12px">Tydzień ${esc(r.week)} — jeszcze pusto. Bądź pierwszy! 🚀</p>`;
+      return;
+    }
+    const medal = i => ['🥇', '🥈', '🥉'][i] || (i + 1) + '.';
+    const me = r.me;
+    const top = rows.slice(0, 10).map((row, i) => {
+      const isMe = me && row.email === me.email;
+      return `<div class="lbrow ${isMe ? 'me' : ''}"><span class="rk">${medal(i)}</span>
+        <span class="em">${esc(row.email)}${isMe ? ' (Ty)' : ''}</span><span class="xp">${row.xp} XP</span></div>`;
+    }).join('');
+    const meRow = (me && me.rank > 10)
+      ? `<div class="lbrow me"><span class="rk">${me.rank}.</span><span class="em">${esc(me.email)} (Ty)</span><span class="xp">${me.xp} XP</span></div>`
+      : '';
+    box.innerHTML = top + meRow + `<div class="lbnote">Tydzień ${esc(r.week)} · TOP10 · Twój ranking: ${me ? me.rank : '—'}</div>`;
+  } catch (e) {
+    box.innerHTML = `<p class="sub" style="padding:10px 12px">Ranking niedostępny: ${esc(e.message)}</p>`;
+  }
+}
+
 function renderProgress() {
   const totalItems = LESSONS.reduce((n, l) => n + l.words.length + l.sentences.length, 0);
   const done = Object.keys(state.items).length;
@@ -4031,6 +4164,7 @@ async function loadLeaderboard() {
   try {
     ensureWeek();
     const r = await apiAuthed('/leaderboard?week=' + encodeURIComponent(state.week));
+    if (r.me && r.me.rank) noteRank(r.me.rank);
     const rows = r.rows || [];
     if (!rows.length) {
       box.innerHTML = `<p class="sub" style="padding:10px 12px;margin:0">Tydzień ${esc(r.week)} — jeszcze pusto. Bądź pierwszy! 🚀</p>`;

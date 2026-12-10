@@ -712,6 +712,18 @@ html[data-theme="dark"] #toast{background:#3a4150;border:1px solid #4a5262}
 .lgzones{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:4px}
 .lgzones span{font-size:12.5px;font-weight:700;padding:7px 11px;border-radius:20px;
   background:var(--card);border:1px solid var(--line)}
+/* --- legendary + powtorki --- */
+.unit-hdr.legend-done{box-shadow:0 0 0 2px #ffc400, 0 4px 14px rgba(255,196,0,.35)}
+.unit-hdr.legend-done .u-t{color:#8a6d00}
+html[data-theme="dark"] .unit-hdr.legend-done .u-t{color:#ffd75e}
+.u-crown{font-size:15px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}
+.practice-unit{display:flex;flex-direction:column;align-items:center;gap:7px;
+  margin:10px 0 22px;position:relative}
+.practice-unit .pnode{position:static;width:64px;height:64px;font-size:26px}
+.practice-unit .pnode.open{background:linear-gradient(135deg,#1cb0f6,#58cc02);
+  border-color:transparent;box-shadow:0 5px 0 rgba(0,0,0,.15)}
+.practice-unit .pnode.open i{filter:none}
+.practice-lbl{font-size:13px;font-weight:800;color:var(--muted);letter-spacing:.2px}
 .treehint{font-size:13px;opacity:.8;margin:-4px 0 10px}
 /* — v11: bohaterowie i szafa — */
 .stages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
@@ -1546,7 +1558,10 @@ const LESSONS = [
     words: tag2(T_W, 'tw'), sentences: tag2(T_S, 'ts') }
 ];
 
-const getLesson = (id) => LESSONS.find(l => l.id === id) || LESSONS[0];
+const getLesson = (id) => LESSONS.find(l => l.id === id)
+  || (typeof session !== 'undefined' && session && session.lessonObj && session.lessonObj.id === id
+      ? session.lessonObj : null)
+  || LESSONS[0];
 
 const MODES = {
   choice:    { icon: '🎯', title: 'Wybór odpowiedzi', desc: 'Wybierz poprawne tłumaczenie spośród czterech odpowiedzi' },
@@ -2699,8 +2714,44 @@ function freshQuestion(mode, lesson, qType, excludeId, lv) {
   return makeQuestion(type, item, mode, all, lv);
 }
 
-function startMode(mode, lessonId, node) {
+/* 🔁 Powtórka sekcji: mieszana sesja z całego materiału sekcji,
+   ze słabszymi rekordami (więcej błędów niż trafiień) w losowych pytaniach. */
+function startPractice(si) {
+  const sec = PATH_SECTIONS[si];
+  if (!sec) return;
+  const touched = sec.units.some(u => unitDoneCount(u) > 0 || pathState().legendary[u]);
+  if (!touched) { toast('🔒 Najpierw ukończ część tej sekcji'); return; }
+  const words = [], sentences = [];
+  sec.units.forEach(uid => {
+    const L = getLesson(uid);
+    words.push.apply(words, L.words);
+    sentences.push.apply(sentences, L.sentences);
+  });
+  const lesson = { id: 'practice-' + si, title: 'Powtórka: ' + sec.title, icon: '🔁',
+    words, sentences, desc: 'Mieszana powtórka całego materiału sekcji' };
+  const mode = 'kombi';
   const lv = modeLv(mode);
+  session = { mode, lv, lessonId: lesson.id, lessonObj: lesson,
+    qs: buildSet(mode, lesson, lv), i: 0, score: 0, xp: 0, combo: 0, answered: false,
+    streakUp: false, levelUp: false, swaps: 0, mistakes: [], pairs: [],
+    diffChanges: null, lockedHit: false, node: null };
+  /* słabe rekordy (w > c) wskakują w3 losowe pytania — priorytet powtórki */
+  const weak = words.concat(sentences)
+    .filter(r => state.items[r.id] && state.items[r.id].w > (state.items[r.id].c || 0));
+  if (weak.length) {
+    const allPool = words.concat(sentences);
+    const slots = [1, 4, 7].filter(k => k < session.qs.length);
+    shuffle(weak).forEach((it, j) => {
+      if (j >= slots.length) return;
+      const k = slots[j];
+      session.qs[k] = makeQuestion(session.qs[k].type, it, mode, allPool, lv);
+    });
+  }
+  renderPlay();
+}
+
+function startMode(mode, lessonId, node) {
+  const lv = (node && node.n === 'L') ? 3 : modeLv(mode);
   session = { mode, lv, lessonId: lessonId || 'podstawy', qs: buildSet(mode, getLesson(lessonId || 'podstawy'), lv),
     i: 0, score: 0, xp: 0, combo: 0, answered: false, streakUp: false, levelUp: false,
     swaps: 0, mistakes: [], pairs: [], diffChanges: null, lockedHit: false,
@@ -3226,14 +3277,22 @@ function renderPath() {
         aria-label="${esc(L.title)} — poziom legendarny${legDone ? ', ukończony' : legOpen ? ', dostępny' : ', zablokowany'}">
         <i>${legDone ? '👑' : legOpen ? '🏆' : '🔒'}</i></button>`;
       html += `<div class="unit">
-        <div class="unit-hdr" style="--uc:${sec.color}">
+        <div class="unit-hdr ${legDone ? 'legend-done' : ''}" style="--uc:${sec.color}">
           <span class="u-ico">${L.icon}</span>
-          <span class="u-t"><b>Jednostka ${ui + 1}</b> · ${esc(L.title)}</span>
+          <span class="u-t"><b>Jednostka ${ui + 1}</b> · ${esc(L.title)}${legDone ? ' <span class="u-crown">👑</span>' : ''}</span>
           <button class="u-guide" data-guide="${uid}" aria-label="Przewodnik jednostki" title="Przewodnik jednostki">📘</button>
         </div>
         <div class="pnodes" style="height:${H}px">${trail}${nodes}</div>
       </div>`;
     });
+    /* 🔁 powtórka sekcji */
+    const secTouched = sec.units.some(u => unitDoneCount(u) > 0 || pathState().legendary[u]);
+    html += `<div class="unit practice-unit">
+      <button class="pnode practice ${secTouched ? 'open' : 'lock'}" data-practice="${si}"
+        aria-label="Powtórka sekcji ${esc(sec.title)}${secTouched ? '' : ', zablokowana'}">
+        <i>${secTouched ? '🔁' : '🔒'}</i></button>
+      <div class="practice-lbl">${secTouched ? '🔁' : '🔒'} Powtórka: ${esc(sec.title)}</div>
+    </div>`;
   });
   return html;
 }
@@ -3313,6 +3372,7 @@ function renderHome() {
   `;
 
   view.querySelectorAll('.pnode').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.practice !== undefined) { startPractice(+b.dataset.practice); return; }
     const id = b.dataset.unit, n = b.dataset.n;
     if (b.classList.contains('lock')) { toast('🔒 Najpierw ukończ poprzedni węzeł'); return; }
     if (n === 'L') { startMode('kombi', id, { id, n: 'L' }); return; }

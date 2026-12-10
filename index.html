@@ -758,6 +758,18 @@ html[data-theme="dark"] .hm.l3{background:#58cc02;border-color:transparent}
 .syncpill.off{background:rgba(255,75,75,.2);color:var(--bad)}
 .syncpill.wait{background:rgba(255,168,0,.22);color:#c77700}
 html[data-theme="dark"] .syncpill.wait{color:#ffb84d}
+/* --- tryb wyzwania --- */
+.chal{display:flex;align-items:center;gap:12px;border-radius:16px;padding:13px 14px;
+  margin:10px 0 16px;background:linear-gradient(135deg,#c8102e,#ff8c1a);color:#fff;
+  box-shadow:0 5px 16px rgba(200,16,46,.32)}
+.chal-ic{font-size:30px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+.chal-t{flex:1;min-width:0}
+.chal-t b{display:block;font-size:15.5px;letter-spacing:.2px}
+.chal-t span{font-size:12.5px;opacity:.93}
+.chal-go{border:none;background:#fff;color:#c8102e;font-weight:900;font-size:14px;
+  padding:10px 16px;border-radius:12px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.22);
+  flex:0 0 auto}
+.chal-go:active{transform:translateY(2px);box-shadow:none}
 .treehint{font-size:13px;opacity:.8;margin:-4px 0 10px}
 /* — v11: bohaterowie i szafa — */
 .stages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
@@ -2854,13 +2866,21 @@ function startPractice(si) {
   renderPlay();
 }
 
-function startMode(mode, lessonId, node) {
+function startMode(mode, lessonId, node, opts) {
   const lv = (node && node.n === 'L') ? 3 : modeLv(mode);
   session = { mode, lv, lessonId: lessonId || 'podstawy', qs: buildSet(mode, getLesson(lessonId || 'podstawy'), lv),
     i: 0, score: 0, xp: 0, combo: 0, answered: false, streakUp: false, levelUp: false,
     swaps: 0, mistakes: [], pairs: [], diffChanges: null, lockedHit: false,
-    node: node || null };
+    node: node || null, challenge: !!(opts && opts.challenge) };
   renderPlay();
+}
+/* ⚔️ Wyzwanie: bez podpowiedzi, XP ×2, mieszane7 typów */
+function startChallenge() {
+  const target = currentPathNode();
+  const lessonId = target ? target.id : pathUnits()[pathUnits().length - 1];
+  const node = target && nodeUnlocked(target.id, target.n) ? target : null;
+  startMode('kombi', lessonId, node, { challenge: true });
+  toast('⚔️ Wyzwanie: bez podpowiedzi, XP ×2 — powodzenia!');
 }
 
 function recordResult(q, ok) {
@@ -2875,7 +2895,8 @@ function recordResult(q, ok) {
   if (ok) {
     session.combo++;
     const base = 10 + (session.combo >= 3 ? 5 : 0);
-    lastGain = Math.max(3, Math.round((q.hinted ? base * (q.hintFactor || 0.5) : base) * DIFFS[session.lv].mult));
+    lastGain = Math.max(3, Math.round((q.hinted ? base * (q.hintFactor || 0.5) : base)
+      * DIFFS[session.lv].mult * (session.challenge ? 2 : 1)));
     session.score++;
     questProgress('perfect', 1);
     questProgress('combo', session.combo);
@@ -2970,7 +2991,7 @@ const HINT_STEPS = { choice: 3, order: 3, translate: 3, speak: 2, listen: 2, gap
 const HINT_FACTORS = [0, 0.75, 0.5, 0.25];
 
 function useHint() {
-  if (!session || session.answered) return;
+  if (!session || session.answered || session.challenge) return;
   const q = session.qs[session.i];
   const max = HINT_STEPS[q.type] || 1;
   const step = (q.hintStep || 0) + 1;
@@ -3337,6 +3358,11 @@ function renderPath() {
             : ready ? `<button class="qclaim" data-claim="${q.id}">🎁 Odbierz</button>` : ''}
         </div>`;
       }).join('')}
+    </div>
+    <div class="chal">
+      <span class="chal-ic">⚔️</span>
+      <div class="chal-t"><b>Wyzwanie</b><span>Bez podpowiedzi · XP ×2 · wszystkie7 typów</span></div>
+      <button class="chal-go" id="chal-btn">START</button>
     </div>`;
   PATH_SECTIONS.forEach((sec, si) => {
     const secDone = sec.units.filter(u => unitDoneCount(u) >= 4).length;
@@ -3506,6 +3532,8 @@ function renderHome() {
     el.addEventListener('click', () => levelPickerOverlay(el.dataset.m)));
   const lockBtn = $('#diff-lock');
   if (lockBtn) lockBtn.addEventListener('click', toggleDiffLock);
+  const chalBtn = $('#chal-btn');
+  if (chalBtn) chalBtn.addEventListener('click', startChallenge);
 
   const ib = $('#install-btn');
   if (ib) ib.addEventListener('click', async () => {
@@ -3579,6 +3607,7 @@ function renderPlay() {
   const L = getLesson(session.lessonId);
   const d = DIFFS[session.lv];
   const meta = `${L.icon} ${esc(L.title)} · ${MODES[session.mode].icon} ${MODES[session.mode].title}` +
+    `${session.challenge ? ' · ⚔️ <b>WYZWANIE</b>' : ''}` +
     ` · pytanie ${session.i + 1}/${SESSION_LEN}`;
   const hStep = q.hintStep || 0;
   const hMax = HINT_STEPS[q.type] || 1;
@@ -3598,14 +3627,17 @@ function renderPlay() {
     </div>
     <div id="qbody"></div>
     <div class="qactions" id="actions">
-      <button class="qact ${hStep >= hMax ? 'used' : ''}" id="hint-btn" ${hStep >= hMax ? 'disabled' : ''}>${hintLabel}</button>
+      ${session.challenge
+        ? '<span class="qact used" aria-disabled="true">⚔️ Bez podpowiedzi</span>'
+        : `<button class="qact ${hStep >= hMax ? 'used' : ''}" id="hint-btn" ${hStep >= hMax ? 'disabled' : ''}>${hintLabel}</button>`}
       <button class="qact" id="swap-btn" ${session.swaps >= MAX_SWAPS ? 'disabled' : ''}>
         🔁 Zmień pytanie <span class="cnt">${MAX_SWAPS - session.swaps}</span></button>
     </div>
     <div id="feedback" hidden></div>
   `;
   $('#quit').addEventListener('click', quitSession);
-  $('#hint-btn').addEventListener('click', useHint);
+  const hintBtn = $('#hint-btn');
+  if (hintBtn) hintBtn.addEventListener('click', useHint);
   $('#swap-btn').addEventListener('click', swapQuestion);
 
   if (q.type === 'choice') renderChoice(q);
@@ -3627,6 +3659,7 @@ function showFeedback(ok, correctHtml, yourHtml) {
   const notes = [];
   if (q.hinted) notes.push(`<span class="xpnote">z podpowiedzią (−${Math.round((1 - (q.hintFactor || 0.5)) * 100)}%)</span>`);
   if (session.lv > 1) notes.push(`<span class="xpnote">XP ×${DIFFS[session.lv].mult} · ${DIFFS[session.lv].code}</span>`);
+  if (session.challenge) notes.push('<span class="xpnote">⚔️ XP ×2</span>');
   fb.innerHTML = `
     <div class="fbtitle">${ok ? '✅ Dobrze!' : '❌ Błąd'}</div>
     <div class="fbpair">
@@ -4029,7 +4062,7 @@ function renderResult() {
         <div class="circle-label"><b>${session.score}/${total}</b><span>poprawnych</span></div>
       </div>
       <h2>${title}</h2>
-      <p class="sub">${MODES[session.mode].icon} ${MODES[session.mode].title} · ${d.code} ×${d.mult} XP</p>
+      <p class="sub">${MODES[session.mode].icon} ${MODES[session.mode].title} · ${d.code} ×${d.mult} XP${session.challenge ? ' · ⚔️ ×2' : ''}</p>
       <div class="resstats">
         <div><b>+${session.xp}</b><span>XP</span></div>
         <div><b>${pct}%</b><span>skuteczność</span></div>

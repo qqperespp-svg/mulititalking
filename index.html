@@ -646,6 +646,26 @@ html[data-theme="dark"] #toast{background:#3a4150;border:1px solid #4a5262}
 .gwords{display:flex;flex-direction:column;gap:7px;text-align:left;margin:12px 0 16px}
 .gword{background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}
 .gword b{color:var(--red)}
+/* --- slice2: sluchanie / luka / pary --- */
+.listenhero{text-align:center;margin:6px 0 14px}
+.listenbig{width:96px;height:96px;border-radius:50%;border:none;background:var(--ok);color:#fff;
+  font-size:40px;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.18);
+  animation:lpulse 1.7s ease-in-out infinite}
+.listenbig:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+@keyframes lpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.gsent{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:14px 12px;
+  font-size:19px;line-height:1.8;text-align:center;margin:6px 0 14px}
+.gapchip{display:inline-block;min-width:70px;border-bottom:3px solid var(--ok);
+  color:var(--ok);font-weight:800;letter-spacing:3px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.mopt{padding:14px 10px;border-radius:12px;border:2px solid var(--line);background:var(--card);
+  font-size:15px;cursor:pointer;text-align:center;transition:transform .12s,border-color .12s,background .12s}
+.mopt.es{border-color:rgba(28,176,246,.45)}
+.mopt.pl{border-color:rgba(206,130,255,.45)}
+.mopt.active{border-color:var(--ok);background:rgba(88,204,2,.12);transform:scale(.97)}
+.mopt.done{border-color:var(--ok);background:rgba(88,204,2,.28);color:var(--ok);
+  font-weight:700;opacity:.6;pointer-events:none}
+.mopt.bad{border-color:var(--bad);background:rgba(255,75,75,.14);animation:shake .3s}
 .treehint{font-size:13px;opacity:.8;margin:-4px 0 10px}
 /* — v11: bohaterowie i szafa — */
 .stages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
@@ -2464,6 +2484,48 @@ function makeQuestion(type, item, recordAs, pool, lv) {
     const toEs = Math.random() < 0.8;
     return { type, mode: recordAs, item, toEs, answerTarget: toEs ? item.es : item.pl };
   }
+  if (type === 'listen') {
+    /* słuchanie: audio ES -> znaczenie PL */
+    const wrong = [];
+    const seen = new Set([item.pl]);
+    for (const d of shuffle(pool.filter(x => x.id !== item.id))) {
+      if (seen.has(d.pl)) continue;
+      seen.add(d.pl);
+      wrong.push(d.pl);
+      if (wrong.length === 3) break;
+    }
+    return { type, mode: recordAs, item, answer: item.pl, options: shuffle([item.pl].concat(wrong)) };
+  }
+  if (type === 'match') {
+    /* pary ES<->PL:4 rekordy ->8 kafelków */
+    const others = shuffle(pool.filter(x => x.id !== item.id && x.pl !== item.pl))
+      .filter((x, i, a) => a.findIndex(y => y.pl === x.pl) === i).slice(0, 3);
+    return { type, mode: recordAs, item, pairs: [item].concat(others) };
+  }
+  if (type === 'gap') {
+    /* luka w zdaniu ES: ukryte jedno slowo,4 opcje */
+    const words = item.es.replace(/^[¿¡]+/, '').split(/\s+/);
+    let gi = -1;
+    for (let k = 0; k < words.length; k++) {
+      const w = words[k];
+      if (w.length >= 3 && /[a-záéíóúñü]/i.test(w) && k >= 1) { gi = k; break; }
+    }
+    if (gi < 0) gi = Math.max(0, Math.floor(words.length / 2));
+    const answerW = words[gi];
+    const seen = new Set([answerW.toLowerCase()]);
+    const wrong = [];
+    const cand = shuffle(pool.filter(d => d.id !== item.id && d.es.split(/\s+/).length === 1));
+    for (const d of cand) {
+      const w = d.es.replace(/^[¿¡]+/, '');
+      const lw = w.toLowerCase();
+      if (seen.has(lw)) continue;
+      seen.add(lw);
+      wrong.push(w);
+      if (wrong.length === 3) break;
+    }
+    return { type, mode: recordAs, item, words, gapIdx: gi, answer: answerW,
+      options: shuffle([answerW].concat(wrong)) };
+  }
   return { type, mode: recordAs, item };
 }
 
@@ -2478,26 +2540,30 @@ function drawItem(ctx, qs) {
   return ctx.bag.pop();
 }
 
+const ALL_QTYPES = ['choice', 'order', 'translate', 'speak', 'listen', 'match', 'gap'];
+const MODE_BIAS = {
+  choice: ['choice', 'match', 'listen'],
+  order: ['order', 'gap', 'translate'],
+  translate: ['translate', 'gap', 'order'],
+  speak: ['speak', 'listen', 'gap'],
+  kombi: ['choice', 'order', 'translate']
+};
+/* Sesja = 10 pytan MIESZANYCH: kazdy typ raz +3 ulubione trybu (bias). */
 function buildSet(mode, lesson, lv) {
   const all = levelPool(lesson.words.concat(lesson.sentences), lv);
+  const words = levelPool(lesson.words, lv);
+  const sents = levelPool(lesson.sentences, lv, 'order');
+  const ctxWord = { pool: all, bag: [] };
+  const ctxWords = { pool: words, bag: [] };
+  const ctxSent = { pool: sents, bag: [] };
+  const core = shuffle(ALL_QTYPES.slice());
+  const bias = (MODE_BIAS[mode] || MODE_BIAS.kombi).slice(0, Math.max(0, SESSION_LEN - core.length));
+  const deck = shuffle(core.concat(bias));
   const qs = [];
-  if (mode === 'kombi') {
-    const enabled = kombiOn().length ? kombiOn() : KOMBI_TYPES;
-    const types = shuffle(enabled);
-    const ctxAll = { pool: all, bag: [] };
-    const ctxOrder = { pool: levelPool(lesson.sentences, lv, 'order'), bag: [] };
-    const ctxSpeak = { pool: levelPool(lesson.sentences, lv, 'speak'), bag: [] };
-    for (let i = 0; i < SESSION_LEN; i++) {
-      const t = types[i % types.length];
-      const ctx = t === 'order' ? ctxOrder : t === 'speak' ? ctxSpeak : ctxAll;
-      qs.push(makeQuestion(t, drawItem(ctx, qs), 'kombi', all, lv));
-    }
-    return qs;
-  }
-  const pool = (mode === 'order' || mode === 'speak') ? levelPool(lesson.sentences, lv, mode) : all;
-  const ctx = { pool, bag: [] };
-  for (let i = 0; i < SESSION_LEN; i++) {
-    qs.push(makeQuestion(mode, drawItem(ctx, qs), mode, all, lv));
+  for (const t of deck) {
+    const ctx = (t === 'order' || t === 'speak' || t === 'gap') ? ctxSent
+      : (t === 'listen' || t === 'match') ? ctxWords : ctxWord;
+    qs.push(makeQuestion(t, drawItem(ctx, qs), mode, all, lv));
   }
   return qs;
 }
@@ -2505,12 +2571,15 @@ function buildSet(mode, lesson, lv) {
 /* świeże pytanie do podmiany (🔁) */
 function freshQuestion(mode, lesson, qType, excludeId, lv) {
   const all = levelPool(lesson.words.concat(lesson.sentences), lv);
-  const type = mode === 'kombi' ? qType : mode;
-  const pool = (type === 'order' || type === 'speak') ? levelPool(lesson.sentences, lv, type) : all;
+  const type = qType || mode;
+  const pool = (type === 'order' || type === 'speak' || type === 'gap')
+      ? levelPool(lesson.sentences, lv, type === 'gap' ? 'order' : type)
+    : (type === 'listen' || type === 'match') ? levelPool(lesson.words, lv)
+    : all;
   let item = rnd(pool);
   let guard = 0;
   while (item.id === excludeId && pool.length > 1 && guard++ < 25) item = rnd(pool);
-  return makeQuestion(type, item, mode === 'kombi' ? 'kombi' : mode, all, lv);
+  return makeQuestion(type, item, mode, all, lv);
 }
 
 function startMode(mode, lessonId, node) {
@@ -2621,7 +2690,7 @@ function quitSession() {
 /* =========================================================
    PODPOWIEDZI I PODMIANA PYTANIA
 ========================================================= */
-const HINT_STEPS = { choice: 3, order: 3, translate: 3, speak: 2 };
+const HINT_STEPS = { choice: 3, order: 3, translate: 3, speak: 2, listen: 2, gap: 3, match: 2 };
 const HINT_FACTORS = [0, 0.75, 0.5, 0.25];
 
 function useHint() {
@@ -2640,7 +2709,7 @@ function useHint() {
     else hb.innerHTML = `💡 Podpowiedź ${step + 1}/${max}`;
   }
 
-  if (q.type === 'choice') {
+  if (q.type === 'choice' || q.type === 'listen' || q.type === 'gap') {
     /* kroki1-2: po jednej błędnej odpowiedzi; krok3: pierwsza litera hasła */
     const opts = Array.from(document.querySelectorAll('.opt'));
     if (step <= 2) {
@@ -2694,6 +2763,19 @@ function useHint() {
     const inp = $('#tin');
     if (inp) inp.focus();
     toast(`Podpowiedź ${step}/${max} (XP −${penalty}%)`);
+  } else if (q.type === 'match') {
+    /* podpowiedź: ujawnia jedną nierozwiązaną parę */
+    const body = $('#qbody');
+    let line = $('#hintline');
+    if (!line && body) {
+      line = document.createElement('div');
+      line.className = 'hintline';
+      line.id = 'hintline';
+      body.appendChild(line);
+    }
+    const left = q.pairs.find((_, i) => !(q._done && q._done.has(i))) || q.pairs[0];
+    if (line) { line.hidden = false; line.textContent = `Podpowiedź: ${left.es} = ${left.pl}`; }
+    toast(`Podpowiedź ${step}/${max}: ujawniono parę (XP −${penalty}%)`);
   } else if (q.type === 'speak') {
     const body = $('#qbody');
     if (step === 1) {
@@ -3204,6 +3286,9 @@ function renderPlay() {
   if (q.type === 'choice') renderChoice(q);
   else if (q.type === 'order') renderOrder(q);
   else if (q.type === 'translate') renderTranslate(q);
+  else if (q.type === 'listen') renderListen(q);
+  else if (q.type === 'match') renderMatch(q);
+  else if (q.type === 'gap') renderGap(q);
   else renderSpeak(q);
 }
 
@@ -3251,24 +3336,7 @@ function renderChoice(q) {
     </div>
   `;
   bindTts(body);
-  body.querySelectorAll('.opt').forEach(btn => {
-    btn.addEventListener('click', () => {
-      if (session.answered) return;
-      const idx = +btn.dataset.i;
-      if (btn.classList.contains('elim')) return;
-      const chosen = q.options[idx];
-      const ok = chosen === q.answer;
-      body.querySelectorAll('.opt').forEach(b => {
-        b.disabled = true;
-        const v = q.options[+b.dataset.i];
-        if (v === q.answer) b.classList.add('correct');
-        else if (b === btn) b.classList.add('wrong');
-        else b.classList.add('dim');
-      });
-      recordResult(q, ok);
-      showFeedback(ok, esc(q.answer), ok ? '' : esc(chosen));
-    });
-  });
+  bindOpts(body, q);
 }
 
 function renderOrder(q) {
@@ -3464,6 +3532,122 @@ function answerSpeak(q, ok, recognized, score) {
 }
 
 /* ---------- wynik ---------- */
+/* wspolny handler opcji (wybor/sluchanie/luka) */
+function bindOpts(body, q) {
+  body.querySelectorAll('.opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (session.answered) return;
+      const idx = +btn.dataset.i;
+      if (btn.classList.contains('elim')) return;
+      const chosen = q.options[idx];
+      const ok = chosen === q.answer;
+      body.querySelectorAll('.opt').forEach(b => {
+        b.disabled = true;
+        const v = q.options[+b.dataset.i];
+        if (v === q.answer) b.classList.add('correct');
+        else if (b === btn) b.classList.add('wrong');
+        else b.classList.add('dim');
+      });
+      recordResult(q, ok);
+      showFeedback(ok, esc(q.answer), ok ? '' : esc(chosen));
+    });
+  });
+}
+
+/* sluchanie: audio ES -> wybor PL */
+function renderListen(q) {
+  const body = $('#qbody');
+  body.innerHTML = `
+    <div class="listenhero">
+      <button class="listenbig" id="lp" aria-label="Odsłuchaj">🔊</button>
+      <p class="hint">Posłuchaj i wybierz znaczenie po polsku</p>
+    </div>
+    <div class="options">
+      ${q.options.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}
+    </div>
+  `;
+  const play = () => speak(q.item.es);
+  $('#lp').addEventListener('click', play);
+  setTimeout(play, 150);
+  bindOpts(body, q);
+}
+
+/* luka: zdanie ES z ukrytym slowem +4 opcje */
+function renderGap(q) {
+  const body = $('#qbody');
+  const sent = q.words.map((w, i) => i === q.gapIdx
+    ? '<span class="gapchip">___</span>' : esc(w)).join(' ');
+  body.innerHTML = `
+    <div class="prompt pl">${esc(q.item.pl)}</div>
+    <p class="hint">Uzupełnij lukę w zdaniu po hiszpańsku</p>
+    <div class="gsent">${sent}${ttsBtn(q.item.es)}</div>
+    <div class="options">
+      ${q.options.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}
+    </div>
+  `;
+  bindTts(body);
+  bindOpts(body, q);
+}
+
+/* pary:8 kafelkow,4 dopasowania; bez blokad — blad nie zatrzymuje gry */
+function renderMatch(q) {
+  const body = $('#qbody');
+  const tiles = shuffle(q.pairs.flatMap((p, i) => [
+    { w: p.es, side: 'es', i }, { w: p.pl, side: 'pl', i }
+  ]));
+  q._tiles = tiles; q._sel = null; q._done = new Set(); q._mis = 0; q._lock = false;
+  body.innerHTML = `
+    <p class="hint">Połącz pary 🇪🇸 ↔ 🇵🇱 — dotknij hiszpańskiego słowa, potem jego polskiego odpowiednika</p>
+    <div class="mgrid">
+      ${tiles.map((t, idx) => `<button class="mopt ${t.side}" data-t="${idx}">${esc(t.w)}</button>`).join('')}
+    </div>
+    <div class="hintline" id="hintline" hidden></div>
+    <p class="hint" id="mstat">Pary: 0/${q.pairs.length}</p>
+  `;
+  body.addEventListener('click', (e) => {
+    if (session.answered || q._lock) return;
+    const b = e.target.closest('.mopt');
+    if (!b || b.classList.contains('done')) return;
+    const idx = +b.dataset.t;
+    if (q._sel === null) { q._sel = idx; b.classList.add('active'); return; }
+    if (q._sel === idx) { b.classList.remove('active'); q._sel = null; return; }
+    const aEl = body.querySelector('.mopt[data-t="' + q._sel + '"]');
+    const a = q._tiles[q._sel];
+    const t = q._tiles[idx];
+    if (a.side === t.side) {
+      aEl.classList.remove('active'); q._sel = idx; b.classList.add('active'); return;
+    }
+    if (a.i === t.i) {
+      aEl.classList.remove('active'); aEl.classList.add('done'); b.classList.add('done');
+      q._done.add(a.i); q._sel = null;
+      const st = $('#mstat');
+      if (st) st.textContent = `Pary: ${q._done.size}/${q.pairs.length}`;
+      if (q._done.size === q.pairs.length) {
+        q._lock = true;
+        const ok = q._mis === 0;
+        setTimeout(() => {
+          recordResult(q, ok);
+          q.pairs.forEach(p => {
+            if (p.id === q.item.id) return;
+            const it = state.items[p.id] || (state.items[p.id] = { c: 0, w: 0 });
+            if (ok) it.c++; else it.w++;
+            session.pairs.push({ es: p.es, pl: p.pl, ok });
+          });
+          showFeedback(ok, 'wszystkie pary', ok ? '' : `${q._mis} ${q._mis === 1 ? 'pomyłka' : 'pomyłek'}`);
+        }, 450);
+      }
+    } else {
+      q._mis++;
+      aEl.classList.add('bad'); b.classList.add('bad');
+      q._lock = true;
+      setTimeout(() => {
+        aEl.classList.remove('bad', 'active'); b.classList.remove('bad');
+        q._sel = null; q._lock = false;
+      }, 500);
+    }
+  });
+}
+
 function renderResult() {
   if (session && session.node) {
     const ps = pathState();

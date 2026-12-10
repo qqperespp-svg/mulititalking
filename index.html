@@ -396,6 +396,8 @@ html[data-theme="dark"] .answerrow.filled{border-color:#454c59}
 .qact:disabled{opacity:.45;cursor:default;transform:none}
 .qact .cnt{background:var(--red);color:#fff;border-radius:999px;font-size:11px;padding:1px 7px}
 .qact.used{color:var(--ok);border-color:var(--ok)}
+.qact.skip{border-color:rgba(255,196,0,.6);color:#a87c00;background:rgba(255,196,0,.10);font-weight:800}
+html[data-theme="dark"] .qact.skip{color:#ffd75e;background:rgba(255,196,0,.12)}
 
 /* przyciski */
 .btn{background:var(--red);color:#fff;border:none;border-radius:14px;padding:15px 22px;font-size:16.5px;
@@ -3872,7 +3874,7 @@ function startMode(mode, lessonId, node, opts) {
   const lv = (node && node.n === 'L') ? Math.min(MAX_LV, modeLv(mode) + 2) : modeLv(mode);
   session = { mode, lv, lessonId: lessonId || 'podstawy', qs: buildSet(mode, getLesson(lessonId || 'podstawy'), lv),
     i: 0, score: 0, xp: 0, combo: 0, answered: false, streakUp: false, levelUp: false,
-    swaps: 0, mistakes: [], pairs: [], diffChanges: null, lockedHit: false,
+    swaps: 0, skips: 0, mistakes: [], pairs: [], diffChanges: null, lockedHit: false,
     node: node || null, challenge: !!(opts && opts.challenge) };
   renderPlay();
 }
@@ -4108,6 +4110,31 @@ function useHint() {
       toast(`Podpowiedź ${step}/${max}: zdanie podzielone na kawałki (XP −${penalty}%)`);
     }
   }
+}
+
+/* 🙈 Po wyczerpaniu podpowiedzi: pomiń pytanie BEZ zaliczania odpowiedzi
+   (bez XP, bez combo, bez statystyk słowa/trybu, bez wpływu na trudność) */
+function skipQuestion() {
+  if (!session || session.answered || session.challenge) return;
+  const q = session.qs[session.i];
+  const max = HINT_STEPS[q.type] || 1;
+  if ((q.hintStep || 0) < max) return; /* tylko gdy podpowiedzi wyczerpane */
+  q.skipped = true;
+  session.skips = (session.skips || 0) + 1;
+  toast('🙈 Pominięto — bez punktów i bez statystyk');
+  nextQuestion();
+}
+
+/* 🔇 Tylko dla zadania ze dźwiękiem: podmiana na zadanie innego typu (nie listen) */
+function changeListenType() {
+  if (!session || session.answered) return;
+  const cur = session.qs[session.i];
+  if (!cur || cur.type !== 'listen') return;
+  const L = getLesson(session.lessonId);
+  const t = rnd(ALL_QTYPES.filter(x => x !== 'listen'));
+  session.qs[session.i] = freshQuestion(session.mode, L, t, cur.item.id, session.lv);
+  renderPlay();
+  toast('🔇 Zmieniono na zadanie innego typu (bez dźwięku)');
 }
 
 function swapQuestion() {
@@ -4631,7 +4658,8 @@ function renderPlay() {
     <div class="qactions" id="actions">
       ${session.challenge
         ? '<span class="qact used" aria-disabled="true">⚔️ Bez podpowiedzi</span>'
-        : `<button class="qact ${hStep >= hMax ? 'used' : ''}" id="hint-btn" ${hStep >= hMax ? 'disabled' : ''}>${hintLabel}</button>`}
+        : `<button class="qact ${hStep >= hMax ? 'used' : ''}" id="hint-btn" ${hStep >= hMax ? 'disabled' : ''}>${hintLabel}</button>` +
+          (hStep >= hMax ? '<button class="qact skip" id="skip-btn">🙈 Nie wiem, pomiń</button>' : '')}
       <button class="qact" id="swap-btn" ${session.swaps >= MAX_SWAPS ? 'disabled' : ''}>
         🔁 Zmień pytanie <span class="cnt">${MAX_SWAPS - session.swaps}</span></button>
     </div>
@@ -4640,6 +4668,8 @@ function renderPlay() {
   $('#quit').addEventListener('click', quitSession);
   const hintBtn = $('#hint-btn');
   if (hintBtn) hintBtn.addEventListener('click', useHint);
+  const skipBtn = $('#skip-btn');
+  if (skipBtn) skipBtn.addEventListener('click', skipQuestion);
   $('#swap-btn').addEventListener('click', swapQuestion);
 
   if (q.type === 'choice') renderChoice(q);
@@ -4925,6 +4955,7 @@ function renderListen(q) {
     <div class="listenhero">
       <button class="listenbig" id="lp" aria-label="Odsłuchaj">🔊</button>
       <p class="hint">Posłuchaj i wybierz znaczenie po polsku</p>
+      <button class="btn ghost" id="type-btn" style="margin-top:2px;padding:10px 16px;font-size:14.5px">🔇 Zmień na inny typ zadania</button>
     </div>
     <div class="options">
       ${q.options.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}
@@ -4932,6 +4963,7 @@ function renderListen(q) {
   `;
   const play = () => speak(q.item.es);
   $('#lp').addEventListener('click', play);
+  $('#type-btn').addEventListener('click', changeListenType);
   setTimeout(play, 150);
   bindOpts(body, q);
 }
@@ -5064,7 +5096,7 @@ function renderResult() {
         <div class="circle-label"><b>${session.score}/${total}</b><span>poprawnych</span></div>
       </div>
       <h2>${title}</h2>
-      <p class="sub">${MODES[session.mode].icon} ${MODES[session.mode].title} · ${d.code} ×${d.mult} XP${session.challenge ? ' · ⚔️ ×2' : ''}</p>
+      <p class="sub">${MODES[session.mode].icon} ${MODES[session.mode].title} · ${d.code} ×${d.mult} XP${session.challenge ? ' · ⚔️ ×2' : ''}${session.skips ? ' · 🙈 ' + session.skips + ' pominiętych' : ''}</p>
       <div class="resstats">
         <div><b>+${session.xp}</b><span>XP</span></div>
         <div><b>${pct}%</b><span>skuteczność</span></div>

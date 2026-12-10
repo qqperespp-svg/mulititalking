@@ -724,6 +724,35 @@ html[data-theme="dark"] .unit-hdr.legend-done .u-t{color:#ffd75e}
   border-color:transparent;box-shadow:0 5px 0 rgba(0,0,0,.15)}
 .practice-unit .pnode.open i{filter:none}
 .practice-lbl{font-size:13px;font-weight:800;color:var(--muted);letter-spacing:.2px}
+/* --- mapa aktywności + trudne słowa --- */
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);
+  gap:3px;justify-content:start;margin:6px 0 8px}
+.hm{width:13px;height:13px;border-radius:3.5px;background:var(--bg);
+  border:1px solid var(--line);display:block}
+.hm.l1{background:#b7e67a;border-color:transparent}
+.hm.l2{background:#7ed957;border-color:transparent}
+.hm.l3{background:#58cc02;border-color:transparent;box-shadow:0 0 0 1px rgba(88,204,2,.35)}
+html[data-theme="dark"] .hm{background:#2a2e37;border-color:#383e49}
+html[data-theme="dark"] .hm.l1{background:#3f6b28;border-color:transparent}
+html[data-theme="dark"] .hm.l2{background:#54a033;border-color:transparent}
+html[data-theme="dark"] .hm.l3{background:#58cc02;border-color:transparent}
+.heatlegend{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);
+  font-weight:600;margin-bottom:6px}
+.heatlegend span{margin:0 4px}
+.minibtn{border:none;background:var(--ok);color:#fff;font-size:12.5px;font-weight:800;
+  padding:7px 13px;border-radius:18px;cursor:pointer;box-shadow:0 2px 0 #46a302;text-transform:none;
+  letter-spacing:0}
+.minibtn:active{transform:translateY(2px);box-shadow:none}
+.minibtn:disabled{background:var(--line);color:var(--muted);box-shadow:none;cursor:default}
+.hardlist{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  overflow:hidden;margin:6px 0 4px}
+.hardrow{display:flex;align-items:center;gap:9px;padding:10px 12px;font-size:14px}
+.hardrow + .hardrow{border-top:1px solid var(--line)}
+.hes{font-weight:700;flex:1;min-width:0}
+.hpl{color:var(--muted);flex:1;min-width:0;font-size:13px}
+.hacc{font-weight:800;font-size:13px;background:var(--bg);border-radius:8px;padding:4px 8px}
+.hacc.bad{background:rgba(255,75,75,.14);color:var(--bad)}
+.hw{font-size:12.5px;font-weight:700;color:var(--bad);min-width:30px;text-align:right}
 .treehint{font-size:13px;opacity:.8;margin:-4px 0 10px}
 /* — v11: bohaterowie i szafa — */
 .stages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
@@ -4079,11 +4108,87 @@ async function loadLeagueTable() {
   }
 }
 
+/* — mapa aktywności (8 tygodni) — */
+function heatLevel(n) { return n <= 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : 3; }
+function buildHeat() {
+  const cells = [];
+  const today = new Date();
+  const start = new Date(today);
+  start.setDate(start.getDate() - 62);
+  const dow = (start.getDay() + 6) % 7; /* 0 = poniedziałek */
+  start.setDate(start.getDate() - dow);
+  for (let i = 0; i < 70; i++) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    if (d > today) break;
+    const iso = isoDate(d);
+    const cnt = state.days[iso] || 0;
+    cells.push({ iso, cnt, lvl: heatLevel(cnt) });
+  }
+  return cells;
+}
+/* — trudne słowa: ≥3 błędów albo ≥2 błędów i ≥40% pomyłek — */
+function hardWords() {
+  const recs = new Map();
+  LESSONS.forEach(l => l.words.concat(l.sentences).forEach(r => recs.set(r.id, r)));
+  const out = [];
+  Object.keys(state.items).forEach(id => {
+    const it = state.items[id];
+    const c = it.c || 0, w = it.w || 0;
+    if (!c && !w) return;
+    if (!(w >= 3 || (w >= 2 && w / (c + w) >= 0.4))) return;
+    const rec = recs.get(id);
+    if (rec) out.push({ rec, c, w, acc: Math.round((c / (c + w)) * 100) });
+  });
+  out.sort((a, b) => (b.w - a.w) || (a.acc - b.acc));
+  return out.slice(0, 10);
+}
+/* 🧠 Sesja z trudnych słówek (mieszana, bez limitów) */
+function startHardPractice() {
+  const hard = hardWords();
+  if (!hard.length) { toast('🧠 Brak trudnych słówek — graj dalej!'); return; }
+  const words = [], sentences = [];
+  hard.forEach(h => {
+    if (words.some(x => x.id === h.rec.id)) return;
+    words.push(h.rec);
+    const parent = LESSONS.find(l =>
+      l.words.some(w => w.id === h.rec.id) || l.sentences.some(s => s.id === h.rec.id));
+    if (parent) {
+      parent.sentences.forEach(s => { if (!sentences.some(x => x.id === s.id)) sentences.push(s); });
+      parent.words.forEach(w => {
+        if (words.length < 14 && !words.some(x => x.id === w.id)) words.push(w);
+      });
+    }
+  });
+  let pad = 0;
+  while (words.length < 8 && pad < 50) {
+    const extra = LESSONS[pad % LESSONS.length].words[pad % LESSONS[pad % LESSONS.length].words.length];
+    pad++;
+    if (extra && !words.some(x => x.id === extra.id)) words.push(extra);
+  }
+  if (sentences.length < 4) {
+    LESSONS[0].sentences.forEach(s => {
+      if (sentences.length < 6 && !sentences.some(x => x.id === s.id)) sentences.push(s);
+    });
+  }
+  const lesson = { id: 'hard', title: 'Trudne słowa', icon: '🧠', words, sentences,
+    desc: 'Powtórka słówek, które sprawiają Ci kłopot' };
+  const mode = 'kombi';
+  const lv = modeLv(mode);
+  session = { mode, lv, lessonId: lesson.id, lessonObj: lesson,
+    qs: buildSet(mode, lesson, lv), i: 0, score: 0, xp: 0, combo: 0, answered: false,
+    streakUp: false, levelUp: false, swaps: 0, mistakes: [], pairs: [],
+    diffChanges: null, lockedHit: false, node: null };
+  renderPlay();
+}
+
 function renderProgress() {
   const totalItems = LESSONS.reduce((n, l) => n + l.words.length + l.sentences.length, 0);
   const done = Object.keys(state.items).length;
   const wd = weekDays();
   const ti = tierIndex(state.streak);
+  const heat = buildHeat();
+  const hard = hardWords();
 
   view.innerHTML = `
     <h1>📊 Twoje postępy</h1>
@@ -4120,6 +4225,12 @@ function renderProgress() {
       ${wd.map(w => `<div class="wday"><div class="wd ${w.count > 0 ? 'on' : ''} ${w.today ? 'today' : ''}">${w.count > 0 ? '✓' : ''}</div><span>${w.day}</span></div>`).join('')}
     </div>
 
+    <div class="section-title">Mapa aktywności (tygodnie)</div>
+    <div class="heat" aria-label="Mapa aktywności">
+      ${heat.map(c => `<i class="hm l${c.lvl}" title="${c.iso}: ${c.cnt} ${c.cnt === 1 ? 'aktywność' : 'aktywności'}"></i>`).join('')}
+    </div>
+    <div class="heatlegend"><span>mniej</span><i class="hm l0"></i><i class="hm l1"></i><i class="hm l2"></i><i class="hm l3"></i><span>więcej</span></div>
+
     <div class="section-title">Skuteczność wg trybu</div>
     <div class="modestats">
       ${MODE_KEYS.map(k => {
@@ -4153,6 +4264,17 @@ function renderProgress() {
         <span><b>${masteredCount()}</b> / ${totalItems}</span></div>
       <div class="bar"><i class="okbar" style="width:${Math.round((masteredCount() / totalItems) * 100)}%"></i></div>
     </div>
+
+    <div class="section-title"><span>🧠 Trudne słowa</span>
+      <button class="minibtn" id="hard-btn" ${hard.length ? '' : 'disabled'}>🔁 Ćwicz</button></div>
+    ${hard.length ? `<div class="hardlist">
+      ${hard.map(h => `<div class="hardrow">
+        <span class="hes">🇪🇸 ${esc(h.rec.es)} ${ttsBtn(h.rec.es)}</span>
+        <span class="hpl">🇵🇱 ${esc(h.rec.pl)}</span>
+        <span class="hacc ${h.acc < 60 ? 'bad' : ''}">${h.acc}%</span>
+        <span class="hw">${h.w}✗</span>
+      </div>`).join('')}
+    </div>` : `<p class="sub" style="margin:-2px 0 0">Brak trudnych słówek — świetna robota! 🎉</p>`}
 
     <div class="section-title">🎯 Cel dzienny</div>
     <p class="sub" style="margin:-2px 0 0">Dziś: <b>${state.dayXp}</b>/${state.goal} XP · osiągniętych celów: <b>${state.goalDays}</b> · ten tydzień: <b>${state.weekXp}</b> XP ${state.dayXp >= state.goal ? '· ✓ cel osiągnięty' : ''}</p>
@@ -4240,6 +4362,9 @@ function renderProgress() {
       renderProgress();
       toast(on ? (it.icon + ' ' + it.name + ' — założone!') : (it.icon + ' ' + it.name + ' — zdjęte'));
     }));
+  const hardBtn = $('#hard-btn');
+  if (hardBtn) hardBtn.addEventListener('click', () => startHardPractice());
+  bindTts(view);
   loadLeaderboard();
 }
 

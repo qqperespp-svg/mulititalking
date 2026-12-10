@@ -601,6 +601,51 @@ html[data-theme="dark"] #toast{background:#3a4150;border:1px solid #4a5262}
 .newb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
 .newb span{background:var(--card);border:1px solid var(--amber,#ffc400);border-radius:999px;padding:6px 12px;
   font-size:13px;font-weight:700;animation:pop .4s}
+/* ===== Ścieżka nauki (Duolingo-style) ===== */
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;margin:22px 0 12px;
+  padding:10px 14px;background:var(--card);border:1.5px solid var(--line);border-radius:14px}
+.sec-meta{display:flex;align-items:center;gap:10px;min-width:0}
+.sec-num{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--muted);white-space:nowrap}
+.sec-title{color:#fff;font-weight:800;font-size:14.5px;padding:4px 12px;border-radius:999px}
+.sec-prog{font-size:12.5px;font-weight:800;color:var(--muted);white-space:nowrap}
+.unit{margin:0 06px}
+.unit-hdr{display:flex;align-items:center;gap:10px;background:var(--uc,#58cc02);color:#fff;
+  border-radius:14px;padding:11px 14px;box-shadow:03px0 rgba(0,0,0,.14);position:relative}
+.unit-hdr .u-ico{font-size:20px;filter:drop-shadow(01px1px rgba(0,0,0,.2))}
+.unit-hdr .u-t{flex:1;font-size:14.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.unit-hdr .u-t b{font-weight:800}
+.u-guide{background:rgba(255,255,255,.22);border:none;color:#fff;font-size:16px;width:34px;height:34px;
+  border-radius:10px;cursor:pointer;flex:none;transition:transform .12s}
+.u-guide:hover{transform:scale(1.08);background:rgba(255,255,255,.32)}
+.pnodes{position:relative;margin:0 auto;max-width:420px}
+.pdot{position:absolute;width:7px;height:7px;border-radius:50%;background:#d9d9d9;transform:translate(-50%,-50%);pointer-events:none}
+.pdot.done{background:#ffc800}
+.pnode{position:absolute;width:64px;height:64px;border-radius:50%;border:none;transform:translate(-50%,-50%);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;
+  font-size:26px;transition:transform .12s, filter .12s;z-index:2}
+.pnode i{font-style:normal;line-height:1;pointer-events:none}
+.pnode:hover{transform:translate(-50%,-50%) scale(1.06)}
+.pnode:active{transform:translate(-50%,-50%) scale(.96)}
+.pnode.open{background:#fff;border:3px solid #d0d0d0;box-shadow:04px0 #c4c4c4;color:#3c3c3c}
+.pnode.done{background:linear-gradient(180deg,#ffd94a,#f5b400);box-shadow:04px0 #cf9200;color:#fff}
+.pnode.done i{font-size:24px;font-weight:900;text-shadow:01px2px rgba(0,0,0,.18)}
+.pnode.cur{background:linear-gradient(180deg,#6ee44a,#4ebd00);box-shadow:05px0 #3d9a00;color:#fff;
+  animation:nodePulse1.6s ease-in-out infinite}
+.pnode.lock{background:#e8e8e8;box-shadow:04px0 #d2d2d2;cursor:not-allowed;filter:grayscale(.2)}
+.pnode.lock i{font-size:20px;opacity:.75}
+.pnode.legend{width:70px;height:70px;background:#fff;border:3px solid #e0b400;box-shadow:04px0 #d9d9d9;color:#b8860b}
+.pnode.legend.open{background:linear-gradient(180deg,#ffe680,#ffc800);box-shadow:05px0 #d9a500;color:#7a5b00;animation:nodePulse2s ease-in-out infinite}
+.pnode.legend.done{background:linear-gradient(180deg,#c79bff,#9b59e8);box-shadow:05px0 #7b3fc4;color:#fff;border-color:#8a46e0}
+.startpill{position:absolute;top:-30px;left:50%;transform:translateX(-50%);background:#fff;color:#4ebd00;
+  font-size:12px;font-weight:900;letter-spacing:.06em;padding:4px 12px;border-radius:999px;
+  box-shadow:02px6px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none}
+.startpill::after{content:'';position:absolute;left:50%;bottom:-5px;transform:translateX(-50%) rotate(45deg);
+  width:9px;height:9px;background:#fff;border-radius:2px}
+@keyframes nodePulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.07)}}
+.guidepanel{max-width:420px;max-height:82vh;overflow:auto;text-align:center}
+.gwords{display:flex;flex-direction:column;gap:7px;text-align:left;margin:12px 0 16px}
+.gword{background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}
+.gword b{color:var(--red)}
 .treehint{font-size:13px;opacity:.8;margin:-4px 0 10px}
 /* — v11: bohaterowie i szafa — */
 .stages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
@@ -1568,6 +1613,7 @@ function freshState() {
   const stats = {};
   MODE_KEYS.forEach(k => { stats[k] = { c: 0, w: 0 }; });
   return { xp: 0, streak: 0, lastDay: null, sessions: 0, stats, items: {},
+    path: { done: {}, legendary: {} },
     goal: 30, dayXp: 0, dayDate: null, goalHit: '', goalDays: 0, perfects: 0,
     week: null, weekXp: 0,
     outfit: { hat: null, mask: null, top: null },
@@ -1590,6 +1636,10 @@ function loadState() {
     base.lastDay = s.lastDay || null;
     base.sessions = s.sessions || 0;
     base.items = s.items || {};
+    base.path = (s.path && s.path.done && typeof s.path.done === 'object')
+      ? { done: s.path.done,
+          legendary: (s.path.legendary && typeof s.path.legendary === 'object') ? s.path.legendary : {} }
+      : seedPath(base.items);
     base.goal = s.goal || 30;
     base.dayXp = s.dayXp || 0;
     base.dayDate = s.dayDate || null;
@@ -2463,11 +2513,12 @@ function freshQuestion(mode, lesson, qType, excludeId, lv) {
   return makeQuestion(type, item, mode === 'kombi' ? 'kombi' : mode, all, lv);
 }
 
-function startMode(mode, lessonId) {
+function startMode(mode, lessonId, node) {
   const lv = modeLv(mode);
   session = { mode, lv, lessonId: lessonId || 'podstawy', qs: buildSet(mode, getLesson(lessonId || 'podstawy'), lv),
     i: 0, score: 0, xp: 0, combo: 0, answered: false, streakUp: false, levelUp: false,
-    swaps: 0, mistakes: [], pairs: [], diffChanges: null, lockedHit: false };
+    swaps: 0, mistakes: [], pairs: [], diffChanges: null, lockedHit: false,
+    node: node || null };
   renderPlay();
 }
 
@@ -2842,6 +2893,141 @@ function miniRing(pct) {
   </svg>`;
 }
 
+/* =========================================================
+   ŚCIEŻKA NAUKI (kopia systemu Duolingo)
+   Sekcje → Jednostki (=14 lekcji) → węzły (4 tryby + legendarny)
+   Zero limitów: brak serc/energii, brak przerw — zawsze można się uczyć
+========================================================= */
+const PATH_SECTIONS = [
+  { title: 'Podstawy', color: '#58cc02', units: ['podstawy', 'zwroty', 'liczby', 'zycie'] },
+  { title: 'Warsztat', color: '#1cb0f6', units: ['narzedzia', 'utrzymanie', 'elektryka', 'hydraulika', 'pneumatyka'] },
+  { title: 'BHP i metal', color: '#ff9600', units: ['bhp', 'spawalnictwo', 'cnc'] },
+  { title: 'Logistyka', color: '#ce82ff', units: ['magazyn', 'wieze'] }
+];
+const NODE_MODES = ['choice', 'order', 'translate', 'kombi'];
+const NODE_ICONS = ['⭐', '📘', '✍️', '🚀'];
+function pnodeKey(id, n) { return id + ':' + n; }
+function pathState() {
+  if (!state.path || typeof state.path !== 'object') state.path = { done: {}, legendary: {} };
+  if (!state.path.done || typeof state.path.done !== 'object') state.path.done = {};
+  if (!state.path.legendary || typeof state.path.legendary !== 'object') state.path.legendary = {};
+  return state.path;
+}
+function nodeDone(id, n) { return !!pathState().done[pnodeKey(id, n)]; }
+function unitDoneCount(id) {
+  let c = 0;
+  for (let n = 0; n < 4; n++) if (nodeDone(id, n)) c++;
+  return c;
+}
+function pathUnits() { return PATH_SECTIONS.reduce((a, s) => a.concat(s.units), []); }
+function nodeUnlocked(id, n) {
+  const units = pathUnits();
+  const i = units.indexOf(id);
+  if (i < 0) return false;
+  if (n === 'L') return unitDoneCount(id) >= 4;
+  if (n === 0) return i === 0 || nodeDone(units[i - 1], 3);
+  return nodeDone(id, n - 1);
+}
+function currentPathNode() {
+  const units = pathUnits();
+  for (const id of units)
+    for (let n = 0; n < 4; n++)
+      if (nodeUnlocked(id, n) && !nodeDone(id, n)) return { id, n };
+  return null;
+}
+/* migracja: istniejący postęp (trening rekordów) → ukończone węzły */
+function seedPath(items) {
+  const done = {};
+  LESSONS.forEach(l => {
+    const recs = l.words.concat(l.sentences);
+    if (!recs.length) return;
+    const prac = recs.filter(r => items && items[r.id] && items[r.id].c > 0).length;
+    if (!prac) return;
+    const ratio = prac / recs.length;
+    const n = ratio >= 0.98 ? 4 : Math.max(1, Math.floor(ratio * 4));
+    for (let k = 0; k < n; k++) done[pnodeKey(l.id, k)] = true;
+  });
+  return { done, legendary: {} };
+}
+function renderPath() {
+  const units = pathUnits();
+  const cur = currentPathNode();
+  let html = `<div class="section-title">🌳 Ścieżka nauki</div>
+    <p class="treehint">Idź po kolei przez jednostki — każdy węzeł to jedna lekcja. Bez serc i limitów: ucz się ile chcesz.</p>`;
+  PATH_SECTIONS.forEach((sec, si) => {
+    const secDone = sec.units.filter(u => unitDoneCount(u) >= 4).length;
+    html += `<div class="sec-hdr">
+      <div class="sec-meta"><span class="sec-num">SEKCJA ${si + 1}</span>
+        <span class="sec-title" style="background:${sec.color}">${esc(sec.title)}</span></div>
+      <span class="sec-prog">${secDone}/${sec.units.length} ✓</span>
+    </div>`;
+    sec.units.forEach(uid => {
+      const L = getLesson(uid);
+      const ui = units.indexOf(uid);
+      const dir = ui % 2 === 0 ? 1 : -1;
+      const xs = [];
+      for (let n = 0; n < 5; n++) xs.push(50 + dir * Math.sin(n * 1.15 + 0.7) * 26);
+      const H = 5 * 96 + 8;
+      /* kropkowany szlak między węzłami */
+      let trail = '';
+      for (let n = 0; n < 4; n++) {
+        const segDone = nodeDone(uid, n);
+        for (let k = 1; k <= 3; k++) {
+          const t = k / 4;
+          const x = xs[n] + (xs[n + 1] - xs[n]) * t;
+          const y = 48 + n * 96 + t * 96;
+          trail += `<i class="pdot ${segDone ? 'done' : ''}" style="left:${x.toFixed(1)}%;top:${Math.round(y)}px"></i>`;
+        }
+      }
+      /* węzły4 + legendarny */
+      let nodes = '';
+      for (let n = 0; n < 4; n++) {
+        const done = nodeDone(uid, n);
+        const unlocked = nodeUnlocked(uid, n);
+        const isCur = cur && cur.id === uid && cur.n === n;
+        const cls = done ? 'done' : !unlocked ? 'lock' : isCur ? 'cur' : 'open';
+        const y = 48 + n * 96;
+        nodes += `<button class="pnode ${cls}" data-unit="${uid}" data-n="${n}"
+          style="left:${xs[n].toFixed(1)}%;top:${y}px"
+          aria-label="${esc(L.title)} — węzeł ${n + 1}${done ? ', ukończony' : unlocked ? ', dostępny' : ', zablokowany'}">
+          <i>${done ? '✓' : cls === 'lock' ? '🔒' : NODE_ICONS[n]}</i>
+          ${isCur ? '<span class="startpill">START</span>' : ''}
+        </button>`;
+      }
+      const legDone = !!pathState().legendary[uid];
+      const legOpen = nodeUnlocked(uid, 'L');
+      nodes += `<button class="pnode legend ${legDone ? 'done' : legOpen ? 'open' : 'lock'}" data-unit="${uid}" data-n="L"
+        style="left:${xs[4].toFixed(1)}%;top:${48 + 4 * 96}px"
+        aria-label="${esc(L.title)} — poziom legendarny${legDone ? ', ukończony' : legOpen ? ', dostępny' : ', zablokowany'}">
+        <i>${legDone ? '👑' : legOpen ? '🏆' : '🔒'}</i></button>`;
+      html += `<div class="unit">
+        <div class="unit-hdr" style="--uc:${sec.color}">
+          <span class="u-ico">${L.icon}</span>
+          <span class="u-t"><b>Jednostka ${ui + 1}</b> · ${esc(L.title)}</span>
+          <button class="u-guide" data-guide="${uid}" aria-label="Przewodnik jednostki" title="Przewodnik jednostki">📘</button>
+        </div>
+        <div class="pnodes" style="height:${H}px">${trail}${nodes}</div>
+      </div>`;
+    });
+  });
+  return html;
+}
+function guideOverlay(id) {
+  const L = getLesson(id);
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.innerHTML = `<div class="panel guidepanel">
+    <div class="big">${L.icon}</div>
+    <h2>${esc(L.title)}</h2>
+    <p class="sub" style="margin:-2px 0 10px">${esc(L.desc)}</p>
+    <div class="gwords">${L.words.slice(0, 8).map(w =>
+      `<span class="gword"><b>${esc(w.es)}</b> — ${esc(w.pl)}</span>`).join('')}</div>
+    <button class="btn primary" id="g-close">Zamknij</button>
+  </div>`;
+  document.body.appendChild(ov);
+  $('#g-close', ov).addEventListener('click', () => ov.remove());
+  ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+}
 function renderHome() {
   const [hi, sub] = greeting();
   const ti = tierIndex(state.streak);
@@ -2898,27 +3084,17 @@ function renderHome() {
     <div class="week" aria-label="Aktywność w ostatnich 7 dniach">
       ${wd.map(w => `<div class="wday"><div class="wd ${w.count > 0 ? 'on' : ''} ${w.today ? 'today' : ''}">${w.count > 0 ? '✓' : ''}</div><span>${w.day}</span></div>`).join('')}
     </div>
-    <div class="section-title">🌳 Ścieżka nauki</div>
-    <p class="treehint">Tematy odblokowują się w miarę postępów — zdobywaj XP, żeby otwierać kolejne. Zablokowane? Ćwicz dalej albo wróć do tego, co już zacząłeś.</p>
-    <div class="modes">
-      ${LESSONS.map((l, i) => {
-        const ls = lessonStats(l);
-        const un = lessonUnlocked(l);
-        return `<button class="mode ${un ? '' : 'locked'}" data-lesson="${l.id}" style="--d:${i}" ${un ? '' : 'disabled aria-disabled="true"'}>
-          <span class="ico">${un ? l.icon : '🔒'}</span>
-          <span class="t"><span class="tnum">${i + 1}</span>${esc(l.title)}</span>
-          <span class="d">${un ? esc(l.desc) : `Odblokuj na poziomie ${l.req || 1}`}</span>
-          <span class="acc">${un
-            ? (ls.acc === null ? 'jeszcze nie ćwiczyłeś' : 'skuteczność ' + ls.acc + '%')
-            : `<b class="lockreq">⭐ poziom ${l.req || 1}</b>`}
-            ${un && ls.acc !== null ? miniRing(ls.acc) : ''}</span>
-        </button>`;
-      }).join('')}
-    </div>
+    ${renderPath()}
   `;
 
-  view.querySelectorAll('[data-lesson]').forEach(b =>
-    b.addEventListener('click', () => go('lesson', b.dataset.lesson)));
+  view.querySelectorAll('.pnode').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.unit, n = b.dataset.n;
+    if (b.classList.contains('lock')) { toast('🔒 Najpierw ukończ poprzedni węzeł'); return; }
+    if (n === 'L') { startMode('kombi', id, { id, n: 'L' }); return; }
+    startMode(NODE_MODES[+n], id, { id, n: +n });
+  }));
+  view.querySelectorAll('[data-guide]').forEach(b =>
+    b.addEventListener('click', () => guideOverlay(b.dataset.guide)));
   view.querySelectorAll('.dmini[data-m]').forEach(el =>
     el.addEventListener('click', () => levelPickerOverlay(el.dataset.m)));
   const lockBtn = $('#diff-lock');
@@ -3289,6 +3465,12 @@ function answerSpeak(q, ok, recognized, score) {
 
 /* ---------- wynik ---------- */
 function renderResult() {
+  if (session && session.node) {
+    const ps = pathState();
+    if (session.node.n === 'L') ps.legendary[session.node.id] = true;
+    else ps.done[pnodeKey(session.node.id, session.node.n)] = true;
+    saveState();
+  }
   document.body.classList.remove('playing');
   const total = SESSION_LEN;
   const pct = Math.round((session.score / total) * 100);
@@ -3620,7 +3802,7 @@ let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredPrompt = e;
-  if (view.querySelector('.modes')) renderHome();
+  if (view.querySelector('.mascot-card')) renderHome();
 });
 window.addEventListener('appinstalled', () => { deferredPrompt = null; });
 

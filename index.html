@@ -771,6 +771,7 @@ html[data-theme="dark"] .unit-hdr.legend-done .u-t{color:#ffd75e}
     <div class="hud">
       <span class="pill diff d1" id="hud-diff" title="Poziom trudności wg trybu">A1</span>
       <button class="iconbtn" id="auth-btn" aria-label="Konto i synchronizacja" title="Zaloguj się, aby zapisywać postępy w chmurze">👤</button>
+      <button class="iconbtn" id="sfx-btn" aria-label="Włącz lub wyłącz dźwięki" title="Dźwięki">🔊</button>
       <button class="iconbtn" id="theme-btn" aria-label="Zmień motyw jasny/ciemny" title="Zmień motyw">🌙</button>
       <span class="pill" id="pill-streak" title="Seria dni">🔥 <b id="hud-streak">0</b></span>
       <span class="pill" title="Punkty XP">⭐ <b id="hud-xp">0</b></span>
@@ -1698,7 +1699,7 @@ function freshState() {
     path: { done: {}, legendary: {} },
     quests: { day: null, list: [] },
     league: { tier: 0, week: null, rank: null, moved: 0 },
-    goal: 30, dayXp: 0, dayDate: null, goalHit: '', goalDays: 0, perfects: 0,
+    goal: 30, dayXp: 0, dayDate: null, goalHit: '', goalDays: 0, perfects: 0, sfx: true,
     week: null, weekXp: 0,
     outfit: { hat: null, mask: null, top: null },
     diff: { levels: { choice: 1, order: 1, translate: 1, speak: 1, kombi: 1 },
@@ -2130,20 +2131,42 @@ function toast(msg) {
 }
 
 let audioCtx = null;
-function beep(ok) {
+function ac() {
+  audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+function tone(freq, t0, dur, type, vol) {
+  const c = ac();
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.connect(g); g.connect(c.destination);
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, c.currentTime + t0);
+  g.gain.setValueAtTime(0.0001, c.currentTime + t0);
+  g.gain.exponentialRampToValueAtTime(vol || 0.12, c.currentTime + t0 + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + t0 + dur);
+  o.start(c.currentTime + t0);
+  o.stop(c.currentTime + t0 + dur + 0.03);
+}
+/* Efekty dźwiękowe w stylu Duolingo (WebAudio, bez plików) */
+function sfx(type) {
+  if (state.sfx === false) return;
   try {
-    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    const o = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    o.connect(g); g.connect(audioCtx.destination);
-    o.type = ok ? 'sine' : 'triangle';
-    o.frequency.setValueAtTime(ok ? 660 : 220, audioCtx.currentTime);
-    if (ok) o.frequency.setValueAtTime(880, audioCtx.currentTime + 0.12);
-    g.gain.setValueAtTime(0.14, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.3);
-    o.start(); o.stop(audioCtx.currentTime + 0.32);
+    if (type === 'correct') { tone(659, 0, .12, 'triangle', .16); tone(880, .09, .17, 'triangle', .15); }
+    else if (type === 'wrong') { tone(196, 0, .16, 'sawtooth', .10); tone(155, .13, .24, 'sawtooth', .09); }
+    else if (type === 'claim') { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .07, .15, 'triangle', .14)); }
+    else if (type === 'levelup') { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .09, .22, 'sine', .15)); }
+    else if (type === 'node') { [784, 988, 1175].forEach((f, i) => tone(f, i * .08, .19, 'triangle', .15)); }
+    else if (type === 'tick') { tone(1250, 0, .05, 'sine', .07); }
+    else if (type === 'err') { tone(230, 0, .11, 'sawtooth', .08); }
+    else if (type === 'pop') { tone(880, 0, .08, 'sine', .10); tone(1318, .05, .11, 'sine', .09); }
   } catch (e) { /* cicho */ }
 }
+function haptic(p) {
+  try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* cicho */ }
+}
+function beep(ok) { sfx(ok ? 'correct' : 'wrong'); }
 
 function speak(text, slow) {
   try {
@@ -3123,7 +3146,11 @@ function go(name, arg) {
   document.querySelectorAll('.navbtn').forEach(b =>
     b.classList.toggle('active',
       ((name === 'home' || name === 'lesson') ? 'home' : name) === b.dataset.go));
-  if (name === 'home') renderHome();
+  if (name === 'home') {
+    renderHome();
+    const cur = document.querySelector('.pnode.cur');
+    if (cur) { try { cur.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
+  }
   else if (name === 'progress') renderProgress();
   else if (name === 'leagues') renderLeagues();
   else if (name === 'lesson') renderLesson(arg);
@@ -3388,6 +3415,8 @@ function renderHome() {
       state.xp += 10;
       addSessionXp(10);
       saveState();
+      sfx('claim');
+      haptic([15, 30, 15]);
       toast('🎁 +10 XP za codzienny cel!');
       confettiBurst();
       renderHome();
@@ -3531,7 +3560,8 @@ function showFeedback(ok, correctHtml, yourHtml) {
   `;
   bindTts(fb);
   $('#next-btn').addEventListener('click', nextQuestion);
-  beep(ok);
+  sfx(ok ? 'correct' : 'wrong');
+  haptic(ok ? 10 : [30, 40, 30]);
   if (ok) spawnXP('+' + lastGain + ' XP');
   if (!ok) {
     const body = $('#qbody');
@@ -3594,6 +3624,7 @@ function renderOrder(q) {
     if (!b) return;
     const idx = +b.dataset.b;
     q.placed.push(q.bag.splice(idx, 1)[0]);
+    sfx('tick');
     redraw();
   });
 
@@ -3835,6 +3866,7 @@ function renderMatch(q) {
     if (a.i === t.i) {
       aEl.classList.remove('active'); aEl.classList.add('done'); b.classList.add('done');
       q._done.add(a.i); q._sel = null;
+      sfx('tick');
       const st = $('#mstat');
       if (st) st.textContent = `Pary: ${q._done.size}/${q.pairs.length}`;
       if (q._done.size === q.pairs.length) {
@@ -3853,6 +3885,7 @@ function renderMatch(q) {
       }
     } else {
       q._mis++;
+      sfx('err');
       aEl.classList.add('bad'); b.classList.add('bad');
       q._lock = true;
       setTimeout(() => {
@@ -3869,6 +3902,8 @@ function renderResult() {
     if (session.node.n === 'L') ps.legendary[session.node.id] = true;
     else ps.done[pnodeKey(session.node.id, session.node.n)] = true;
     saveState();
+    sfx('node');
+    haptic(20);
   }
   document.body.classList.remove('playing');
   const total = SESSION_LEN;
@@ -3960,7 +3995,7 @@ function renderResult() {
   bindTts(view); /* 🔊 przy powtórkach i wszystkich tłumaczeniach */
 
   /* sekwencja nakładek: XP → trudność */
-  if (session.levelUp) setTimeout(() => levelUpOverlay(level()), 700);
+  if (session.levelUp) { sfx('levelup'); setTimeout(() => levelUpOverlay(level()), 700); }
   if (chUp) {
     setTimeout(() => diffOverlay(state.diff.levels[chKey], chKey), session.levelUp ? 2300 : 900);
     confettiBurst();
@@ -4263,6 +4298,15 @@ function applyTheme(t) {
 ========================================================= */
 document.querySelectorAll('#nav .navbtn').forEach(b =>
   b.addEventListener('click', () => go(b.dataset.go)));
+
+$('#sfx-btn').textContent = state.sfx === false ? '🔇' : '🔊';
+$('#sfx-btn').addEventListener('click', () => {
+  state.sfx = state.sfx === false;
+  $('#sfx-btn').textContent = state.sfx ? '🔊' : '🔇';
+  saveState();
+  toast(state.sfx ? '🔊 Dźwięki włączone' : '🔇 Dźwięki wyłączone');
+  if (state.sfx) sfx('pop');
+});
 
 $('#theme-btn').addEventListener('click', () => {
   const cur = document.documentElement.getAttribute('data-theme') || 'light';

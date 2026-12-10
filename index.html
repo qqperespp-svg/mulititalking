@@ -62,6 +62,9 @@ button{font-family:inherit}
 .pill.diff.d1{background:rgba(62,207,158,.28);color:#c9fff0}
 .pill.diff.d2{background:rgba(255,196,0,.3);color:#fff3c4}
 .pill.diff.d3{background:rgba(255,255,255,.3);color:#fff}
+.pill.diff.d4{background:rgba(160,90,240,.32);color:#ecdcff}
+.pill.diff.d5{background:rgba(0,196,196,.3);color:#c9ffff}
+.pill.diff.d6{background:rgba(20,22,27,.6);color:#ffd75e;box-shadow:inset 0 0 0 1px rgba(255,215,94,.55)}
 .iconbtn{background:rgba(255,255,255,.18);border:none;border-radius:50%;width:34px;height:34px;
   font-size:16px;cursor:pointer;color:#fff;transition:transform .15s,background .15s}
 .iconbtn:active{transform:scale(.9) rotate(-20deg);background:rgba(255,255,255,.32)}
@@ -96,6 +99,9 @@ html[data-theme="dark"] .bar{background:#2a2f38}
 .dbadge.d1{background:linear-gradient(135deg,#14866b,#2fb344)}
 .dbadge.d2{background:linear-gradient(135deg,#e6a700,#ffca28);color:#4a3700}
 .dbadge.d3{background:linear-gradient(135deg,#c8102e,#e4445c)}
+.dbadge.d4{background:linear-gradient(135deg,#6a3fc0,#9d6bff)}
+.dbadge.d5{background:linear-gradient(135deg,#00838f,#26c6da);color:#00323a}
+.dbadge.d6{background:linear-gradient(135deg,#14161b,#4a3d0e);color:#ffd75e}
 .diffbar .dtext{min-width:0;flex:1}
 .diffbar .dtext b{display:block;font-size:14.5px;margin-bottom:2px}
 .diffbar .dtext span{font-size:12.3px;color:var(--muted);line-height:1.35;display:block}
@@ -107,6 +113,7 @@ html[data-theme="dark"] .bar{background:#2a2f38}
   border-radius:999px;padding:3px 8px;font-size:12px}
 .dmini i{font-style:normal;font-size:11px;font-weight:800}
 .dmini i.d1{color:#14866b}.dmini i.d2{color:#c98f00}.dmini i.d3{color:var(--red)}
+.dmini i.d4{color:#8e5bd0}.dmini i.d5{color:#00a3a3}.dmini i.d6{color:#b8860b}
 .dminis.big .dmini{font-size:15px;padding:5px 11px}
 .dminis.big .dmini i{font-size:12px}
 .switch{flex:0 0 auto;width:44px;height:26px;border-radius:999px;border:1px solid var(--line);
@@ -551,7 +558,7 @@ html[data-theme="dark"] #toast{background:#3a4150;border:1px solid #4a5262}
 .overlay .big{font-size:56px;line-height:1;animation:celebrate .8s ease 2}
 .overlay .panel h2{margin:10px 0 4px;font-size:22px}
 .overlay .panel .sub{margin-bottom:16px}
-.overlay .demos{display:flex;gap:8px;justify-content:center;margin:4px 0 16px}
+.overlay .demos{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:4px 0 16px}
 .overlay .demos .dbadge{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;
   justify-content:center;font-weight:900;font-size:17px;color:#fff;opacity:.35;transform:scale(.85)}
 .overlay .demos .dbadge.active{opacity:1;transform:scale(1.08);
@@ -917,7 +924,88 @@ const W = [
   ['caliente','gorący','przymiotniki'],
   ['frío','zimny','przymiotniki'],
   ['rápido','szybki','przymiotniki'],
-  ['lento','wolny','przymiotniki']
+  ['lento','wolny','przymiotniki'],
+  ['lunes', 'poniedziałek', 'dni'],
+  ['martes', 'wtorek', 'dni'],
+  ['miércoles', 'środa', 'dni'],
+  ['jueves', 'czwartek', 'dni'],
+  ['viernes', 'piątek', 'dni'],
+  ['sábado', 'sobota', 'dni'],
+  ['domingo', 'niedziela', 'dni'],
+  ['enero', 'styczeń', 'miesiące'],
+  ['febrero', 'luty', 'miesiące'],
+  ['marzo', 'marzec', 'miesiące'],
+  ['abril', 'kwiecień', 'miesiące'],
+  ['mayo', 'maj', 'miesiące'],
+  ['junio', 'czerwiec', 'miesiące'],
+  ['julio', 'lipiec', 'miesiące'],
+  ['agosto', 'sierpień', 'miesiące'],
+  ['septiembre', 'wrzesień', 'miesiące'],
+  ['octubre', 'październik', 'miesiące'],
+  ['noviembre', 'listopad', 'miesiące'],
+  ['diciembre', 'grudzień', 'miesiące'],
+  ['primavera', 'wiosna', 'pory roku'],
+  ['verano', 'lato', 'pory roku'],
+  ['otoño', 'jesień', 'pory roku'],
+  ['invierno', 'zima', 'pory roku'],
+  ['rojo', 'czerwony', 'kolory'],
+  ['azul', 'niebieski', 'kolory'],
+  ['verde', 'zielony', 'kolory'],
+  ['amarillo', 'żółty', 'kolory'],
+  ['negro', 'czarny', 'kolory'],
+  ['blanco', 'biały', 'kolory'],
+  ['naranja', 'pomarańczowy', 'kolory'],
+  ['morado', 'fioletowy', 'kolory'],
+  ['madre', 'matka', 'rodzina'],
+  ['padre', 'ojciec', 'rodzina'],
+  ['hermano', 'brat', 'rodzina'],
+  ['hermana', 'siostra', 'rodzina'],
+  ['hijo', 'syn', 'rodzina'],
+  ['hija', 'córka', 'rodzina'],
+  ['abuelo', 'dziadek', 'rodzina'],
+  ['abuela', 'babcia', 'rodzina'],
+  ['tío', 'wujek', 'rodzina'],
+  ['tía', 'ciotka', 'rodzina'],
+  ['cabeza', 'głowa', 'ciało'],
+  ['mano', 'ręka', 'ciało'],
+  ['brazo', 'ramię', 'ciało'],
+  ['pierna', 'noga', 'ciało'],
+  ['pie', 'stopa', 'ciało'],
+  ['ojo', 'oko', 'ciało'],
+  ['boca', 'usta', 'ciało'],
+  ['oreja', 'ucho', 'ciało'],
+  ['pan', 'chleb', 'jedzenie'],
+  ['leche', 'mleko', 'jedzenie'],
+  ['agua', 'woda', 'jedzenie'],
+  ['arroz', 'ryż', 'jedzenie'],
+  ['carne', 'mięso', 'jedzenie'],
+  ['pescado', 'ryba (jedzenie)', 'jedzenie'],
+  ['huevo', 'jajko', 'jedzenie'],
+  ['queso', 'ser', 'jedzenie'],
+  ['manzana', 'jabłko', 'jedzenie'],
+  ['patata', 'ziemniak', 'jedzenie'],
+  ['¿qué?', 'co?', 'pytania'],
+  ['¿quién?', 'kto?', 'pytania'],
+  ['¿dónde?', 'gdzie?', 'pytania'],
+  ['¿cuándo?', 'kiedy?', 'pytania'],
+  ['¿por qué?', 'dlaczego?', 'pytania'],
+  ['¿cuánto?', 'ile?', 'pytania'],
+  ['comer', 'jeść', 'czasowniki'],
+  ['beber', 'pić', 'czasowniki'],
+  ['ir', 'iść', 'czasowniki'],
+  ['venir', 'przyjść', 'czasowniki'],
+  ['hacer', 'robić', 'czasowniki'],
+  ['querer', 'chcieć', 'czasowniki'],
+  ['poder', 'móc', 'czasowniki'],
+  ['saber', 'wiedzieć', 'czasowniki'],
+  ['hablar', 'mówić', 'czasowniki'],
+  ['escribir', 'pisać', 'czasowniki'],
+  ['yo', 'ja', 'zaimki'],
+  ['tú', 'ty', 'zaimki'],
+  ['él', 'on', 'zaimki'],
+  ['ella', 'ona', 'zaimki'],
+  ['nosotros', 'my', 'zaimki'],
+
 ];
 const S = [
   ['Yo quiero un café','Ja chcę kawę'],
@@ -947,7 +1035,37 @@ const S = [
   ['Estoy enfermo','Jestem chory'],
   ['Vamos a comer','Chodźmy jeść'],
   ['Está muy bien','To w porządku'],
-  ['Buen viaje','Udanej podróży']
+  ['Buen viaje','Udanej podróży'],
+  ['Buenos días, ¿cómo estás?', 'Dzień dobry, jak się masz?'],
+  ['Muchas gracias por tu ayuda', 'Bardzo dziękuję za pomoc'],
+  ['Por favor, repite más despacio', 'Proszę, powtórz wolniej'],
+  ['No entiendo, puedes repetir', 'Nie rozumiem, możesz powtórzyć'],
+  ['¿Cuánto cuesta esto?', 'Ile to kosztuje?'],
+  ['Estoy aprendiendo español', 'Uczę się hiszpańskiego'],
+  ['Hablo un poco de polaco', 'Mówię trochę po polsku'],
+  ['¿Puedes ayudarme?', 'Czy możesz mi pomóc?'],
+  ['Necesito un momento', 'Potrzebuję chwili'],
+  ['Hoy es lunes', 'Dzisiaj jest poniedziałek'],
+  ['Mañana tengo trabajo', 'Jutro mam pracę'],
+  ['¿A qué hora empieza?', 'O której zaczynasz?'],
+  ['Vivo en Polonia', 'Mieszkam w Polsce'],
+  ['Trabajo en una fábrica', 'Pracuję w fabryce'],
+  ['Me gusta la comida española', 'Lubię hiszpańską kuchnię'],
+  ['No bebo café por la noche', 'Nie piję kawy wieczorem'],
+  ['Está lejos de aquí', 'Jest stąd daleko'],
+  ['Voy a andar', 'Pójdę piechotą'],
+  ['Tengo veinticinco años', 'Mam dwadzieścia pięć lat'],
+  ['Mi familia es grande', 'Moja rodzina jest duża'],
+  ['Ella habla tres idiomas', 'Ona mówi trzema językami'],
+  ['El trabajo empieza a las siete', 'Praca zaczyna się o siódmej'],
+  ['¿Tienes tiempo ahora?', 'Masz teraz czas?'],
+  ['Sí, ahora tengo tiempo', 'Tak, mam teraz czas'],
+  ['Perdón, no es mi culpa', 'Przepraszam, nie moja wina'],
+  ['Está bien, sin problema', 'W porządku, bez problemu'],
+  ['Hasta luego, que tengas un buen día', 'Do zobaczenia, miłego dnia'],
+  ['Nos vemos mañana por la mañana', 'Do zobaczenia jutro rano'],
+  ['Quiero aprender más rápido', 'Chcę się uczyć szybciej'],
+
 ];
 
 /* --- Lekcja 2: Utrzymanie ruchu --- */
@@ -991,7 +1109,59 @@ const U_W = [
   ['el casco','kask'],
   ['la seguridad','bezpieczeństwo'],
   ['el turno de noche','nocna zmiana'],
-  ['el diagnóstico','diagnoza']
+  ['el diagnóstico','diagnoza'],
+  ['averia', 'awaria'],
+  ['revisión', 'przegląd'],
+  ['mantenimiento', 'utrzymanie'],
+  ['preventivo', 'zapobiegawczy'],
+  ['correctivo', 'naprawczy'],
+  ['lubricación', 'smarowanie'],
+  ['grasa', 'smar'],
+  ['aceite', 'olej'],
+  ['filtro', 'filtr'],
+  ['vibración', 'wibracja'],
+  ['temperatura', 'temperatura'],
+  ['presión', 'ciśnienie (utrzymanie)'],
+  ['ruido', 'hałas'],
+  ['fuga', 'wyciek'],
+  ['desgaste', 'zużycie'],
+  ['rotura', 'usterka'],
+  ['parada', 'przestój'],
+  ['planificar', 'zaplanować'],
+  ['preventivamente', 'profilaktycznie'],
+  ['inspección', 'inspekcja'],
+  ['checklist', 'lista kontrolna'],
+  ['incidencia', 'usterka (zgłoszenie)'],
+  ['reparación', 'naprawa'],
+  ['sustitución', 'wymiana'],
+  ['repuesto', 'część zapasowa'],
+  ['ajustar', 'wyregulować'],
+  ['equilibrar', 'wyważyć'],
+  ['medir', 'zmierzyć'],
+  ['comprobar', 'sprawdzić'],
+  ['revisar', 'przejrzeć'],
+  ['sustituir', 'wymienić'],
+  ['limpiar', 'oczyścić'],
+  ['desengrasar', 'odtłuścić'],
+  ['purgar', 'odpowietrzyć'],
+  ['arranque', 'rozruch'],
+  ['parada de emergencia', 'zatrzymanie awaryjne'],
+  ['horas de trabajo', 'godziny pracy'],
+  ['ficha de mantenimiento', 'karta przeglądowa'],
+  ['historial', 'historia serwisowa'],
+  ['plan de mantenimiento', 'plan utrzymania'],
+  ['lubricante', 'smar (płynny)'],
+  ['desengrase', 'odtłuszczanie'],
+  ['purga', 'odpowietrzanie'],
+  ['averiado', 'zepsuty'],
+  ['operativo', 'sprawny'],
+  ['fuera de servicio', 'wyłączony z użytku'],
+  ['pieza de desgaste', 'element zużywalny'],
+  ['vida útil', 'żywotność'],
+  ['cambio de turno', 'zmiana brygady'],
+  ['rutina', 'rutyna'],
+  ['checklist semanal', 'lista tygodniowa'],
+
 ];
 const U_S = [
   ['Hay una averia en la máquina.','Maszyna ma awarię.'],
@@ -1001,7 +1171,19 @@ const U_S = [
   ['La línea se ha parado.','Linia się zatrzymała.'],
   ['Estoy en el turno de noche.','Jestem na nocnej zmianie.'],
   ['Reinicia el cuadro eléctrico.','Zresetuj rozdzielnię elektryczną.'],
-  ['El sensor no funciona.','Czujnik nie działa.']
+  ['El sensor no funciona.','Czujnik nie działa.'],
+  ['La máquina tuvo una averia', 'Maszyna miała awarię'],
+  ['La próxima revisión es el lunes', 'Następny przegląd jest w poniedziałek'],
+  ['Hay una fuga de aceite', 'Jest wyciek oleju'],
+  ['El motor hace mucho ruido', 'Silnik hałasuje'],
+  ['Cambiamos el filtro ayer', 'Wymieniliśmy filtr wczoraj'],
+  ['El motor está desgastado', 'Silnik jest zużyty'],
+  ['Hay que lubricar los rodamientos', 'Trzeba smarować łożyska'],
+  ['La parada duró dos horas', 'Przestój trwał dwie godziny'],
+  ['El técnico terminó la reparación', 'Technik skończył naprawę'],
+  ['Llena la ficha de mantenimiento', 'Wypełnij kartę przeglądu'],
+  ['El repuesto llegará mañana', 'Część zamienna przyjedzie jutro'],
+
 ];
 
 /* --- Lekcja 3: Hydraulika siłowa --- */
@@ -1037,7 +1219,44 @@ const H_W = [
   ['el aceite contaminado','zanieczyszczony olej'],
   ['la fuga de aceite','wyciek oleju'],
   ['el acumulador','akumulator'],
-  ['el mantenimiento del sistema','przegląd układu']
+  ['el mantenimiento del sistema','przegląd układu'],
+  ['cañería', 'rura (instalacja)'],
+  ['tubería', 'przewód rurowy'],
+  ['válvula', 'zawór'],
+  ['grifo', 'kran'],
+  ['regleta', 'zawór regulacyjny'],
+  ['llave de paso', 'zawór odcinający'],
+  ['manómetro', 'manometr'],
+  ['presión hidráulica', 'ciśnienie hydrauliczne'],
+  ['bomba', 'pompa'],
+  ['bomba de agua', 'pompa wodna'],
+  ['sifón', 'syfon'],
+  ['desagüe', 'odpływ'],
+  ['inodoro', 'toaleta'],
+  ['lavabo', 'umywalka'],
+  ['ducha', 'prysznic'],
+  ['bañera', 'wanna'],
+  ['termo', 'bojler'],
+  ['caldera', 'kocioł'],
+  ['radiador', 'grzejnik'],
+  ['calefacción', 'ogrzewanie'],
+  ['tubería de agua caliente', 'rura ciepłej wody'],
+  ['agua fría', 'zimna woda'],
+  ['agua caliente', 'ciepła woda'],
+  ['drenaje', 'drenaż'],
+  ['alcantarillado', 'kanalizacja'],
+  ['fuga de agua', 'wyciek wody'],
+  ['grifo roto', 'zepsuty kran'],
+  ['cisterna', 'spłuczka'],
+  ['flexible', 'wężyk elastyczny'],
+  ['codo', 'kolano (rurowe)'],
+  ['tuerca de latón', 'nakrętka mosiężna'],
+  ['rosca', 'gwint'],
+  ['soldadura', 'lutowanie rurociągu'],
+  ['junta', 'uszczelka'],
+  ['empaquetadura', 'uszczelka (taśma)'],
+  ['llave de gas', 'zawór gazowy'],
+
 ];
 const H_S = [
   ['La bomba hidráulica está fallando.','Pompa hydrauliczna szwankuje.'],
@@ -1046,7 +1265,18 @@ const H_S = [
   ['Cambia el filtro de aceite.','Zmień filtr oleju.'],
   ['El vástago está rayado.','Tłoczysko jest porysowane.'],
   ['Purga el circuito antes de trabajar.','Odpowietrz obwód przed pracą.'],
-  ['La manguera está grietada.','Wąż jest popękany.']
+  ['La manguera está grietada.','Wąż jest popękany.'],
+  ['El grifo gotea', 'Kran kropluje'],
+  ['Hay una fuga debajo del lavabo', 'Jest wyciek pod umywalką'],
+  ['La presión del agua es baja', 'Ciśnienie wody jest niskie'],
+  ['La caldera necesita mantenimiento', 'Kocioł potrzebuje przeglądu'],
+  ['Purga el aire de la tubería', 'Odpowietrz rurę'],
+  ['El radiador no calienta', 'Grzejnik nie grzeje'],
+  ['Cambia la junta del flexible', 'Wymień uszczelkę wężyka'],
+  ['La cisterna no cierra', 'Spłuczka nie domyka się'],
+  ['¿Dónde está la llave de paso?', 'Gdzie jest zawór odcinający?'],
+  ['El sifón está obstruido', 'Syfon jest zatkany'],
+
 ];
 
 /* --- Lekcja 4: Pneumatyka --- */
@@ -1080,7 +1310,41 @@ const P_W = [
   ['el purgador','spust (kondensatu)'],
   ['el soporte','mocowanie'],
   ['la señal','sygnał'],
-  ['el cilindro de doble efecto','cylinder dwustronny']
+  ['el cilindro de doble efecto','cylinder dwustronny'],
+  ['cilindro', 'siłownik'],
+  ['émbolo', 'tłok'],
+  ['compresor', 'kompresor'],
+  ['manguera hidráulica', 'wąż hydrauliczny'],
+  ['acumulador', 'akumulator ciśnieniowy'],
+  ['válvula direccional', 'zawór kierunkowy'],
+  ['válvula de seguridad', 'zawór bezpieczeństwa'],
+  ['válvula reguladora', 'zawór regulacyjny'],
+  ['neumática', 'pneumatyka'],
+  ['herramienta neumática', 'narzędzie pneumatyczne'],
+  ['taladro neumático', 'wiertarka pneumatyczna'],
+  ['martillo neumático', 'młotek pneumatyczny'],
+  ['remachadora', 'zakuwarka'],
+  ['llave de impacto', 'klucz udarowy'],
+  ['manguera de aire', 'wąż powietrzny'],
+  ['boquella', 'dysza'],
+  ['filtro de aire', 'filtr powietrza'],
+  ['regulador', 'reduktor'],
+  ['manómetro de aire', 'manometr powietrzny'],
+  ['purga', 'odpowietrzenie'],
+  ['condensado', 'skroplina'],
+  ['aceite lubricante', 'olej smarny'],
+  ['ciclo de trabajo', 'cykl pracy'],
+  ['bajada', 'opadanie siłownika'],
+  ['subida', 'podnoszenie siłownika'],
+  ['puesta a cero', 'wyzerowanie'],
+  ['marcha', 'ruch'],
+  ['paro', 'stop'],
+  ['soplar', 'dmuchać'],
+  ['golpear', 'uderzać'],
+  ['remachar', 'zakuwać'],
+  ['atornillar neumáticamente', 'przykręcać pneumatycznie'],
+  ['purgar el sistema', 'odpowietrzyć system'],
+
 ];
 const P_S = [
   ['El compresor está parado.','Sprężarka stoi.'],
@@ -1089,7 +1353,18 @@ const P_S = [
   ['El cilindro no avanza.','Cylinder nie posuwa się do przodu.'],
   ['Hay una fuga en la manguera.','Jest wyciek w wężu.'],
   ['Comprueba la presión del sistema.','Sprawdź ciśnienie układu.'],
-  ['La ventosa no agarra.','Przyssawka nie trzyma.']
+  ['La ventosa no agarra.','Przyssawka nie trzyma.'],
+  ['El compresor pierde presión', 'Kompresor traci ciśnienie'],
+  ['La manguera hidráulica está agrietada', 'Wąż hydrauliczny jest popękany'],
+  ['Hay condensado en la línea', 'Jest skroplina w linii'],
+  ['El cilindro no sube bien', 'Siłownik nie podnosi się dobrze'],
+  ['Cambia el filtro de aire', 'Wymień filtr powietrza'],
+  ['Regula la presión a seis bares', 'Ustaw ciśnienie na sześć barów'],
+  ['El ciclo de trabajo es del ochenta por ciento', 'Cykl pracy to osiemdziesiąt procent'],
+  ['La válvula de seguridad abre', 'Zawór bezpieczeństwa otwiera się'],
+  ['El accionamiento neumático funciona bien', 'Napęd pneumatyczny działa dobrze'],
+  ['Pon el manómetro a cero', 'Wyzeruj manometr'],
+
 ];
 
 /* --- Lekcja 5: Wieże turbin wiatrowych --- */
@@ -1142,7 +1417,61 @@ const T_W = [
   ['la tolerancia','tolerancja'],
   ['el bulón','śruba naciągowa'],
   ['la grúa pórtowa','bramowiec'],
-  ['el operador de grúa','operator dźwigu']
+  ['el operador de grúa','operator dźwigu'],
+  ['torre', 'wieża'],
+  ['plataforma', 'platforma'],
+  ['grúa', 'dźwig'],
+  ['andamio eléctrico', 'rusztownia'],
+  ['línea de montaje', 'linia montażowa'],
+  ['cinta transportadora', 'przenośnik taśmowy'],
+  ['estación de trabajo', 'stanowisko robocze'],
+  ['puesto de control', 'stanowisko sterownicze'],
+  ['operador', 'operator'],
+  ['ayudante', 'pomocnik'],
+  ['turnista', 'pracujący na zmianie'],
+  ['capataz', 'brygadzista'],
+  ['supervisor', 'kierownik'],
+  ['ritmo de trabajo', 'tempo pracy'],
+  ['meta diaria', 'cel dzienny'],
+  ['producción', 'produkcja'],
+  ['unidad', 'jednostka (produkcja)'],
+  ['lote de producción', 'partia produkcyjna'],
+  ['calidad', 'jakość'],
+  ['desperdicio', 'straty'],
+  ['retraso de línea', 'opóźnienie linii'],
+  ['parada de línea', 'przestój linii'],
+  ['cadena', 'taśma (montaż)'],
+  ['gancho', 'hak'],
+  ['cubo', 'wiadro'],
+  ['manguera de presión', 'wąż ciśnieniowy'],
+  ['barra', 'pręt'],
+  ['perfil', 'profil'],
+  ['tubo estructural', 'rurowy element konstrukcyjny'],
+  ['soldadura de estructura', 'spawanie konstrukcji'],
+  ['niveler', 'wypoziomować'],
+  ['anclar', 'zamocować'],
+  ['izar', 'podnieść (dźwigiem)'],
+  ['descender', 'opuścić'],
+  ['izaje', 'podnoszenie (dźwigiem)'],
+  ['viento fuerte', 'silny wiatr'],
+  ['tormenta', 'burza'],
+  ['trueno', 'grzmot'],
+  ['relámpago', 'błyskawica'],
+  ['rayo', 'błyskawica (piorun)'],
+  ['seguridad en altura', 'bezpieczeństwo na wysokości'],
+  ['arnés de seguridad', 'uprząż bezpieczeństwa'],
+  ['casco de obra', 'kask budowlany'],
+  ['chaleco reflectante', 'kamizelka odblaskowa'],
+  ['zona de obra', 'plac budowy'],
+  ['cerca', 'ogrodzenie'],
+  ['puerta de obra', 'brama budowy'],
+  ['letrero', 'tablica (ostrzegawcza)'],
+  ['aviso de obra', 'ostrzeżenie o budowie'],
+  ['ruta de acceso', 'droga dojścia'],
+  ['punto de encuentro', 'punkt spotkania'],
+  ['evacuar', 'ewakuować'],
+  ['sirena de alarma', 'syrena alarmowa'],
+
 ];
 const T_S = [
   ['Solda el panel con cuidado.','Spawaj panel ostrożnie.'],
@@ -1152,7 +1481,20 @@ const T_S = [
   ['Usa el arnés de seguridad.','Użyj szelek bezpieczeństwa.'],
   ['La pintura aún no está seca.','Farba jeszcze nie jest sucha.'],
   ['El plano muestra las tolerancias.','Rysunek pokazuje tolerancje.'],
-  ['Comprueba el apriete de los tornillos.','Sprawdź dokręcenie śrub.']
+  ['Comprueba el apriete de los tornillos.','Sprawdź dokręcenie śrub.'],
+  ['La torre tiene veinte metros', 'Wieża ma dwadzieścia metrów'],
+  ['La grúa levanta la carga', 'Dźwig podnosi ładunek'],
+  ['Sube el andamio con cuidado', 'Podnoś rusztownię ostrożnie'],
+  ['La línea de montaje va rápido', 'Linia montażowa idzie szybko'],
+  ['El operador cambió de turno', 'Operator zmienił zmianę'],
+  ['La meta diaria se cumplió', 'Cel dzienny został spełniony'],
+  ['Hay retraso en la línea', 'Jest opóźnienie na linii'],
+  ['El viento fuerte suspendió los trabajos', 'Silny wiatr zawiesił prace'],
+  ['Lleva el arnés en la altura', 'Noś uprząż na wysokości'],
+  ['El capataz dio la orden', 'Brygadzista wydał polecenie'],
+  ['La producción aumentó este mes', 'Produkcja wzrosła w tym miesiącu'],
+  ['Iza la carga a diez metros', 'Podnieś ładunek na dziesięć metrów'],
+
 ];
 
 /* ===== TEMAT 2: CODZIENNE ZWROTY (fw/fs) ===== */
@@ -1218,7 +1560,64 @@ const FW = [
   ['Feliz cumpleaños','Wszystkiego dobrego z okazji urodzin'],
   ['Hasta luego','Do zobaczenia'],
   ['¿Cómo se dice... en polaco?','Jak się mówi... po polsku?'],
-  ['Lo siento, soy principiante','Przepraszam, jestem początkujący']
+  ['Lo siento, soy principiante','Przepraszam, jestem początkujący'],
+  ['Por favor', 'Proszę'],
+  ['Disculpe', 'Przepraszam (uprzejmie)'],
+  ['Buenos días a todos', 'Dzień dobry wszystkim'],
+  ['Buenas noches', 'Dobranoc'],
+  ['Buen provecho', 'Smacznego'],
+  ['¡Buen trabajo!', 'Dobra robota!'],
+  ['¡Ánimo!', 'Do dzieła!'],
+  ['Hasta mañana', 'Do jutro'],
+  ['Hasta pronto', 'Do szybkiego zobaczenia'],
+  ['Por supuesto', 'Oczywiście'],
+  ['Claro que sí', 'Jasne, że tak'],
+  ['No, gracias', 'Nie, dziękuję'],
+  ['Todavía no', 'Jeszcze nie'],
+  ['Tal vez', 'Może'],
+  ['Me parece bien', 'Wydaje mi się w porządku'],
+  ['No estoy de acuerdo', 'Nie zgadzam się'],
+  ['Tienes razón', 'Masz rację'],
+  ['No importa', 'Nie szkodzi'],
+  ['Con permiso', 'Z pozwoleniem'],
+  ['¡Feliz cumpleaños!', 'Wszystkiego najlepszego z okazji urodzin!'],
+  ['¡Feliz Navidad!', 'Wesołych Świąt!'],
+  ['¡Buen año!', 'Szczęśliwego Nowego Roku!'],
+  ['¿Qué tal?', 'Jak leci?'],
+  ['Bien, gracias', 'Dobrze, dzięki'],
+  ['¡Oye!', 'Hej!'],
+  ['Espera', 'Poczekaj'],
+  ['Ven aquí', 'Chodź tutaj'],
+  ['Vamos', 'Chodźmy'],
+  ['Despacio, por favor', 'Wolniej, proszę'],
+  ['Otra vez', 'Jeszcze raz'],
+  ['Poco a poco', 'Powoli, krok po kroku'],
+  ['Me encanta', 'Uwielbiam to'],
+  ['Me gusta mucho', 'Bardzo mi się podoba'],
+  ['No me gusta', 'Nie lubię tego'],
+  ['Es genial', 'To świetne'],
+  ['Es terrible', 'To okropne'],
+  ['Qué aburrido', 'Jakie nudne'],
+  ['Qué interesante', 'Jakie interesujące'],
+  ['Estoy contento', 'Jestem zadowolony'],
+  ['Estoy preocupado', 'Martwię się'],
+  ['No pasa nada', 'Nic się nie dzieje'],
+  ['¡Rápido!', 'Szybko!'],
+  ['¡Tranquilo!', 'Spokojnie!'],
+  ['¡Vamos allá!', 'No to w drogę!'],
+  ['Aquí estoy', 'Tutaj jestem'],
+  ['Ya vuelvo', 'Zaraz wracam'],
+  ['Estoy en camino', 'Jestem w drodze'],
+  ['Llámame después', 'Zadzwoń do mnie później'],
+  ['Te lluego yo', 'Oddzwonię'],
+  ['¿Me puedes llamar?', 'Czy możesz do mnie zadzwonić?'],
+  ['Estoy ocupado', 'Jestem zajęty'],
+  ['Enseguida', 'Zaraz'],
+  ['Por aquí', 'Tędy'],
+  ['Por allá', 'Tamtędy'],
+  ['A la derecha', 'W prawo'],
+  ['A la izquierda', 'W lewo'],
+
 ];
 const FS = [
   ['¿Cómo te llamas?','Jak masz na imię?'],
@@ -1236,7 +1635,26 @@ const FS = [
   ['¿Me puede ayudar?','Może mi pan pomóc?'],
   ['¿Habla despacio, por favor?','Proszę mówić wolniej'],
   ['No hablo mucho español','Nie mówię dużo po hiszpańsku'],
-  ['Estoy aprendiendo español','Uczę się hiszpańskiego']
+  ['Estoy aprendiendo español','Uczę się hiszpańskiego'],
+  ['¿Dónde está el ascensor?', 'Gdzie jest winda?'],
+  ['¿Hay wifi aquí?', 'Czy jest tu wifi?'],
+  ['¿Cuánto tiempo tarda?', 'Ile to trwa?'],
+  ['¿Puedo pagar con tarjeta?', 'Mogę płacić kartą?'],
+  ['¿Tienes una mesa para dos?', 'Czy jest stolik dla dwóch?'],
+  ['Quisiera reservar una habitación', 'Chciałbym zarezerwować pokój'],
+  ['Necesito cambiar mi cita', 'Muszę zmienić moją wizytę'],
+  ['¿Cuándo abre la tienda?', 'O której otwiera się sklep?'],
+  ['¿Está abierto ahora?', 'Czy jest teraz otwarte?'],
+  ['¿A qué hora cierra?', 'O której zamyka?'],
+  ['¿Dónde puedo estacionar?', 'Gdzie mogę zaparkować?'],
+  ['¿Cuánto cuesta el billete?', 'Ile kosztuje bilet?'],
+  ['Quiero dos entradas', 'Chcę dwa bilety'],
+  ['¿Habla inglés?', 'Czy mówi pan po angielsku?'],
+  ['Hablo un poco de español', 'Mówię trochę po hiszpańsku'],
+  ['¿Puede escribirlo?', 'Może pan to napisać?'],
+  ['¿Me lo repite?', 'Powtórzy pan to?'],
+  ['¿Cómo se escribe?', 'Jak się to pisze?'],
+
 ];
 
 /* ===== TEMAT 3: LICZBY I CZAS (nw/ns) ===== */
@@ -1256,7 +1674,76 @@ const NW = [
   ['la mañana','poranek'],['la tarde','popołudnie'],['la noche','noc'],['la madrugada','świt'],
   ['el minuto','minuta'],['el segundo','sekunda'],
   ['el reloj','zegarek'],['la cita','umówiona wizyta'],['el fin de semana','weekend'],
-  ['el festivo','dzień wolny'],['el turno de noche','zmiana nocna']
+  ['el festivo','dzień wolny'],['el turno de noche','zmiana nocna'],
+  ['treinta','trzydzieści'],
+  ['cuarenta','czterdzieści'],
+  ['cincuenta','pięćdziesiąt'],
+  ['sesenta','sześćdziesiąt'],
+  ['ochenta','osiemdziesiąt'],
+  ['noventa','dziewięćdziesiąt'],
+  ['cien','sto'],
+  ['doscientos','dwieście'],
+  ['mil','tysiąc'],
+  ['primero','pierwszy'],
+  ['segundo','drugi'],
+  ['tercero','trzeci'],
+  ['cuarto','czwarty'],
+  ['quinto','piąty'],
+  ['medio','połowa'],
+  ['un cuarto','ćwierć'],
+  ['tercio','jedna trzecia'],
+  ['décimo','dziesiąty'],
+  ['hora','godzina'],
+  ['minuto','minuta'],
+  ['mediodía','południe'],
+  ['medianoche','północ'],
+  ['mañana (hora)','ranek'],
+  ['tarde','popołudnie'],
+  ['noche','noc'],
+  ['ahora','teraz'],
+  ['luego','potem'],
+  ['pronto','wkrótce'],
+  ['tarde (hora)','późno'],
+  ['temprano','wcześnie'],
+  ['siempre','zawsze'],
+  ['nunca','nigdy'],
+  ['a veces','czasami'],
+  ['hoy','dzisiaj'],
+  ['ayer','wczoraj'],
+  ['mañana (día)','jutro'],
+  ['semana','tydzień'],
+  ['mes','miesiąc'],
+  ['año','rok'],
+  ['siglo','stulecie'],
+  ['diario','dzienny'],
+  ['anual','roczny'],
+  ['fin de semana','koniec tygodnia'],
+  ['día laboral','dzień roboczy'],
+  ['turno de noche','nocna zmiana'],
+  ['hora punta','szczytowa godzina'],
+  ['fecha','data'],
+  ['plazo','termin'],
+  ['duración','czas trwania'],
+  ['descanso','przerwa'],
+  ['puntual','punktualny'],
+  ['segunda','sekunda'],
+  ['quincena','półmiesiąc'],
+  ['bisiesto','rok przestępny'],
+  ['aniversario','rocznica'],
+  ['víspera','wigilia'],
+  ['adelanto','przyspieszenie'],
+  ['retraso','opóźnienie'],
+  ['próximo','najbliższy'],
+  ['anterior','poprzedni'],
+  ['actual','aktualny'],
+  ['futuro','przyszłość'],
+  ['pasado','przeszłość'],
+  ['momento','chwila'],
+  ['período','okres'],
+  ['turno','zmiana (czasu)'],
+  ['almuerzo','obiad (południe)'],
+  ['cena','kolacja'],
+
 ];
 const NS = [
   ['Son las tres y media','Jest wpół do czwartej'],
@@ -1274,7 +1761,24 @@ const NS = [
   ['La próxima semana','Przyszły tydzień'],
   ['Siempre llego puntual','Zawsze przychodzę punktualnie'],
   ['Mañana es festivo','Jutro jest dzień wolny'],
-  ['Trabajo en el turno de noche','Pracuję na zmianie nocnej']
+  ['Trabajo en el turno de noche','Pracuję na zmianie nocnej'],
+  ['Es la una en punto', 'Jest pierwsza dokładnie'],
+  ['¿Cuánto tiempo llevas?', 'Jak długo już pracujesz?'],
+  ['Llevo dos años aquí', 'Jestem tu od dwóch lat'],
+  ['Nació el quince de marzo', 'Urodził się piętnastego marca'],
+  ['La reunión es el lunes', 'Spotkanie jest w poniedziałek'],
+  ['El turno empieza a las seis', 'Zmiana zaczyna się o szóstej'],
+  ['Quedan diez minutos', 'Zostało dziesięć minut'],
+  ['Salgo a las cinco', 'Wychodzę o piątej'],
+  ['Tengo una cita a las diez', 'Mam wizytę o dziesiątej'],
+  ['El próximo viernes', 'W najbliższy piątek'],
+  ['Toda la semana', 'Cały tydzień'],
+  ['Dos veces por semana', 'Dwa razy w tygodniu'],
+  ['Desde el lunes pasado', 'Od zeszłego poniedziałku'],
+  ['Hasta el final del mes', 'Do końca miesiąca'],
+  ['En media hora', 'Za pół godziny'],
+  ['Puntual a las siete', 'Punktualnie o siódmej'],
+
 ];
 
 /* ===== TEMAT 4: ŻYCIE CODZIENNE (dw/ds) ===== */
@@ -1293,7 +1797,83 @@ const DW = [
   ['el autobús','autobus'],['el tren','pociąg'],['el metro','metro'],['el coche','samochód'],['la bicicleta','rower'],
   ['el avión','samolot'],['el taxi','taksówka'],['la estación','dworzec'],['el aeropuerto','lotnisko'],
   ['la parada','przystanek'],
-  ['comprar','kupować'],['pagar','płacić'],['cocinar','gotować'],['comer','jeść'],['beber','pić']
+  ['comprar','kupować'],['pagar','płacić'],['cocinar','gotować'],['comer','jeść'],['beber','pić'],
+  ['mesa', 'stół'],
+  ['silla', 'krzesło'],
+  ['cama', 'łóżko'],
+  ['armario', 'szafa'],
+  ['ventana', 'okno'],
+  ['puerta', 'drzwi'],
+  ['pared', 'ściana'],
+  ['suelo', 'podłoga'],
+  ['techo', 'sufit'],
+  ['cocina', 'kuchnia'],
+  ['baño', 'łazienka'],
+  ['salón', 'salon'],
+  ['jardín', 'ogród'],
+  ['escalera', 'schody'],
+  ['ascensor', 'winda'],
+  ['calle', 'ulica'],
+  ['ciudad', 'miasto'],
+  ['pueblo', 'wieś'],
+  ['parque', 'park'],
+  ['tienda', 'sklep'],
+  ['mercado', 'targ'],
+  ['restaurante', 'restauracja'],
+  ['hospital', 'szpital'],
+  ['farmacia', 'apteka'],
+  ['banco', 'bank'],
+  ['oficina', 'biuro'],
+  ['estación', 'stacja'],
+  ['aeropuerto', 'lotnisko'],
+  ['autobús', 'autobus'],
+  ['tren', 'pociąg'],
+  ['coche', 'samochód'],
+  ['metro', 'metro'],
+  ['bicicleta', 'rower'],
+  ['moto', 'motocykl'],
+  ['avión', 'samolót'],
+  ['barco', 'statek'],
+  ['gasolina', 'benzyna'],
+  ['billete', 'bilet'],
+  ['maleta', 'walizka'],
+  ['mapa', 'mapa'],
+  ['ropa', 'odzież'],
+  ['camisa', 'koszula'],
+  ['pantalón', 'spodnie'],
+  ['vestido', 'sukienka'],
+  ['zapatos', 'buty'],
+  ['chaqueta', 'kurtka'],
+  ['sombrero', 'kapelusz'],
+  ['bufanda', 'szalik'],
+  ['guantes de invierno', 'rękawice zimowe'],
+  ['paraguas', 'parasolka'],
+  ['clima', 'pogoda'],
+  ['lluvia', 'deszcz'],
+  ['nieve', 'śnieg'],
+  ['viento', 'wiatr'],
+  ['sol', 'słońce'],
+  ['nube', 'chmura'],
+  ['calor', 'upał'],
+  ['frío', 'mróz'],
+  ['trabajo', 'praca'],
+  ['jefe', 'szef'],
+  ['colega', 'współpracownik'],
+  ['salario', 'wynagrodzenie'],
+  ['contrato', 'umowa'],
+  ['vacaciones', 'urlop'],
+  ['empresa', 'firma'],
+  ['industria', 'przemysł'],
+  ['barrio', 'dzielnica'],
+  ['plaza', 'plac'],
+  ['puente', 'most'],
+  ['túnel', 'tunel'],
+  ['semáforo', 'sygnalizator'],
+  ['aparcamiento', 'parking'],
+  ['gasolinera', 'stacja paliw'],
+  ['cartero', 'listonosz'],
+  ['peluquería', 'fryzjer'],
+
 ];
 const DS = [
   ['Voy al mercado','Jadę na targ'],
@@ -1311,7 +1891,27 @@ const DS = [
   ['La sopa está buena','Zupa jest dobra'],
   ['Hay pan en la cesta','Jest chleb w koszyku'],
   ['¿Aceptan tarjeta?','Czy akceptujecie kartę?'],
-  ['El metro es rápido','Metro jest szybkie']
+  ['El metro es rápido','Metro jest szybkie'],
+  ['La tienda está en la calle principal', 'Sklep jest przy głównej ulicy'],
+  ['Voy al trabajo en autobús', 'Jadę do pracy autobusem'],
+  ['El tren sale a las ocho', 'Pociąg odjeżdża o ósmej'],
+  ['¿Dónde puedo comprar pan?', 'Gdzie mogę kupić chleb?'],
+  ['Compro verduras en el mercado', 'Kupuję warzywa na targu'],
+  ['La comida cuesta cinco euros', 'Jedzenie kosztuje pięć euro'],
+  ['Llueve mucho en primavera', 'Wiosno pada dużo deszczu'],
+  ['Hace frío en invierno', 'Zimą jest zimno'],
+  ['Necesito gasolina', 'Potrzebuję benzyny'],
+  ['El jefe llegó temprano', 'Szef przyszedł wcześnie'],
+  ['Trabajo de lunes a viernes', 'Pracuję od poniedziałku do piątku'],
+  ['Tengo vacaciones en agosto', 'Mam urlop w sierpniu'],
+  ['Mi oficina está en el segundo piso', 'Moje biuro jest na drugim piętrze'],
+  ['¿Cuánto cuesta el alquiler?', 'Ile kosztuje czynsz?'],
+  ['El piso tiene dos habitaciones', 'Mieszkanie ma dwa pokoje'],
+  ['Me gusta pasear por el parque', 'Lubię spacerować po parku'],
+  ['Salgo a comprar por la tarde', 'Wychodzę na zakupy po południu'],
+  ['El autobús llega puntual', 'Autobus przyjeżdża punktualnie'],
+  ['La ciudad está muy lejos', 'Miasto jest bardzo daleko'],
+
 ];
 
 /* ===== TEMAT 5: NARZĘDZIA I CZĘŚCI (rw/rs) ===== */
@@ -1331,6 +1931,70 @@ const RW = [
   ['la plantilla','szablon'],['la escuadra','kątownik'],['el desgaste de la fresa','zużycie frezy'],
   ['el utillaje','przyrząd'],['el juego de llaves','zestaw kluczy'],['la grasa de alta temperatura','smar do wysokich temperatur'],
   ['el limpiador','odtłuszczacz'],
+  ['llave inglesa', 'klucz nastawny'],
+  ['llave allen', 'klucz imbusowy'],
+  ['destornillador plano', 'wkrętak płaski'],
+  ['destornillador de estrella', 'wkrętak krzyżakowy'],
+  ['martillo', 'młotek'],
+  ['clavo', 'gwóźdź'],
+  ['tornillo', 'śruba'],
+  ['tuerca', 'nakrętka'],
+  ['arandela', 'podkładka'],
+  ['perno', 'bolc'],
+  ['taladro', 'wiertarka'],
+  ['broca', 'wiertło'],
+  ['sierra', 'piła'],
+  ['serrucho', 'piłka ręczna'],
+  ['lijadora', 'szlifierka'],
+  ['esmeril', 'szlifierka kątowa'],
+  ['papel de lija', 'papier ścierny'],
+  ['cinta métrica', 'miarka'],
+  ['calibre', 'suwmiarka'],
+  ['regla', 'linijka'],
+  ['nivel', 'poziomica'],
+  ['compás', 'kompas'],
+  ['fresa', 'freza'],
+  ['buril', 'nożyk tokarski'],
+  ['morsa', 'imadło'],
+  ['atornillador eléctrico', 'wkrętak elektryczny'],
+  ['llave dinamométrica', 'klucz dynamometryczny'],
+  ['alicate', 'kleszcze'],
+  ['pinza de punta', 'szczypce'],
+  ['cizalla', 'nożyce do blachy'],
+  ['cuchillo', 'nóż'],
+  ['espátula', 'szpachelka'],
+  ['rodillo', 'wałek'],
+  ['pincel', 'pędzel'],
+  ['paleta', 'paleta malarska'],
+  ['bote de pintura', 'puszka farby'],
+  ['cemento', 'cement'],
+  ['arena', 'piasek'],
+  ['ladrillo', 'cegła'],
+  ['tabla', 'deska'],
+  ['madera', 'drewno'],
+  ['acero', 'stal'],
+  ['plástico', 'plastik'],
+  ['tubo', 'rura'],
+  ['manguera', 'wąż'],
+  ['candado', 'kłódka'],
+  ['bisagra', 'zawias'],
+  ['manija', 'klamka'],
+  ['cerradura', 'zamek'],
+  ['llave maestra', 'klucz główny'],
+  ['cinta adhesiva', 'taśma klejąca'],
+  ['pegamento', 'klej'],
+  ['sellador', 'uszczelniacz'],
+  ['tijeras', 'nożyczki'],
+  ['herramienta', 'narzędzie'],
+  ['repuesto', 'część zamienna'],
+  ['grapa', 'zszywka'],
+  ['mazo', 'babola'],
+  ['pala', 'łopata'],
+  ['rastrillo', 'grabie'],
+  ['carretilla', 'taczka'],
+  ['llave de tubo', 'klucz rurowy'],
+  ['broca de widia', 'wiertło widiowe'],
+
 ];
 const RS = [
   ['Aprieta los tornillos','Dokręć śruby'],
@@ -1346,7 +2010,25 @@ const RS = [
   ['Revisa el rodamiento','Sprawdź łożysko'],
   ['Las herramientas están en su sitio','Narzędzia są na swoim miejscu'],
   ['Primero apaga la máquina','Najpierw wyłącz maszynę'],
-  ['Guarda el taladro después de usar','Odłóż wiertarkę po użyciu']
+  ['Guarda el taladro después de usar','Odłóż wiertarkę po użyciu'],
+  ['¿Dónde están las llaves?', 'Gdzie są klucze?'],
+  ['Necesito un destornillador más grande', 'Potrzebuję większego śrubokręta'],
+  ['Este tornillo está flojo', 'Ta śruba jest luźna'],
+  ['Aprieta la tuerca con cuidado', 'Dokręć nakrętkę ostrożnie'],
+  ['Mide la pieza antes de cortar', 'Zmierz element przed cięciem'],
+  ['La broca está desgastada', 'Wiertło jest stępite'],
+  ['Guarda las herramientas en su sitio', 'Odkładaj narzędzia na miejsce'],
+  ['El martillo pesa demasiado', 'Młotek jest za ciężki'],
+  ['Corta el metal con la esmeril', 'Potnij metal szlifierką'],
+  ['Usa gafas de seguridad al taladrar', 'Noś okulary ochronne przy wierceniu'],
+  ['La cinta métrica no llega', 'Miarka nie sięga'],
+  ['Necesito cambiar la fresa', 'Muszę wymienić frezę'],
+  ['El cable está cortado', 'Kabel jest przecięty'],
+  ['¿Tienes una llave para esto?', 'Masz klucz do tego?'],
+  ['La sierra necesita afilarse', 'Piła potrzebuje naostrzenia'],
+  ['Pon las tuercas en orden', 'Ułóż nakrętki w kolejności'],
+  ['El nivel indica que está torcido', 'Poziomica wskazuje, że jest krzywo'],
+
 ];
 
 /* ===== TEMAT 6: ELEKTRYKA I AUTOMATYKA (ew/es) ===== */
@@ -1368,7 +2050,57 @@ const EW = [
   ['el módulo','moduł'],['la pantalla','ekran'],['el botón de paro','przycisk awaryjny'],
   ['el cuadro de mando','pulpit sterowniczy'],['el arranque','rozruch'],['la parada','zatrzymanie'],
   ['el cableado de control','okablowanie sterownicze'],['el circuito','obwód'],
-  ['el relé de seguridad','przekaźnik bezpieczeństwa'],['la prueba de continuidad','test ciągłości']
+  ['el relé de seguridad','przekaźnik bezpieczeństwa'],['la prueba de continuidad','test ciągłości'],
+  ['voltaje', 'napięcie'],
+  ['amperaje', 'natężenie prądu'],
+  ['potencia', 'moc'],
+  ['watt', 'wat'],
+  ['ohm', 'om'],
+  ['cable', 'kabel'],
+  ['cableado', 'okablowanie'],
+  ['enchufe', 'gniazdko'],
+  ['interruptor', 'wyłącznik'],
+  ['disyuntor', 'wyłącznik nadprądowy'],
+  ['fusible', 'bezpiecznik'],
+  ['transformador', 'transformator'],
+  ['generador', 'prądnica'],
+  ['motor eléctrico', 'silnik elektryczny'],
+  ['batería', 'bateria'],
+  ['cargador', 'ładowarka'],
+  ['lámpara', 'lampka'],
+  ['bombilla', 'żarówka'],
+  ['led', 'dioda LED'],
+  ['apagado', 'wyłączony'],
+  ['encendido', 'włączony'],
+  ['cortocircuito', 'zwarcie'],
+  ['sobrecarga', 'przeciążenie'],
+  ['tierra (eléctrica)', 'uziemienie'],
+  ['puesta a tierra', 'uzemienie'],
+  ['corriente', 'prąd'],
+  ['corriente continua', 'prąd stały'],
+  ['tensión', 'napięcie (prąd)'],
+  ['circuito', 'obwód'],
+  ['serie', 'szeregowo'],
+  ['paralelo', 'równolegle'],
+  ['botón', 'przycisk'],
+  ['cuadro eléctrico', 'rozdzielnia'],
+  ['tablero', 'rozdzielnia (tablica)'],
+  ['multímetro', 'multimetr'],
+  ['pinza amperométrica', 'klucz amperometryczny'],
+  ['aislante', 'izolator'],
+  ['aislamiento', 'izolacja'],
+  ['enfriamiento', 'chłodzenie'],
+  ['ventilador', 'wentylator'],
+  ['sirena', 'syrena'],
+  ['piloto', 'kontrolka'],
+  ['sobrecalentamiento', 'przegrzanie'],
+  ['termografía', 'termografia'],
+  ['megóhmetro', 'megomierz'],
+  ['apriete de bornes', 'dokręcenie zacisków'],
+  ['borne', 'zacisk'],
+  ['bornes de motor', 'zaciski silnika'],
+  ['contacto', 'styka'],
+
 ];
 const ES = [
   ['El motor no arranca','Silnik nie chodzi'],
@@ -1385,7 +2117,24 @@ const ES = [
   ['Mide el voltaje con el multímetro','Zmierz napięcie multimetrem'],
   ['El cable está dañado','Kabel jest uszkodzony'],
   ['¡Peligro eléctrico!','Zagrożenie elektryczne!'],
-  ['La luz está encendida','Światło jest włączone']
+  ['La luz está encendida','Światło jest włączone'],
+  ['La línea está viva', 'Linia jest pod napięciem'],
+  ['Cambia el disyuntor', 'Zmień bezpiecznik'],
+  ['El cable está quemado', 'Kabel jest spalony'],
+  ['Necesito un transformador más grande', 'Potrzebuję większego transformatora'],
+  ['El motor eléctrico no arranca', 'Silnik elektryczny nie rusza'],
+  ['Mide la tensión con el multímetro', 'Zmierz napięcie multimetrem'],
+  ['Apaga la corriente antes de trabajar', 'Wyłącz prąd przed pracą'],
+  ['El ventilador hace ruido', 'Wentylator hałasuje'],
+  ['Hay un cortocircuito en el cuadro', 'Jest zwarcie w rozdzielni'],
+  ['El led parpadea', 'Dioda LED mruga'],
+  ['Pon el interruptor en encendido', 'Przełącznik na włączony'],
+  ['La lámpara del pasillo está fundida', 'Lampka na korytarzu jest przepalona'],
+  ['La batería está descargada', 'Bateria jest rozładowana'],
+  ['Conecta el cargador a la toma', 'Podłącz ładowarkę do gniazdka'],
+  ['La potencia es de cincuenta vatów', 'Moc to pięćdziesiąt watów'],
+  ['El fusible volvió a saltar', 'Bezpiecznik znowu wybił'],
+
 ];
 
 /* ===== TEMAT 10: BHP I BEZPIECZEŃSTWO (sf/sn) ===== */
@@ -1407,7 +2156,64 @@ const SF = [
   ['el suelo mojado','mokra podłoga'],['el derrame','rozlanie'],['prohibido fumar','zakaz palenia'],
   ['el área de riesgo','strefa ryzyka'],['la instrucción de seguridad','instrukcja bezpieczeństwa'],
   ['la altura','wysokość'],['el espacio confinado','przestrzeń zamknięta'],
-  ['la caída','upadek'],['el equipo de protección','sprzęt ochronny']
+  ['la caída','upadek'],['el equipo de protección','sprzęt ochronny'],
+  ['riesgo', 'ryzyko'],
+  ['peligro', 'niebezpieczeństwo'],
+  ['prevención', 'zapobieganie'],
+  ['protección', 'ochrona'],
+  ['norma', 'norma'],
+  ['reglamento', 'rozporządzenie'],
+  ['procedimiento', 'procedura'],
+  ['instrucción', 'instrukcja'],
+  ['aviso', 'ostrzeżenie'],
+  ['señal', 'znak (bhp)'],
+  ['traje', 'strój roboczy'],
+  ['casco', 'kask'],
+  ['guantes', 'rękawice'],
+  ['gafas', 'okulary'],
+  ['mascarilla', 'maska'],
+  ['tapones', 'zatyczki do uszu'],
+  ['calzado', 'obuwie'],
+  ['chaleco', 'kamizelka'],
+  ['arnés', 'uprząż'],
+  ['línea de vida', 'linia życia'],
+  ['altura', 'wysokość'],
+  ['andamio', 'rusztowanie'],
+  ['escalera de mano', 'drabina'],
+  ['caída', 'upadek'],
+  ['resbalón', 'poślizgnięcie'],
+  ['corte', 'zacięcie'],
+  ['quemadura', 'poparzenie'],
+  ['golpe', 'uderzenie'],
+  ['polvo', 'kurz'],
+  ['humo', 'dym'],
+  ['gas', 'gaz'],
+  ['vapor', 'para'],
+  ['ruido', 'hałas (bhp)'],
+  ['vibración', 'wibracja (bhp)'],
+  ['incendio', 'pożar'],
+  ['extintor', 'gaśnica'],
+  ['manguera contra incendios', 'wąż pożarowy'],
+  ['botiquín', 'apteczka'],
+  ['primeros auxilios', 'pierwsza pomoc'],
+  ['evacuación', 'evakuacja'],
+  ['punto de reunión', 'punkt zbiórki'],
+  ['responsable', 'odpowiedzialny'],
+  ['autorización', 'upoważnienie'],
+  ['permiso de trabajo', 'zezwolenie na pracę'],
+  ['riesgo eléctrico', 'ryzyko elektryczne'],
+  ['riesgo de caída', 'ryzyko upadku'],
+  ['trabajo en equipo', 'praca zespołowa'],
+  ['seguridad primero', 'bezpieczeństwo przede wszystkim'],
+  ['uso correcto', 'prawidłowe użycie'],
+  ['revisión diaria', 'codzienny przegląd'],
+  ['zona restringida', 'strefa ograniczona'],
+  ['prohibido fumar', 'zakaz palenia'],
+  ['mantener la distancia', 'zachować dystans'],
+  ['cinta de peligro', 'taśma ostrzegawcza'],
+  ['bloqueo', 'blokada (LOTO)'],
+  ['etiqueta de aviso', 'plakatka ostrzegawcza'],
+
 ];
 const SN = [
   ['Lleva el casco en la nave','Noś kask w hali'],
@@ -1424,7 +2230,23 @@ const SN = [
   ['Trabaja con el EPI puesto','Pracuj w założonym ŚOI'],
   ['La zona está bloqueada','Strefa jest zablokowana'],
   ['Primero corta la energía','Najpierw odłącz zasilanie'],
-  ['Usa el arnés en la altura','Użyj uprzęży na wysokości']
+  ['Usa el arnés en la altura','Użyj uprzęży na wysokości'],
+  ['El casco es obligatorio', 'Kask jest obowiązkowy'],
+  ['Usa gafas de seguridad al cortar', 'Noś okulary ochronne przy cięciu'],
+  ['Prohibido trabajar sin permiso', 'Zakaz pracy bez zezwolenia'],
+  ['Hay riesgo de caída', 'Jest ryzyko upadku'],
+  ['El extintor está caducado', 'Gaśnica jest przeterminowana'],
+  ['Mantén la línea de vida enganchada', 'Trzymaj linę życia zapiętą'],
+  ['El polvo perjudica la salud', 'Pył szkodzi zdrowiu'],
+  ['Lee la instrucción antes de usar la máquina', 'Przeczytaj instrukcję przed użyciem maszyny'],
+  ['La señal de peligro está dañada', 'Znak niebezpieczeństwa jest uszkodzony'],
+  ['Evacúa por la salida más cercana', 'Ewakuuj się najbliższym wyjściem'],
+  ['Los tapones son obligatorios en el taller', 'Zatyczki do uszu są obowiązkowe w warsztacie'],
+  ['Reporta cualquier incidencia', 'Zgłoś każdą usterkę'],
+  ['Bloquea la máquina antes de repararla', 'Zablokuj maszynę przed naprawą'],
+  ['El traje debe estar limpio', 'Strój roboczy musi być czysty'],
+  ['No operes la máquina con las manos mojadas', 'Nie pracuj na maszynie mokrymi rękami'],
+
 ];
 
 /* ===== TEMAT 11: SPAWALNICTWO I METAL (sw/so) ===== */
@@ -1444,7 +2266,62 @@ const SW = [
   ['el plano','rysunek techniczny'],['la soldadura MIG','spawanie MIG'],['la soldadura TIG','spawanie TIG'],
   ['la máscara de soldar','maska spawacza'],['el delantal de cuero','fartuch skórzany'],
   ['las chispas','iskry'],['la escoria','żużel'],['la unión','połączenie'],
-  ['el biselado','fazowanie'],['la pieza soldada','spawana część']
+  ['el biselado','fazowanie'],['la pieza soldada','spawana część'],
+  ['soldadura', 'spawanie'],
+  ['soldador', 'spawacz'],
+  ['arco eléctrico', 'łuk elektryczny'],
+  ['electrodo', 'elektroda'],
+  ['soplete', 'palnik'],
+  ['gas acetileno', 'acetylen'],
+  ['oxígeno', 'tlen'],
+  ['máscara de soldar', 'maska spawalnicza'],
+  ['chaquetón', 'kurtka spawalnicza'],
+  ['guante de vaquero', 'rękawica skórzana'],
+  ['fundente', 'topnik'],
+  ['hilo de soldadura', 'drut spawalniczy'],
+  ['cordón', 'spoina'],
+  ['penetración', 'penetracja'],
+  ['revenido', 'popuszczanie cieplne'],
+  ['temple', 'hartowanie'],
+  ['precalentamiento', 'podgrzewanie'],
+  ['postcalentamiento', 'dogrzewanie'],
+  ['templado', 'wyżarzanie'],
+  ['eslabón', 'spoina punktowa'],
+  ['soldadura MIG', 'spawanie MIG'],
+  ['soldadura TIG', 'spawanie TIG'],
+  ['soldadura por puntos', 'spawanie punktowe'],
+  ['grosor', 'grubość'],
+  ['bisel', 'faza (krawędź)'],
+  ['chaflán', 'fazowanie'],
+  ['canto', 'krawędź'],
+  ['porosidad', 'porowatość'],
+  ['fisura', 'pęknięcie'],
+  ['salpicadura', 'rozprysk'],
+  ['deformación', 'odkształcenie'],
+  ['esmerilado', 'szlifowanie'],
+  ['limpieza de la junta', 'czyszczenie spoiny'],
+  ['inspección visual', 'oględziny'],
+  ['ensayo no destructivo', 'badanie nieniszczące'],
+  ['utensilio', 'przybór'],
+  ['pinza de sujecja', 'zacisk spawalniczy'],
+  ['portaelectrodo', 'uchwyt elektrodowy'],
+  ['boquilla de soldadura', 'dysza spawalnicza'],
+  ['goteo', 'kapanie (topnik)'],
+  ['calor', 'ciepło'],
+  ['chispa', 'iskra'],
+  ['humo de soldadura', 'dym spawalniczy'],
+  ['zona de soldadura', 'strefa spawania'],
+  ['trabajo en caliente', 'praca na gorąco'],
+  ['apagar el arco', 'zgasić łuk'],
+  ['encender el arco', 'zapalić łuk'],
+  ['corriente de soldadura', 'prąd spawalniczy'],
+  ['polaridad', 'biegunowość'],
+  ['nivel de amperios', 'poziom amperów'],
+  ['ángulo del electrodo', 'kąt elektrodki'],
+  ['velocidad de avance', 'prędkość prowadzenia łuku'],
+  ['soldadura en ángulo', 'spawanie pod kątem'],
+  ['refuerzo', 'wzmacniacz spoiny'],
+
 ];
 const SO = [
   ['Solda el tubo con el electrodo','Zespaw rurę elektrodą'],
@@ -1461,7 +2338,23 @@ const SO = [
   ['El soldador lleva guantes','Spawacz ma rękawice'],
   ['Mide el ángulo antes','Zmierz kąt przed pracą'],
   ['El metal está caliente','Metal jest gorący'],
-  ['Se limpia la escoria después','Żużel czyści się po spawaniu']
+  ['Se limpia la escoria después','Żużel czyści się po spawaniu'],
+  ['La soldadura está bien hecha', 'Spoina jest dobrze zrobiona'],
+  ['Ajusta la corriente a cien amperios', 'Ustaw prąd na sto amperów'],
+  ['La máscara está rayada', 'Maska jest porysowana'],
+  ['Hay salpicaduras en la pieza', 'Są rozpryski na elemencie'],
+  ['Calienta la junta antes de soldar', 'Podgrzej spoinę przed spawaniem'],
+  ['La fisura apareció al enfriarse', 'Pęknięcie powstało podczas chłodzenia'],
+  ['Limpia el cordón con el esmeril', 'Wyczyść spoinę szlifierką'],
+  ['El electrodo está húmedo', 'Elektroda jest wilgotna'],
+  ['Usa guantes de cuero para soldar', 'Noś skórzane rękawice do spawania'],
+  ['El gas se acabó', 'Gaz się skończył'],
+  ['La penetración no es suficiente', 'Penetracja jest niewystarczająca'],
+  ['Ensambla las piezas con puntos', 'Zespól elementy punktami'],
+  ['Enfría la pieza con agua', 'Schłodź element wodą'],
+  ['El metal se deforma con el calor', 'Metal odkształca się od ciepła'],
+  ['El arco se apaga constantemente', 'Łuk gaśnie stale'],
+
 ];
 
 /* ===== TEMAT 12: OBRÓBKA CNC (cw/cn) ===== */
@@ -1483,7 +2376,62 @@ const CW = [
   ['la sobremedida','naddatek'],['producir','produkować'],['el torno CNC','tokarka CNC'],
   ['el husillo principal','wrzeciono główne'],['la herramienta de repuesto','narzędzie zamienne'],
   ['el ciclo de mecanizado','cykl obróbczy'],['la pieza terminada','część gotowa'],
-  ['el mecanizado de precisión','obróbka precyzyjna'],['el operario','operator']
+  ['el mecanizado de precisión','obróbka precyzyjna'],['el operario','operator'],
+  ['fresadora', 'frezarka'],
+  ['torno', 'tokarka'],
+  ['torno CNC', 'tokarka CNC'],
+  ['fresadora CNC', 'frezarka CNC'],
+  ['taladro CNC', 'wiertarka CNC'],
+  ['herramienta de corte', 'narzędzie skrawające'],
+  ['fresa de acero', 'frez stalowy'],
+  ['punta de widia', 'ponta widiowa'],
+  ['viruta', 'wiór'],
+  ['refrigerante', 'chłodziwo'],
+  ['emulsión', 'emulsja'],
+  ['velocidad de corte', 'prędkość skrawania'],
+  ['avance', 'posuw'],
+  ['profundidad', 'głębokość (obróbka)'],
+  ['eje', 'oś'],
+  ['husillo', 'wrzeciennik'],
+  ['pinza', 'chwytak'],
+  ['mandril', 'uchwyt tokarski'],
+  ['plato', 'sanecki'],
+  ['carro', 'wózek (tokarka)'],
+  ['programa', 'program'],
+  ['código G', 'kod G'],
+  ['coordenada', 'współrzędna'],
+  ['origen', 'punkt zerowy'],
+  ['herramienta de referencia', 'narzędzie odniesienia'],
+  ['desbaste', 'przetop'],
+  ['acabado', 'wykańczanie'],
+  ['medida', 'wymiar'],
+  ['tolerancia', 'tolerancja'],
+  ['diámetro', 'średnica'],
+  ['ranura', 'rowek'],
+  ['roscado', 'gwintowanie'],
+  ['cazuela', 'wpust'],
+  ['redondeo', 'zaokrąglenie'],
+  ['plano', 'płaszczyzna'],
+  ['recto', 'prosty'],
+  ['curva', 'krzywizna'],
+  ['ajuste', 'pasowanie'],
+  ['holgura', 'luz'],
+  ['sobremedida', 'naddatek'],
+  ['submedida', 'niedomiar'],
+  ['pieza bruta', 'element surowy'],
+  ['pieza terminada', 'element gotowy'],
+  ['lote', 'partia'],
+  ['muestra', 'próbka'],
+  ['control de calidad', 'kontrola jakości'],
+  ['no conforme', 'niezgodny'],
+  ['retrabajo', 'poprawka'],
+  ['torno parado', 'tokarka zatrzymana'],
+  ['cambio de herramienta', 'wymiana narzędzia'],
+  ['puesta a punto', 'przygotowanie maszyny'],
+  ['plano técnico', 'rysunek techniczny'],
+  ['avance por vuelta', 'posuw na obrót'],
+  ['línea de referencia', 'linia odniesienia'],
+
 ];
 const CN = [
   ['La fresadora está programada','Frezarka jest zaprogramowana'],
@@ -1500,7 +2448,23 @@ const CN = [
   ['Mide la rosca','Zmierz gwint'],
   ['Hay un error en el programa','Jest błąd w programie'],
   ['La máquina está en automático','Maszyna jest w trybie automatycznym'],
-  ['El operario lee el plano','Operator czyta rysunek']
+  ['El operario lee el plano','Operator czyta rysunek'],
+  ['La fresadora no arranca', 'Frezarka nie startuje'],
+  ['La tolerancia es de una décima', 'Tolerancja to jedna dziesiąta'],
+  ['El programa tiene un error', 'Program ma błąd'],
+  ['Aumenta la velocidad de corte', 'Zwiększ prędkość skrawania'],
+  ['Mide el diámetro con el calibre', 'Zmierz średnicę suwmiarką'],
+  ['La viruta sale muy larga', 'Wiór wychodzi bardzo długi'],
+  ['Pon refrigerante al taladrar', 'Włącz chłodziwo przy wierceniu'],
+  ['El husillo hace ruido', 'Wrzeciennik hałasuje'],
+  ['La pieza está fuera de medida', 'Element jest poza wymiarem'],
+  ['Calibra el eje antes de empezar', 'Skalibruj oś przed rozpoczęciem'],
+  ['La emulsión está muy sucia', 'Emulsja jest bardzo brudna'],
+  ['El ajuste quedó flojo', 'Pasowanie wyszło luźne'],
+  ['Repite la medida otra vez', 'Zmierz wymiar jeszcze raz'],
+  ['El lote salió conforme', 'Partia wyszła zgodna'],
+  ['Falta el plano técnico', 'Brakuje rysunku technicznego'],
+
 ];
 
 /* ===== TEMAT 13: MAGAZYN I LOGISTYKA (mw/ml) ===== */
@@ -1520,7 +2484,27 @@ const MW = [
   ['la rampa','rampa'],['el muelle de carga','pomost załadunkowy'],['la mercancía','towar'],
   ['el almacén refrigerado','chłodnia'],['la orden de compra','zamówienie zakupowe'],
   ['la dirección de entrega','adres dostawy'],['el reparto','roznoszenie'],['la devolución','zwrot'],
-  ['el contenedor','kontener'],['la grúa','dźwig']
+  ['el contenedor','kontener'],['la grúa','dźwig'],
+  ['almacén', 'magazyn'],
+  ['estantería', 'regał'],
+  ['palé', 'paleta (magazyn)'],
+  ['bulto', 'pakiet'],
+  ['caja', 'pudło'],
+  ['contenedor', 'kontener'],
+  ['muelle', 'przeładownia'],
+  ['andén', 'platforma'],
+  ['carga', 'ładunek'],
+  ['descarga', 'rozładunek'],
+  ['inventario', 'inwentarz'],
+  ['stock', 'stan magazynowy'],
+  ['entrada', 'przyjęcie'],
+  ['salida', 'wydanie'],
+  ['picking', 'kompletacja'],
+  ['camino de carga', 'ścieżka kompletacji'],
+  ['puerta de carga', 'brama załadunkowa'],
+  ['montacargas', 'wózek widłowy'],
+  ['transpaleta', 'paletyzak'],
+
 ];
 const ML = [
   ['El camión llega a las seis','Ciężarówka przyjeżdża o szóstej'],
@@ -1537,7 +2521,14 @@ const ML = [
   ['Guarda el albarán','Odłóż list przewozowy'],
   ['La ruta es larga','Trasa jest długa'],
   ['El peso máximo es de una tonelada','Maksymalna waga to tona'],
-  ['La entrega llega el lunes','Dostawa przyjeżdża w poniedziałek']
+  ['La entrega llega el lunes','Dostawa przyjeżdża w poniedziałek'],
+  ['Coloca la caja en el palé', 'Postaw pudło na palecie'],
+  ['El inventario no cuadra', 'Inwentarz się nie zgadza'],
+  ['Faltan diez piezas en el almacén', 'Brakuje dziesięciu sztuk na magazynie'],
+  ['La carga pesa doscientos kilos', 'Ładunek waży dwieście kilo'],
+  ['Saca el pedido por la salida cinco', 'Wydaj zamówienie wyjściem pięć'],
+  ['La estantería está llena', 'Regał jest pełny'],
+
 ];
 
 function tag3(rows, prefix) {
@@ -1638,13 +2629,24 @@ const DIFFS = {
   2: { code: 'A2', name: 'Średni',     mult: 1.5, color: 'd2',
        note: 'Dłuższe zdania, podobne dystraktory, wymagana poprawna wymowa' },
   3: { code: 'B1', name: 'Zaawansowany', mult: 2, color: 'd3',
-       note: 'Pełne zdania, akcenty wymagane, wysoki próg rozpoznawania mowy' }
+       note: 'Pełne zdania, akcenty wymagane, wysoki próg rozpoznawania mowy' },
+  4: { code: 'B2', name: 'Zaawansowany+', mult: 2.5, color: 'd4',
+       note: 'Długie zdania techniczne, ciasne dystraktory, pełna składnia' },
+  5: { code: 'C1', name: 'Biegły',     mult: 3,   color: 'd5',
+       note: 'Materiał najwyższych poziomów, mowa na pełnym progu, brak taryfy' },
+  6: { code: 'C2', name: 'Mistrzowski', mult: 4,  color: 'd6',
+       note: 'Wszystko naraz: najdłuższe formy, akcenty, maksymalny próg mowy' }
 };
+const DIFF_LEVELS = Object.keys(DIFFS).map(Number);
+const MAX_LV = DIFF_LEVELS[DIFF_LEVELS.length - 1];
 
 /* trudność szacunkowa hasła: 1 = krótkie, 3 = długie zdanie */
 function itemDiff(it) {
   const w = it.es.split(/\s+/).length;
   const len = it.es.length;
+  if (w >= 12 || len > 64) return 6;
+  if (w >= 10 || len > 54) return 5;
+  if (w >= 8 || len > 44) return 4;
   if (w >= 7 || len > 34) return 3;
   if (w >= 4 || len > 18) return 2;
   return 1;
@@ -1653,7 +2655,7 @@ function itemDiff(it) {
 /* trudność zdań w „układaniu słów" — wolniejszy wzrost (3 → 5 → bez limitu) */
 function orderDiff(it) {
   const w = it.es.split(/\s+/).length;
-  return w <= 3 ? 1 : w <= 5 ? 2 : 3;
+  return w <= 3 ? 1 : w <= 5 ? 2 : w <= 7 ? 3 : w <= 9 ? 4 : w <= 11 ? 5 : 6;
 }
 
 /* filtrowanie puli do poziomu (z zapasem, gdy za mało haseł) */
@@ -1685,7 +2687,7 @@ function coverage(m, lv) {
 function diffTitle(m) {
   const lv = modeLv(m);
   const pin = (state.diff.fixed && state.diff.fixed[m]) ? ' · 📌 ręcznie' : '';
-  if (lv >= 3) return MODES[m].title + ' · 🏆 najwyższy poziom' + pin;
+  if (lv >= MAX_LV) return MODES[m].title + ' · 🏆 najwyższy poziom' + pin;
   const cov = Math.round(coverage(m, lv) * 100);
   const ra = recentAcc(m);
   return MODES[m].title + ` · materiał ${cov}%` + (ra !== null ? ` · skut. ${Math.round(ra * 100)}%` : '') + pin;
@@ -1716,10 +2718,10 @@ function levelPickerOverlay(m) {
         <h2>Poziom: ${esc(MODES[m].title)}</h2>
         <p class="sub" style="margin:-2px 0 12px">${fixed ? '📌 Ustawiony ręcznie — poziom nie zmieni się sam' : '🔄 Tryb automatyczny — poziom dostosowuje się do Twoich wyników'}</p>
         <div class="lvrow">
-          ${[1, 2, 3].map(n => `<button class="lvbtn ${lv === n ? 'on' : ''}" data-lv="${n}">${DIFFS[n].code}</button>`).join('')}
+          ${DIFF_LEVELS.map(n => `<button class="lvbtn ${lv === n ? 'on' : ''}" data-lv="${n}">${DIFFS[n].code}</button>`).join('')}
           <button class="lvbtn auto ${!fixed ? 'on' : ''}" data-lv="0">AUTO</button>
         </div>
-        <p class="tiny" style="text-align:center;margin-top:12px">A1 / A2 / B1 — ustala poziom na stałe (📌). AUTO — automatyczna regulacja: awans po przerobieniu całego materiału poziomu, spadek przy słabych wynikach.</p>
+        <p class="tiny" style="text-align:center;margin-top:12px">${DIFF_LEVELS.map(n => DIFFS[n].code).join(' / ')} — ustala poziom na stałe (📌). AUTO — automatyczna regulacja: awans po przerobieniu całego materiału i20 dobrych odpowiedziach, spadek przy słabych wynikach.</p>
         <button class="btn ghost wide" id="lp-close" style="margin-top:10px">Zamknij</button>
       </div>`;
     ov.querySelectorAll('.lvbtn').forEach(b => b.addEventListener('click', () => {
@@ -2867,7 +3869,7 @@ function startPractice(si) {
 }
 
 function startMode(mode, lessonId, node, opts) {
-  const lv = (node && node.n === 'L') ? 3 : modeLv(mode);
+  const lv = (node && node.n === 'L') ? Math.min(MAX_LV, modeLv(mode) + 2) : modeLv(mode);
   session = { mode, lv, lessonId: lessonId || 'podstawy', qs: buildSet(mode, getLesson(lessonId || 'podstawy'), lv),
     i: 0, score: 0, xp: 0, combo: 0, answered: false, streakUp: false, levelUp: false,
     swaps: 0, mistakes: [], pairs: [], diffChanges: null, lockedHit: false,
@@ -2927,10 +3929,10 @@ function evaluateDifficulty() {
     if (state.diff.fixed && state.diff.fixed[m]) return; /* poziom ustawiony ręcznie — nie ruszamy */
     const r = state.diff.recents[m] || [];
     const lv = state.diff.levels[m] || 1;
-    const acc = r.length >= 10 ? r.reduce((a, b) => a + b, 0) / r.length : null;
+    const acc = r.length >= 20 ? r.reduce((a, b) => a + b, 0) / r.length : null;
     /* awans dopiero po przerobieniu CAŁEGO materiału poziomu (≥1 poprawna
        odpowiedź na każde hasło/zdanie trybu) i skuteczności ≥70% */
-    if (lv < 3 && acc !== null && acc >= 0.7 && coverage(m, lv) >= 1) {
+    if (lv < MAX_LV && acc !== null && acc >= 0.7 && coverage(m, lv) >= 1) {
       if (state.diff.lock) { lockedHit = true; return; }
       state.diff.levels[m] = lv + 1;
       state.diff.recents[m] = [];
@@ -3174,7 +4176,7 @@ function diffOverlay(newLevel, modeKey) {
       <h2>Nowy poziom: ${d.code}!</h2>
       <p class="sub" style="margin:-2px 0 10px">${modeKey ? MODES[modeKey].icon + ' ' + esc(MODES[modeKey].title) : ''}</p>
       <div class="demos">
-        ${[1, 2, 3].map(n => `<span class="dbadge ${DIFFS[n].color} ${n === newLevel ? 'active' : ''}">${DIFFS[n].code}</span>`).join('')}
+        ${DIFF_LEVELS.map(n => `<span class="dbadge ${DIFFS[n].color} ${n === newLevel ? 'active' : ''}">${DIFFS[n].code}</span>`).join('')}
       </div>
       <p class="sub">${esc(d.name)} — ${esc(d.note)}<br><b>XP ×${d.mult}</b> za poprawne odpowiedzi!</p>
       <button class="btn wide" id="ov-ok">Spróbuję! 💪</button>
@@ -4298,13 +5300,13 @@ function renderProgress() {
     </div>
     <div class="dminis big">${MODE_KEYS.map(m => `<span class="dmini" data-m="${m}" role="button" style="cursor:pointer" title="${esc(diffTitle(m))} — kliknij, aby ustawić poziom">${MODES[m].icon}<i class="${DIFFS[modeLv(m)].color}">${DIFFS[modeLv(m)].code}</i></span>`).join('')}</div>
     <div class="ladder">
-      ${[1, 2, 3].map(n => `<div class="lstep ${maxLv() >= n ? 'on' : ''} ${maxLv() === n ? 'now' : ''}">
+      ${DIFF_LEVELS.map(n => `<div class="lstep ${maxLv() >= n ? 'on' : ''} ${maxLv() === n ? 'now' : ''}">
         <span class="lb">${DIFFS[n].code}</span><span class="ln">${esc(DIFFS[n].name)}</span>
       </div>`).join('')}
     </div>
     <div class="diffinfo">
       <b>Najwyższy poziom: ${DIFFS[maxLv()].code} · ${esc(DIFFS[maxLv()].name)} (XP ×${DIFFS[maxLv()].mult})</b><br>
-      Awans dopiero po <b>przerobieniu całego materiału</b> z aktualnego poziomu (100% haseł i zdań trybu) oraz przy skuteczności <b>≥70%</b>. Spadek poniżej <b>55%</b>.<br>
+      Awans dopiero po <b>przerobieniu całego materiału</b> z aktualnego poziomu (100% haseł i zdań trybu) oraz <b>20 ostatnich odpowiedzi</b> ze średnią <b>≥70%</b>. Spadek poniżej <b>55%</b>.<br>
       Kliknij chip trybu powyżej, aby ustawić poziom ręcznie (📌) albo wrócić do trybu AUTO.<br>
       ${state.diff.lock ? '🔒 <b>Awans zablokowany</b> — zadania zostają na aktualnych poziomach.' : '🔓 Awans automatyczny aktywny — przełącznik u góry pozwala go zablokować.'}
     </div>

@@ -39,9 +39,9 @@ Mobilna aplikacja PWA do nauki hiszpańskiego dla osób mówiących po polsku.
   głównym, odliczanie na ekranie wyniku, odznaki za regularność
 - **📈 Ranking tygodnia** — Twój tygodniowy XP ląduje w Neonie i widzisz TOP 10
   kont (własne API `/api/leaderboard`); Ty podświetlone w tabeli
-- **🐉 Jeden bohater: smok 3D** — model budowany w czystym CSS 3D (bez bibliotek,
-  działa offline): po dobrej sesji **skacze, macha flagą i cieszy się** wśród konfetti,
-  po słabej — **jest smutny, opuszcza skrzydła** i wysyła dymek z motywacją
+- **🐉 Jeden bohater: smok 3D** — realistyczne rendery3D postaci (8 etapów rozwoju,
+  grafiki w aplikacji, działa offline): po dobrej sesji **skacze i macha flagą**
+  wśród konfetti, po słabej — **ciemnieje, smuci się** i wysyła dymek z motywacją
 - **📈 8 etapów rozwoju smoka** — od Jaja po Nieśmiertelny ✨ (100 dni serii); kolejne
   etapy to większy smok, dłuższe rogi, korona 👑 i iskry; animacja po sesji zawsze
   pokazuje Twój aktualny etap wraz z założonymi akcesoriami

@@ -163,141 +163,77 @@ html[data-theme="dark"] .wd{background:#2a2f38}
 .mmsg{font-size:13px;color:var(--muted);line-height:1.4;margin-bottom:8px}
 .mnext{font-size:12px;color:var(--muted);margin-top:6px}
 .d3{position:relative;width:100%;max-width:250px;aspect-ratio:1/1;perspective:780px;
-  --dc1:#7ed957;--dc2:#3f9e2f;--gs:1;--fit:.92;--hw:14px}
-.d3.home{width:126px;max-width:126px;flex:none;--fit:.72}
-.d3.sm{max-width:158px;--fit:.8}
+  --dc1:#7ed957;--dc2:#3f9e2f;--gs:1;--fit:.96}
+.d3.home{width:126px;max-width:126px;flex:none;--fit:.98}
+.d3.sm{max-width:158px;--fit:1}
 .d3.big{max-width:246px;--fit:1}
 .d3-world{position:absolute;inset:0;transform-style:preserve-3d;display:flex;align-items:center;justify-content:center;
-  transform:rotateY(-15deg) scale(calc(var(--gs)*var(--fit)))}
-/* etapy: kolor łuski, rozmiar, rogi */
-.d3[data-stage="0"]{--dc1:#fff3d6;--dc2:#e0c48f}
-.d3[data-stage="1"]{--dc1:#9be564;--dc2:#48a83a;--gs:.62;--hw:8px}
-.d3[data-stage="2"]{--dc1:#6fdc55;--dc2:#2f9e3f;--gs:.78;--hw:11px}
-.d3[data-stage="3"]{--dc1:#2fb8a0;--dc2:#147d6c;--gs:.9;--hw:14px}
-.d3[data-stage="4"]{--dc1:#4a90e2;--dc2:#2a5cae;--gs:1;--hw:17px}
-.d3[data-stage="5"]{--dc1:#9b6dff;--dc2:#5f34c6;--gs:1.05;--hw:20px}
-.d3[data-stage="6"]{--dc1:#f5b942;--dc2:#c2861a;--gs:1.08;--hw:22px}
-.d3[data-stage="7"]{--dc1:#ff8ec8;--dc2:#d1489a;--gs:1.12;--hw:24px}
-.d3-shadow{position:absolute;left:50%;bottom:13%;width:48%;height:9%;transform:translateX(-50%);
-  background:radial-gradient(closest-side,rgba(0,0,0,.34),transparent 76%);filter:blur(2.5px)}
-/* — sylwetka (warstwy z translateZ = prawdziwa głębia) — */
-.d3-fig{position:relative;width:152px;height:142px;transform-style:preserve-3d;animation:dFloat 3.6s ease-in-out infinite}
-.d3-body{position:absolute;left:50%;top:54px;width:88px;height:76px;margin-left:-44px;border-radius:52% 52% 46% 46%;
-  --z:0px;transform:translateZ(var(--z));
-  background:radial-gradient(circle at30% 24%,rgba(255,255,255,.5),transparent 46%),linear-gradient(160deg,var(--dc1),var(--dc2));
-  box-shadow:inset -9px -11px 20px rgba(0,0,0,.2)}
-.d3-belly{position:absolute;left:50%;top:26px;width:48px;height:46px;margin-left:-24px;border-radius:50%;
-  background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.32));--z:13px;transform:translateZ(var(--z))}
-.d3-head{position:absolute;left:50%;top:2px;width:76px;height:66px;margin-left:-38px;border-radius:52% 52% 48% 48%;
-  --z:24px;transform:translateZ(var(--z));
-  background:radial-gradient(circle at32% 26%,rgba(255,255,255,.5),transparent 48%),linear-gradient(160deg,var(--dc1),var(--dc2));
-  box-shadow:inset -7px -9px 16px rgba(0,0,0,.17)}
-.d3-snout{position:absolute;left:50%;bottom:5px;width:40px;height:25px;margin-left:-20px;border-radius:50% 50% 46% 46%;
-  background:linear-gradient(180deg,#ffe9c9,#f7d6a4);box-shadow:inset 0 -3px 6px rgba(0,0,0,.12)}
-.d3-snout::after{content:'';position:absolute;left:50%;top:6px;width:17px;height:7px;margin-left:-8.5px;
-  background:radial-gradient(circle at25% 50%,#17181c 42%,transparent 44%),radial-gradient(circle at75% 50%,#17181c 42%,transparent 44%)}
-.d3-eye{position:absolute;top:22px;width:17px;height:19px;border-radius:50%;background:#fff;
-  box-shadow:0 1px 3px rgba(0,0,0,.2);--z:6px;transform:translateZ(var(--z))}
-.d3-eye.e1{left:14px}.d3-eye.e2{right:14px}
-.d3-eye::after{content:'';position:absolute;left:4.5px;top:6px;width:8px;height:9.5px;border-radius:50%;background:#17181c}
-.d3-eye::before{content:'';position:absolute;left:6.5px;top:7px;width:3px;height:3.5px;border-radius:50%;background:#fff;z-index:1}
-.d3-horn{position:absolute;top:-11px;width:0;height:0;border-left:6.5px solid transparent;border-right:6.5px solid transparent;
-  border-bottom:var(--hw) solid var(--dc2);--z:-4px;transform:translateZ(var(--z)) rotate(-14deg)}
-.d3-horn.h1{left:12px}
-.d3-horn.h2{right:12px;transform:translateZ(var(--z)) rotate(14deg)}
-.d3-wing{position:absolute;top:48px;width:54px;height:70px;--z:-16px;transform-origin:80% 20%;
-  background:linear-gradient(150deg,var(--dc1),var(--dc2) 80%,rgba(0,0,0,.14));
-  border-radius:78% 14% 66% 26% / 66% 30% 74% 34%}
-.d3-wing.wl{left:0;transform:translateZ(var(--z))}
-.d3-wing.wr{right:0;transform:translateZ(var(--z)) scaleX(-1)}
-.d3-wing i{position:absolute;left:34%;top:10%;width:3px;height:74%;background:rgba(0,0,0,.16);border-radius:2px;transform:rotate(-14deg)}
-.d3-wing i::after{content:'';position:absolute;left:0;top:14px;width:3px;height:40px;background:rgba(0,0,0,.13);border-radius:2px;transform:rotate(24deg);transform-origin:top}
-.d3-leg{position:absolute;bottom:2px;width:24px;height:28px;border-radius:44% 44% 48% 48%;
-  background:linear-gradient(160deg,var(--dc1),var(--dc2));--z:10px;transform:translateZ(var(--z));
-  box-shadow:inset -4px -5px 8px rgba(0,0,0,.18)}
-.d3-leg.l1{left:38px}.d3-leg.l2{right:38px}
-.d3-tail{position:absolute;left:-4px;bottom:24px;width:70px;height:22px;border-radius:12px 60% 60% 12px / 50%;
-  --z:-20px;transform-origin:right center;transform:translateZ(var(--z));
-  background:linear-gradient(90deg,var(--dc2),var(--dc1));animation:dSwayI 4s ease-in-out infinite}
-.d3-tail::after{content:'';position:absolute;left:-5px;top:50%;width:17px;height:17px;margin-top:-8.5px;
-  background:var(--dc2);clip-path:polygon(0 50%,70% 0,100% 50%,70% 100%)}
-/* — akcesoria ze szafy — */
-.d3-item{position:absolute;font-size:20px;line-height:1;--z:30px;transform:translateZ(var(--z));filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
-.d3-hat{left:50%;top:-34px;margin-left:-13px;font-size:26px;--z:20px}
-.d3-mask{left:50%;top:14px;margin-left:-16px;font-size:24px;--z:36px}
-.d3-top{left:50%;top:16px;margin-left:-13px;font-size:24px;--z:26px}
-.d3-crown{position:absolute;left:50%;top:-32px;margin-left:-15px;font-size:28px;line-height:1;
-  --z:14px;transform:translateZ(var(--z));filter:drop-shadow(0 2px 3px rgba(0,0,0,.3));
-  animation:dCrown 2.4s ease-in-out infinite}
-/* — flaga (tylko radosny) — */
-.d3-flag{position:absolute;right:2px;top:8px;width:58px;height:88px;--z:34px;transform:translateZ(var(--z));display:none}
+  transform:rotateY(-8deg) scale(calc(var(--gs)*var(--fit)))}
+/* etapy: kolor ramki portretu */
+.d3[data-stage="0"]{--dc1:#b9c7a3;--dc2:#8fa377;--gs:.92}
+.d3[data-stage="1"]{--dc1:#9be564;--dc2:#48a83a;--gs:.92}
+.d3[data-stage="2"]{--dc1:#6fdc55;--dc2:#2f9e3f;--gs:.94}
+.d3[data-stage="3"]{--dc1:#2fb8a0;--dc2:#147d6c;--gs:.97}
+.d3[data-stage="4"]{--dc1:#4a90e2;--dc2:#2a5cae;--gs:1}
+.d3[data-stage="5"]{--dc1:#9b6dff;--dc2:#5f34c6;--gs:1.02}
+.d3[data-stage="6"]{--dc1:#f5b942;--dc2:#c2861a;--gs:1.04}
+.d3[data-stage="7"]{--dc1:#ff8ec8;--dc2:#d1489a;--gs:1.06}
+/* portret3D (render postaci) + warstwy animacji */
+.d3-fig{position:absolute;inset:4%;transform-style:preserve-3d;animation:dFloat 3.6s ease-in-out infinite}
+.d3-photo{position:absolute;inset:0;border-radius:18%;overflow:hidden;
+  background:#e8e8ec;border:3px solid rgba(255,255,255,.75);
+  box-shadow:0 0 0 3px var(--dc1),0 10px 26px rgba(0,0,0,.32)}
+.d3-photo img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;user-select:none}
+.d3[data-mood="happy"] .d3-photo{filter:saturate(1.12) brightness(1.02)}
+.d3[data-mood="sad"] .d3-photo{filter:saturate(.68) brightness(.88)}
+/* akcesoria ze szafy na portrecie */
+.d3-item{position:absolute;--z:30px;transform:translateZ(var(--z));line-height:1;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.4));pointer-events:none}
+.d3-hat{left:50%;top:3%;margin-left:-13px;font-size:24px;--z:26px}
+.d3-mask{left:50%;top:25%;margin-left:-15px;font-size:26px;--z:34px}
+.d3-top{left:50%;top:52%;margin-left:-14px;font-size:26px;--z:30px}
+/* flaga (tylko radosny) */
+.d3-flag{position:absolute;right:-4%;top:8%;width:56px;height:86px;--z:36px;
+  transform:translateZ(var(--z));display:none}
 .d3[data-mood="happy"] .d3-flag{display:block;animation:dFlag 1.15s ease-in-out infinite}
-.d3-pole{position:absolute;left:4px;top:0;width:4.5px;height:88px;border-radius:3px;background:linear-gradient(#d9b07a,#9a7344)}
-.d3-pennant{position:absolute;left:9px;top:4px;width:44px;height:30px;transform-origin:left center;
+.d3-pole{position:absolute;left:4px;top:0;width:4.5px;height:86px;border-radius:3px;background:linear-gradient(#d9b07a,#9a7344)}
+.d3-pennant{position:absolute;left:9px;top:4px;width:42px;height:28px;transform-origin:left center;
   background:linear-gradient(135deg,#ff5f7e,#c8102e);clip-path:polygon(0 0,100% 50%,0 100%)}
-/* — łza (tylko smutny) — */
-.d3-tear{position:absolute;left:calc(50% + 24px);top:44px;width:9px;height:12px;border-radius:50% 50% 58% 58%;
-  background:linear-gradient(180deg,#8fd0ff,#3f9fe8);--z:32px;transform:translateZ(var(--z));opacity:0;pointer-events:none}
+/* łza (tylko smutny) */
+.d3-tear{position:absolute;left:57%;top:33%;width:9px;height:12px;border-radius:50% 50% 58% 58%;
+  background:linear-gradient(180deg,#8fd0ff,#3f9fe8);--z:38px;transform:translateZ(var(--z));opacity:0;pointer-events:none}
 .d3[data-mood="sad"] .d3-tear{animation:dTear 1.7s ease-in infinite}
-/* — jajo (etap0) — */
-.d3-egg{position:relative;width:92px;height:112px;border-radius:50% 50% 46% 46%;transform-style:preserve-3d;
-  background:radial-gradient(circle at32% 22%,rgba(255,255,255,.95),transparent 42%),
-    radial-gradient(circle at66% 64%,rgba(196,164,104,.55) 8px,transparent 9px),
-    radial-gradient(circle at32% 60%,rgba(196,164,104,.5) 6px,transparent 7px),
-    radial-gradient(circle at56% 38%,rgba(196,164,104,.4) 5px,transparent 6px),
-    linear-gradient(160deg,#fff6e3,#ecdcb4);
-  box-shadow:inset -10px -14px 24px rgba(150,120,60,.35),0 6px 14px rgba(0,0,0,.15);
-  animation:dEggWob 3s ease-in-out infinite}
-.d3-shine{position:absolute;left:16px;top:14px;width:15px;height:32px;border-radius:50%;background:rgba(255,255,255,.8);
-  filter:blur(3px);transform:rotate(16deg)}
-.d3[data-stage="0"][data-mood="happy"] .d3-egg{animation:dEggHop 1.15s ease-in-out infinite}
-/* — iskry i konfetti — */
-.d3-spark{position:absolute;font-size:15px;line-height:1;--z:36px;transform:translateZ(var(--z));
+/* iskry i konfetti */
+.d3-spark{position:absolute;font-size:15px;line-height:1;--z:40px;transform:translateZ(var(--z));
   animation:dSpark 2s ease-in-out infinite;pointer-events:none}
-.d3-spark.s1{left:-4px;top:14px}
-.d3-spark.s2{right:-8px;top:62px;animation-delay:.7s}
-.d3-cf{position:absolute;top:-6px;width:8px;height:12px;border-radius:2px;opacity:0;--z:40px;
+.d3-spark.s1{left:-6%;top:6%}
+.d3-spark.s2{right:-6%;top:64%;animation-delay:.7s}
+.d3-cf{position:absolute;top:-6px;width:8px;height:12px;border-radius:2px;opacity:0;--z:44px;
   transform:translateZ(var(--z));animation:dConf 1.5s ease-out infinite;pointer-events:none}
-.d3-cf.cf1{left:6%;background:#ff4d6d}
-.d3-cf.cf2{left:32%;background:#ffc400;animation-delay:.35s}
-.d3-cf.cf3{left:58%;background:#4ac1ff;animation-delay:.7s}
-.d3-cf.cf4{left:84%;background:#7ed957;animation-delay:1.05s}
-/* — dymek motywacyjny — */
+.d3-cf.cf1{left:4%;background:#ff4d6d}
+.d3-cf.cf2{left:30%;background:#ffc400;animation-delay:.35s}
+.d3-cf.cf3{left:56%;background:#4ac1ff;animation-delay:.7s}
+.d3-cf.cf4{left:82%;background:#7ed957;animation-delay:1.05s}
+/* dymek motywacyjny */
 .d3-bubble{position:absolute;left:50%;top:-8px;transform:translateX(-50%);z-index:5;
   background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:7px 12px;
   font-size:12.5px;font-weight:700;box-shadow:var(--shadow);width:max-content;max-width:96%;text-align:center;
   animation:fadeUp .4s ease backwards}
-/* — nastroje — */
+/* nastroje */
 @keyframes dFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 @keyframes dJump{0%,100%{transform:translateY(0) scale(1,1)}
-  14%{transform:translateY(0) scale(1.07,.9)}
-  42%{transform:translateY(-27px) scale(.95,1.07)}
+  14%{transform:translateY(0) scale(1.06,.92)}
+  42%{transform:translateY(-24px) scale(.97,1.05)}
   68%{transform:translateY(-4px) scale(1.01,.99)}
-  84%{transform:translateY(0) scale(1.05,.94)}}
+  84%{transform:translateY(0) scale(1.04,.95)}}
 .d3[data-mood="happy"] .d3-fig{animation:dJump 1.15s ease-in-out infinite}
-.d3[data-mood="happy"] .d3-wing.wl{animation:dFlapL .5s ease-in-out infinite alternate}
-.d3[data-mood="happy"] .d3-wing.wr{animation:dFlapR .5s ease-in-out infinite alternate}
-@keyframes dFlapL{from{transform:translateZ(var(--z)) rotate(4deg)}to{transform:translateZ(var(--z)) rotate(-34deg)}}
-@keyframes dFlapR{from{transform:translateZ(var(--z)) scaleX(-1) rotate(4deg)}to{transform:translateZ(var(--z)) scaleX(-1) rotate(-34deg)}}
-.d3[data-mood="happy"] .d3-tail{animation:dWag .4s ease-in-out infinite alternate}
-@keyframes dWag{from{transform:translateZ(var(--z)) rotate(-10deg)}to{transform:translateZ(var(--z)) rotate(14deg)}}
 .d3[data-mood="happy"] .d3-pennant{animation:dWave .65s ease-in-out infinite}
 @keyframes dWave{0%,100%{transform:rotateY(0) skewY(0)}50%{transform:rotateY(-52deg) skewY(6deg)}}
 @keyframes dFlag{0%,100%{transform:translateZ(var(--z)) rotate(0)}50%{transform:translateZ(var(--z)) rotate(-6deg)}}
-.d3[data-mood="sad"] .d3-fig{animation:dSulk 3.2s ease-in-out infinite}
-@keyframes dSulk{0%,100%{transform:translateY(3px) rotate(-1.6deg)}50%{transform:translateY(6px) rotate(1.6deg)}}
-.d3[data-mood="sad"] .d3-head{animation:dDroop 3.2s ease-in-out infinite}
-@keyframes dDroop{0%,100%{transform:translateZ(var(--z)) rotate(8deg) translateY(4px)}50%{transform:translateZ(var(--z)) rotate(10deg) translateY(6px)}}
-.d3[data-mood="sad"] .d3-wing.wl{animation:none;transform:translateZ(var(--z)) rotate(34deg)}
-.d3[data-mood="sad"] .d3-wing.wr{animation:none;transform:translateZ(var(--z)) scaleX(-1) rotate(34deg)}
-.d3[data-mood="sad"] .d3-tail{animation:none;transform:translateZ(var(--z)) rotate(18deg)}
-.d3[data-mood="sad"] .d3-eye{transform:translateZ(var(--z)) scaleY(.6)}
+.d3[data-mood="sad"] .d3-fig{animation:dSulk 3.4s ease-in-out infinite}
+@keyframes dSulk{0%,100%{transform:translateY(3px) rotate(-2deg)}50%{transform:translateY(6px) rotate(2deg)}}
 @keyframes dTear{0%{opacity:0;transform:translateZ(var(--z)) translateY(0) scale(.9)}18%{opacity:1}
   100%{opacity:0;transform:translateZ(var(--z)) translateY(38px) scale(1.05)}}
-@keyframes dEggWob{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
-@keyframes dEggHop{0%,100%{transform:translateY(0) rotate(-2deg)}45%{transform:translateY(-22px) rotate(4deg)}70%{transform:translateY(0) scale(1.05,.94)}}
-@keyframes dSwayI{0%,100%{transform:translateZ(var(--z)) rotate(-6deg)}50%{transform:translateZ(var(--z)) rotate(8deg)}}
-@keyframes dCrown{0%,100%{transform:translateZ(var(--z)) translateY(0)}50%{transform:translateZ(var(--z)) translateY(-4px)}}
 @keyframes dSpark{0%,100%{opacity:.35;transform:translateZ(var(--z)) scale(.85)}50%{opacity:1;transform:translateZ(var(--z)) scale(1.15)}}
 @keyframes dConf{0%{opacity:0;transform:translateZ(var(--z)) translateY(-8px) rotate(0)}15%{opacity:1}
   100%{opacity:0;transform:translateZ(var(--z)) translateY(120px) rotate(320deg)}}
@@ -2374,8 +2310,6 @@ function dragon3D(tier, mood, extraClass, bubbleText) {
   const s = Math.max(0, Math.min(7, tier | 0));
   const m = mood === 'happy' || mood === 'sad' ? mood : 'idle';
   const hat = outfitEmoji('hat'), mask = outfitEmoji('mask'), top = outfitEmoji('top');
-  const egg = s === 0;
-  const crown = s >= 5 ? '<i class="d3-crown">👑</i>' : '';
   const spark = s >= 5 ? '<i class="d3-spark s1">✨</i><i class="d3-spark s2">✦</i>' : '';
   const conf = m === 'happy'
     ? '<i class="d3-cf cf1"></i><i class="d3-cf cf2"></i><i class="d3-cf cf3"></i><i class="d3-cf cf4"></i>' : '';
@@ -2384,27 +2318,15 @@ function dragon3D(tier, mood, extraClass, bubbleText) {
   return `
   <div class="d3 ${extraClass || ''}" data-stage="${s}" data-mood="${m}" role="img" aria-label="${esc(label)}">
     <div class="d3-world">
-      <div class="d3-shadow"></div>
-      ${egg
-        ? `<div class="d3-egg"><i class="d3-shine"></i></div>`
-        : `<div class="d3-fig">
-        <div class="d3-tail"></div>
-        <div class="d3-wing wl"><i></i></div>
-        <div class="d3-wing wr"><i></i></div>
-        <div class="d3-leg l1"></div><div class="d3-leg l2"></div>
-        <div class="d3-body"><i class="d3-belly"></i>${top ? `<i class="d3-item d3-top">${top}</i>` : ''}</div>
-        <div class="d3-head">
-          <i class="d3-horn h1"></i><i class="d3-horn h2"></i>
-          <i class="d3-snout"></i>
-          <i class="d3-eye e1"></i><i class="d3-eye e2"></i>
-          ${mask ? `<i class="d3-item d3-mask">${mask}</i>` : ''}
-          ${hat ? `<i class="d3-item d3-hat">${hat}</i>` : ''}
-          ${crown}
-        </div>
+      <div class="d3-fig">
+        <div class="d3-photo"><img src="dragon/d${s}.jpg" alt="" width="512" height="512" draggable="false"></div>
+        ${hat ? `<i class="d3-item d3-hat">${hat}</i>` : ''}
+        ${mask ? `<i class="d3-item d3-mask">${mask}</i>` : ''}
+        ${top ? `<i class="d3-item d3-top">${top}</i>` : ''}
         <div class="d3-flag"><i class="d3-pole"></i><i class="d3-pennant"></i></div>
         <i class="d3-tear"></i>
         ${spark}${conf}
-      </div>`}
+      </div>
     </div>
     ${bubble}
   </div>`;

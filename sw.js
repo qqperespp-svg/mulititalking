@@ -1,12 +1,20 @@
 /* MultiTalking – service worker (cache-first app shell) */
-const CACHE = 'mulititalking-v17';
+const CACHE = 'mulititalking-v18';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
-  './icon-180.png'
+  './icon-180.png',
+  './dragon/d0.jpg',
+  './dragon/d1.jpg',
+  './dragon/d2.jpg',
+  './dragon/d3.jpg',
+  './dragon/d4.jpg',
+  './dragon/d5.jpg',
+  './dragon/d6.jpg',
+  './dragon/d7.jpg'
 ];
 
 self.addEventListener('install', (event) => {

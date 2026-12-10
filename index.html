@@ -3704,9 +3704,11 @@ function renderTranslate(q) {
     if (session.answered) return;
     const val = input.value;
     if (!val.trim()) { toast('Wpisz tłumaczenie'); input.focus(); return; }
-    /* B1: akcenty wymagane */
-    const cmp = session.lv >= 3 ? normStrict : norm;
-    const ok = cmp(val) === cmp(q.answerTarget);
+    /* B1: bez akcentów też przechodzi; akcenty wymagane tylko gdy wpisano któreś */
+    const hasAcc = /[áéíóúñü]/i.test(val);
+    const ok = (session.lv >= 3 && hasAcc)
+      ? normStrict(val) === normStrict(q.answerTarget)
+      : norm(val) === norm(q.answerTarget);
     recordResult(q, ok);
     input.disabled = true;
     $('#check-btn').disabled = true;
@@ -3867,9 +3869,11 @@ function renderGap(q) {
 /* pary:8 kafelkow,4 dopasowania; bez blokad — blad nie zatrzymuje gry */
 function renderMatch(q) {
   const body = $('#qbody');
-  const tiles = shuffle(q.pairs.flatMap((p, i) => [
-    { w: p.es, side: 'es', i }, { w: p.pl, side: 'pl', i }
-  ]));
+  /* lewa kolumna = same hiszpańskie, prawa = same polskie; kolejność osobno tasowana */
+  const esSide = shuffle(q.pairs.map((p, i) => ({ w: p.es, side: 'es', i })));
+  const plSide = shuffle(q.pairs.map((p, i) => ({ w: p.pl, side: 'pl', i })));
+  const tiles = [];
+  for (let k = 0; k < esSide.length; k++) tiles.push(esSide[k], plSide[k]);
   q._tiles = tiles; q._sel = null; q._done = new Set(); q._mis = 0; q._lock = false;
   body.innerHTML = `
     <p class="hint">Połącz pary 🇪🇸 ↔ 🇵🇱 — dotknij hiszpańskiego słowa, potem jego polskiego odpowiednika</p>

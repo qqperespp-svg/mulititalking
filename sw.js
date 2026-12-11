@@ -1,5 +1,5 @@
 /* MultiTalking – service worker (cache-first app shell) */
-const CACHE = 'mulititalking-v33';
+const CACHE = 'mulititalking-v34';
 const ASSETS = [
   './',
   './index.html',

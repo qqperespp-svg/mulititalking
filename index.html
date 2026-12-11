@@ -4125,17 +4125,22 @@ function skipQuestion() {
   nextQuestion();
 }
 
-/* 🔇 Tylko dla zadania ze dźwiękiem: podmiana na zadanie innego typu (nie listen) */
-function changeListenType() {
+/* 🔇/🗣️ Podmiana zadania ze słuchem lub mową na zadanie niewerbalne
+   (typ inny niż listen ORAZ speak — bez wpływu na punkty/statystyki) */
+function changeQuestionType(keepOut) {
   if (!session || session.answered) return;
   const cur = session.qs[session.i];
-  if (!cur || cur.type !== 'listen') return;
+  if (!cur || cur.type !== keepOut) return;
   const L = getLesson(session.lessonId);
-  const t = rnd(ALL_QTYPES.filter(x => x !== 'listen'));
+  const t = rnd(ALL_QTYPES.filter(x => x !== 'listen' && x !== 'speak'));
   session.qs[session.i] = freshQuestion(session.mode, L, t, cur.item.id, session.lv);
   renderPlay();
-  toast('🔇 Zmieniono na zadanie innego typu (bez dźwięku)');
+  toast(keepOut === 'listen'
+    ? '🔇 Zmieniono na zadanie niewerbalne (bez dźwięku i mowy)'
+    : '🗣️ Zmieniono na inne zadanie (bez mowy)');
 }
+function changeListenType() { changeQuestionType('listen'); }
+function changeSpeakType() { changeQuestionType('speak'); }
 
 function swapQuestion() {
   if (!session || session.answered || session.swaps >= MAX_SWAPS) return;
@@ -4850,6 +4855,7 @@ function renderSpeak(q) {
       <button class="listen" id="listen-btn" title="Odsłuchaj" aria-label="Odsłuchaj zdanie">🔊</button>
     </div>
     <p class="hint">${esc(q.item.pl)}</p>
+    <button class="btn ghost" id="type-btn" style="margin:2px 0 10px;padding:10px 16px;font-size:14.5px">🗣️ Zmień na inny typ zadania (bez mowy)</button>
     ${supported ? `
       <button class="mic" id="mic-btn" aria-label="Naciśnij i mów">🎙️<span>Naciśnij i mów</span></button>
       <p class="hint" style="margin-top:10px">Posłuchaj zdania, a potem powtórz je na głos</p>
@@ -4864,6 +4870,7 @@ function renderSpeak(q) {
   `;
 
   $('#listen-btn').addEventListener('click', () => speak(q.item.es));
+  $('#type-btn').addEventListener('click', changeSpeakType);
 
   const showSelfGrade = () => {
     if ($('#self-ok')) return;

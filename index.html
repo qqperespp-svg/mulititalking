@@ -3933,8 +3933,8 @@ function evaluateDifficulty() {
     const lv = state.diff.levels[m] || 1;
     const acc = r.length >= 20 ? r.reduce((a, b) => a + b, 0) / r.length : null;
     /* awans dopiero po przerobieniu CAŁEGO materiału poziomu (≥1 poprawna
-       odpowiedź na każde hasło/zdanie trybu) i skuteczności ≥70% */
-    if (lv < MAX_LV && acc !== null && acc >= 0.7 && coverage(m, lv) >= 1) {
+       odpowiedź na każde hasło/zdanie trybu) i skuteczności ≥80% */
+    if (lv < MAX_LV && acc !== null && acc >= 0.8 && coverage(m, lv) >= 1) {
       if (state.diff.lock) { lockedHit = true; return; }
       state.diff.levels[m] = lv + 1;
       state.diff.recents[m] = [];
@@ -4522,7 +4522,7 @@ function renderHome() {
       <div class="dtext">
         <b>Poziom trudności wg trybu</b>
         <div class="dminis">${MODE_KEYS.map(m => `<span class="dmini" data-m="${m}" role="button" style="cursor:pointer" title="${esc(diffTitle(m))} — kliknij, aby ustawić poziom">${MODES[m].icon}<i class="${DIFFS[modeLv(m)].color}">${DIFFS[modeLv(m)].code}</i></span>`).join('')}</div>
-        <span>Awans po przerobieniu całego materiału poziomu i ≥70% skuteczności. ${state.diff.lock ? '🔒 Awans zablokowany.' : ''} Kliknij chip, aby ustawić poziom ręcznie.</span>
+        <span>Awans po przerobieniu całego materiału poziomu i ≥80% skuteczności. ${state.diff.lock ? '🔒 Awans zablokowany.' : ''} Kliknij chip, aby ustawić poziom ręcznie.</span>
       </div>
       <button class="switch ${state.diff.lock ? 'on' : ''}" id="diff-lock" role="switch"
         aria-checked="${state.diff.lock}" aria-label="Zablokuj awans trudności"
@@ -5154,7 +5154,7 @@ function renderResult() {
   } else if (chKey && session.diffChanges[chKey] === 'down') {
     setTimeout(() => toast(`💪 Skuteczność w trybie ${MODES[chKey].icon} spadła — poziom: ${DIFFS[state.diff.levels[chKey]].code}. Potrenuj spokojnie!`), 1400);
   } else if (session.lockedHit) {
-    setTimeout(() => toast('🎯 Komplet materiału i ≥70% skuteczności! 🔒 Awans zablokowany — odblokuj na ekranie głównym, aby awansować.'), 1400);
+    setTimeout(() => toast('🎯 Komplet materiału i ≥80% skuteczności! 🔒 Awans zablokowany — odblokuj na ekranie głównym, aby awansować.'), 1400);
   }
 }
 
@@ -5338,7 +5338,7 @@ function renderProgress() {
     </div>
     <div class="diffinfo">
       <b>Najwyższy poziom: ${DIFFS[maxLv()].code} · ${esc(DIFFS[maxLv()].name)} (XP ×${DIFFS[maxLv()].mult})</b><br>
-      Awans dopiero po <b>przerobieniu całego materiału</b> z aktualnego poziomu (100% haseł i zdań trybu) oraz <b>20 ostatnich odpowiedzi</b> ze średnią <b>≥70%</b>. Spadek poniżej <b>55%</b>.<br>
+      Awans dopiero po <b>przerobieniu całego materiału</b> z aktualnego poziomu (100% haseł i zdań trybu) oraz <b>20 ostatnich odpowiedzi</b> ze średnią <b>≥80%</b>. Spadek poniżej <b>55%</b>.<br>
       Kliknij chip trybu powyżej, aby ustawić poziom ręcznie (📌) albo wrócić do trybu AUTO.<br>
       ${state.diff.lock ? '🔒 <b>Awans zablokowany</b> — zadania zostają na aktualnych poziomach.' : '🔓 Awans automatyczny aktywny — przełącznik u góry pozwala go zablokować.'}
     </div>

@@ -3212,6 +3212,43 @@ function similarity(a, b) {
   return 2 * matches / (A.length + B.length);
 }
 
+/* dodatkowe akceptowane odpowiedzi — warianty grzecznościowe (ty/pan/pani)
+   i inne poprawne sposoby sformułowania; klucz = tekst ES pytania,
+   porównanie po norm()/normStrict() tak jak odpowiedź główna */
+const ALT_ANSWERS = {
+  'Buenos días, ¿cómo estás?': ['dzień dobry, jak się pan ma', 'dzień dobry, jak się pani ma',
+    'buenos días, cómo está', 'buenos días, cómo está usted'],
+  'No entiendo, puedes repetir': ['nie rozumiem, może pan powtórzyć', 'nie rozumiem, może pani powtórzyć',
+    'no entiendo, puede repetir', 'no entiendo, puede usted repetir'],
+  '¿Puedes ayudarme?': ['czy może mi pan pomóc', 'czy może mi pani pomóc',
+    'puede ayudarme', 'puede usted ayudarme'],
+  '¿Cómo estás?': ['jak się pan ma', 'jak się pani ma', 'cómo está', 'cómo está usted'],
+  '¿Cómo te llamas?': ['jak się nazywasz', 'jak się pan nazywa', 'jak się pani nazywa',
+    'jak ma na imię', 'cómo se llama'],
+  '¿Puede repetir?': ['czy możesz powtórzyć', 'czy powtórzysz', 'czy może pani powtórzyć',
+    'puedes repetir'],
+  '¿Habla inglés?': ['czy mówisz po angielsku', 'czy mówi pani po angielsku',
+    'czy mówi po angielsku', 'czy rozmawiasz po angielsku', 'hablas inglés'],
+  '¿Me puedes llamar?': ['czy może pan do mnie zadzwonić', 'czy może pani do mnie zadzwonić',
+    'me puede llamar'],
+  '¿Puede hablar más despacio?': ['możesz mówić wolniej', 'może pani mówić wolniej',
+    'mów wolniej', 'puedes hablar más despacio'],
+  '¿Me puede ayudar?': ['możesz mi pomóc', 'może pani mi pomóc', 'czy możesz mi pomóc',
+    'me puedes ayudar'],
+  '¿Puede escribirlo?': ['możesz to napisać', 'może pani to napisać', 'czy możesz to napisać',
+    'puedes escribirlo'],
+  '¿Me lo repite?': ['powtórzysz to', 'powtórz to', 'powtórzy pani to', 'me lo repites']
+};
+
+/* sprawdzenie tłumaczenia: odpowiedź główna + warianty z ALT_ANSWERS */
+function translateOk(q, val) {
+  const hasAcc = /[áéíóúñü]/i.test(val);
+  const cmp = (session && session.lv >= 3 && hasAcc) ? normStrict : norm;
+  if (cmp(val) === cmp(q.answerTarget)) return true;
+  const alts = ALT_ANSWERS[q.item && q.item.es];
+  return !!alts && alts.some(a => cmp(a) === cmp(val));
+}
+
 function isoDate(d) {
   const p = (n) => (n < 10 ? '0' : '') + n;
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
@@ -4826,11 +4863,9 @@ function renderTranslate(q) {
     if (session.answered) return;
     const val = input.value;
     if (!val.trim()) { toast('Wpisz tłumaczenie'); input.focus(); return; }
-    /* B1: bez akcentów też przechodzi; akcenty wymagane tylko gdy wpisano któreś */
-    const hasAcc = /[áéíóúñü]/i.test(val);
-    const ok = (session.lv >= 3 && hasAcc)
-      ? normStrict(val) === normStrict(q.answerTarget)
-      : norm(val) === norm(q.answerTarget);
+    /* B1: bez akcentów też przechodzi; akcenty wymagane tylko gdy wpisano któreś;
+       dodatkowo akceptowane warianty grzecznościowe (ALT_ANSWERS) */
+    const ok = translateOk(q, val);
     recordResult(q, ok);
     input.disabled = true;
     $('#check-btn').disabled = true;

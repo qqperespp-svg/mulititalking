@@ -805,6 +805,16 @@ html[data-theme="dark"] .syncpill.wait{color:#ffb84d}
   border-radius:var(--r);padding:12px 14px;margin-top:8px}
 .wpreview .winfo b{font-size:15px}
 .wpreview .winfo div{font-size:12.5px;opacity:.78;margin-top:3px}
+/* ===== 👶 tryb dziecięcy: duże, proste, czytelne ===== */
+#kids-btn.on{background:rgba(255,159,67,.30);box-shadow:inset 0 0 0 2px #ff9f43;border-radius:12px}
+body.kids{font-size:1.12em}
+body.kids .btn,body.kids .opt,body.kids .btn-chip,body.kids .iconbtn,body.kids .tts,
+body.kids .navbtn{min-height:56px}
+body.kids .prompt{font-size:1.6em;line-height:1.35}
+body.kids .meta,body.kids .hint,body.kids .fbline,body.kids .cardsub,body.kids .resline{font-size:1.04em}
+body.kids .mascot{font-size:2.5em}
+body.kids .diffbar,body.kids .diff-section,body.kids #hud-diff,body.kids #diff-lock{display:none!important}
+body.kids #auth-btn,body.kids #sync-pill{display:none!important}
 </style>
 <script>
 /* wczesne ustawienie motywu — bez migotania */
@@ -827,6 +837,8 @@ html[data-theme="dark"] .syncpill.wait{color:#ffb84d}
       <span class="pill diff d1" id="hud-diff" title="Poziom trudności wg trybu">A1</span>
       <span class="pill syncpill" id="sync-pill" hidden title="Status synchronizacji"></span>
       <button class="iconbtn" id="auth-btn" aria-label="Konto i synchronizacja" title="Zaloguj się, aby zapisywać postępy w chmurze">👤</button>
+      <button class="iconbtn" id="lang-btn" aria-label="Zmień kierunek nauki" title="Język / kierunek">🇵🇱</button>
+      <button class="iconbtn" id="kids-btn" aria-label="Tryb dziecięcy" title="Tryb dziecięcy">👶</button>
       <button class="iconbtn" id="sfx-btn" aria-label="Włącz lub wyłącz dźwięki" title="Dźwięki">🔊</button>
       <button class="iconbtn" id="theme-btn" aria-label="Zmień motyw jasny/ciemny" title="Zmień motyw">🌙</button>
       <span class="pill" id="pill-streak" title="Seria dni">🔥 <b id="hud-streak">0</b></span>
@@ -2613,6 +2625,8 @@ const MODES = {
 };
 const MODE_KEYS = Object.keys(MODES);
 const SESSION_LEN = 10;
+const KIDS_TYPES = ['choice', 'order', 'listen', 'match', 'gap']; /* 👶 bez pisania i mowy */
+const KIDS_LEN = 5;
 const MAX_SWAPS = 2;
 const KOMBI_TYPES = ['choice', 'order', 'translate', 'speak'];
 function kombiOn() { return KOMBI_TYPES.filter(t => (state.kombiTypes || {})[t] !== false); }
@@ -2688,11 +2702,11 @@ function coverage(m, lv) {
 }
 function diffTitle(m) {
   const lv = modeLv(m);
-  const pin = (state.diff.fixed && state.diff.fixed[m]) ? ' · 📌 ręcznie' : '';
-  if (lv >= MAX_LV) return MODES[m].title + ' · 🏆 najwyższy poziom' + pin;
+  const pin = (state.diff.fixed && state.diff.fixed[m]) ? t(' · 📌 ręcznie') : '';
+  if (lv >= MAX_LV) return t(MODES[m].title) + ' · 🏆 ' + t('najwyższy poziom') + pin;
   const cov = Math.round(coverage(m, lv) * 100);
   const ra = recentAcc(m);
-  return MODES[m].title + ` · materiał ${cov}%` + (ra !== null ? ` · skut. ${Math.round(ra * 100)}%` : '') + pin;
+  return t(MODES[m].title) + ` · ${t('materiał')} ${cov}%` + (ra !== null ? ` · ${t('skut.')} ${Math.round(ra * 100)}%` : '') + pin;
 }
 function setLevelManual(m, lv) {
   state.diff.levels[m] = lv;
@@ -2700,13 +2714,13 @@ function setLevelManual(m, lv) {
   state.diff.fixed[m] = true;
   saveState();
   updateHud();
-  toast(`📌 ${MODES[m].icon} ${MODES[m].title}: poziom ${DIFFS[lv].code} ustalony ręcznie — bez automatycznych zmian`);
+  toast(`📌 ${MODES[m].icon} ${t(MODES[m].title)}: ${t('poziom')} ${DIFFS[lv].code} ${t('ustalony ręcznie — bez automatycznych zmian')}`);
 }
 function setLevelAuto(m) {
   state.diff.fixed[m] = false;
   saveState();
   updateHud();
-  toast(`🔄 ${MODES[m].icon} ${MODES[m].title}: wraca tryb automatyczny`);
+  toast(`🔄 ${MODES[m].icon} ${t(MODES[m].title)}: ${t('wraca tryb automatyczny')}`);
 }
 function levelPickerOverlay(m) {
   const ov = document.createElement('div');
@@ -2717,14 +2731,14 @@ function levelPickerOverlay(m) {
     ov.innerHTML = `
       <div class="panel">
         <div class="big">${MODES[m].icon}</div>
-        <h2>Poziom: ${esc(MODES[m].title)}</h2>
-        <p class="sub" style="margin:-2px 0 12px">${fixed ? '📌 Ustawiony ręcznie — poziom nie zmieni się sam' : '🔄 Tryb automatyczny — poziom dostosowuje się do Twoich wyników'}</p>
+        <h2>${t('Poziom:')} ${esc(t(MODES[m].title))}</h2>
+        <p class="sub" style="margin:-2px 0 12px">${fixed ? t('📌 Ustawiony ręcznie — poziom nie zmieni się sam') : t('🔄 Tryb automatyczny — poziom dostosowuje się do Twoich wyników')}</p>
         <div class="lvrow">
           ${DIFF_LEVELS.map(n => `<button class="lvbtn ${lv === n ? 'on' : ''}" data-lv="${n}">${DIFFS[n].code}</button>`).join('')}
           <button class="lvbtn auto ${!fixed ? 'on' : ''}" data-lv="0">AUTO</button>
         </div>
-        <p class="tiny" style="text-align:center;margin-top:12px">${DIFF_LEVELS.map(n => DIFFS[n].code).join(' / ')} — ustala poziom na stałe (📌). AUTO — automatyczna regulacja: awans po przerobieniu całego materiału i20 dobrych odpowiedziach, spadek przy słabych wynikach.</p>
-        <button class="btn ghost wide" id="lp-close" style="margin-top:10px">Zamknij</button>
+        <p class="tiny" style="text-align:center;margin-top:12px">${DIFF_LEVELS.map(n => DIFFS[n].code).join(' / ')} ${t('— ustala poziom na stałe (📌). AUTO — automatyczna regulacja: awans po przerobieniu całego materiału i20 dobrych odpowiedziach, spadek przy słabych wynikach.')}</p>
+        <button class="btn ghost wide" id="lp-close" style="margin-top:10px">${t('Zamknij')}</button>
       </div>`;
     ov.querySelectorAll('.lvbtn').forEach(b => b.addEventListener('click', () => {
       const n = +b.dataset.lv;
@@ -2751,6 +2765,8 @@ function freshState() {
     quests: { day: null, list: [] },
     league: { tier: 0, week: null, rank: null, moved: 0 },
     goal: 30, dayXp: 0, dayDate: null, goalHit: '', goalDays: 0, perfects: 0, sfx: true,
+    learn: 'es', /* kierunek: 'es' = hiszpański dla Polaka (UI 🇵🇱), 'pl' = polski dla Hiszpana (UI 🇪🇸) */
+    kids: false, /* 👶 tryb dziecięcy */
     week: null, weekXp: 0,
     outfit: { hat: null, mask: null, top: null },
     diff: { levels: { choice: 1, order: 1, translate: 1, speak: 1, kombi: 1 },
@@ -2777,6 +2793,8 @@ function loadState() {
           legendary: (s.path.legendary && typeof s.path.legendary === 'object') ? s.path.legendary : {} }
       : seedPath(base.items);
     base.goal = s.goal || 30;
+    base.learn = s.learn === 'pl' ? 'pl' : 'es';
+    base.kids = !!s.kids;
     base.dayXp = s.dayXp || 0;
     base.dayDate = s.dayDate || null;
     base.goalHit = s.goalHit || '';
@@ -2819,6 +2837,537 @@ function loadState() {
     return memoryState || freshState();
   }
 }
+
+/* ===== 🌐 kierunek nauki + 👶 tryb dziecięcy (v36) ===== */
+const learnPL = () => state.learn === 'pl';         /* true: Hiszpan uczy się polskiego */
+const uiES = () => state.learn === 'pl';            /* hiszpański UI, gdy uczysz się polskiego */
+const tgtText = (it) => learnPL() ? it.pl : it.es;  /* tekst w języku UCZONYM */
+const natText = (it) => learnPL() ? it.es : it.pl;  /* tekst w języku OJCZYSTYM */
+const ES_MAP = {
+  /* — dane — */
+  "Wybór odpowiedzi": "Opción de respuesta",
+  "Wybierz poprawne tłumaczenie spośród czterech odpowiedzi": "Elige la traducción correcta entre cuatro opciones",
+  "Układanie słów": "Ordenar palabras",
+  "Ułóż hiszpańskie zdanie z rozrzuconych słów": "Ordena la frase con las palabras mezcladas",
+  "Tłumaczenie": "Traducción",
+  "Wpisz tłumaczenie słowa lub zdania": "Escribe la traducción de la palabra o frase",
+  "Wymowa": "Pronunciación",
+  "Posłuchaj zdania i powtórz je do mikrofonu": "Escucha la frase y repítela al micrófono",
+  "Lekcja kombinacyjna": "Lección combinada",
+  "Wszystkie tryby w jednej sesji — jak na prawdziwej lekcji": "Todos los modos en una sesión — como en una clase de verdad",
+  "Podstawy": "Fundamentos",
+  "Warsztat": "Taller",
+  "BHP i metal": "Seguridad y metal",
+  "Logistyka": "Logística",
+  "Podstawowy": "Básico",
+  "Średni": "Intermedio",
+  "Zaawansowany": "Avanzado",
+  "Zaawansowany+": "Avanzado+",
+  "Biegły": "Avanzado alto",
+  "Mistrzowski": "Dominio",
+  "Krótkie hasła, łagodne podpowiedzi, rozpoznawanie znaczenia": "Frases cortas, pistas suaves, reconocer el significado",
+  "Dłuższe zdania, podobne dystraktory, wymagana poprawna wymowa": "Frases más largas, distractores parecidos, pronunciación correcta",
+  "Pełne zdania, akcenty wymagane, wysoki próg rozpoznawania mowy": "Frases completas, acentos obligatorios, alto umbral de reconocimiento de voz",
+  "Długie zdania techniczne, ciasne dystraktory, pełna składnia": "Frases técnicas largas, distractores difíciles, sintaxis completa",
+  "Materiał najwyższych poziomów, mowa na pełnym progu, brak taryfy": "Material de los niveles más altos, voz al umbral máximo, sin margen",
+  "Wszystko naraz: najdłuższe formy, akcenty, maksymalny próg mowy": "Todo a la vez: formas más largas, acentos, umbral máximo de voz",
+  "Jajo": "Huevo",
+  "Zacznij od pierwszej sesji — poznaj swoją postać!": "Empieza con tu primera sesión — ¡conoce a tu personaje!",
+  "Pisklak": "Pollito",
+  "Pierwszy dzień serii! Jutro urośniesz.": "¡Primer día de racha! Mañana crecerás.",
+  "Młoda papużka": "Loro joven",
+  "Rozwijasz się świetnie — nie przerywaj serii!": "¡Vas genial — no rompas la racha!",
+  "Papuga": "Loro",
+  "Tydzień z rzędu — ¡muy bien! Trzymaj tempo.": "Una semana seguida — ¡muy bien! Mantén el ritmo.",
+  "Złota papużka": "Loro dorado",
+  "Dwa tygodnie regularności. Jesteś w formie!": "Dos semanas de constancia. ¡Estás en forma!",
+  "Legenda 🏆": "Leyenda 🏆",
+  "Miesiąc bez przerwy — mistrz hiszpańskiego!": "Un mes sin parar — ¡maestro del español!",
+  "Wirtuoz 🌟": "Virtuoso 🌟",
+  "Dwa miesiące bez przerwy — absolutny szczyt!": "Dos meses sin parar — ¡la cima absoluta!",
+  "Nieśmiertelny ✨": "Inmortal ✨",
+  "Sto dni z rzędu — legenda na zawsze!": "¡Cien días seguidos — leyenda para siempre!",
+  "Mały smok": "Dragón pequeño",
+  "Młody smok": "Dragón joven",
+  "Smok": "Dragón",
+  "Smok wojownik": "Dragón guerrero",
+  "Brązowa": "Bronce",
+  "Srebrna": "Plata",
+  "Złota": "Oro",
+  "Platynowa": "Platino",
+  "Diamentowa": "Diamante",
+  "Najważniejsze słowa i zwroty na co dzień": "Palabras y frases esenciales del día a día",
+  "Codzienne zwroty": "Frases cotidianas",
+  "Pytania, prośby i zwroty na co dzień": "Preguntas, peticiones y frases de cada día",
+  "Liczby i czas": "Números y tiempo",
+  "Liczby, dni, miesiące i pory roku": "Números, días, meses y estaciones del año",
+  "Życie codzienne": "Vida cotidiana",
+  "Dom, jedzenie, zakupy i transport": "Casa, comida, compras y transporte",
+  "Narzędzia i części": "Herramientas y piezas",
+  "Narzędzia ręczne, śruby i pomiary": "Herramientas manuales, tornillos y medidas",
+  "Utrzymanie ruchu": "Mantenimiento",
+  "Awarie, przeglądy, narzędzia i zmiany w zakładzie": "Averías, revisiones, herramienta y turnos en la planta",
+  "Elektryka i automatyka": "Electricidad y automatización",
+  "Prąd, przekaźniki, PLC i czujniki": "Corriente, relés, PLC y sensores",
+  "Hydraulika siłowa": "Hidráulica",
+  "Pompy, cylindry, zawory i ciśnienie": "Bombas, cilindros, válvulas y presión",
+  "Pneumatyka": "Neumática",
+  "Powietrze sprężone, sprężarki i siłowniki": "Aire comprimido, compresores y actuadores",
+  "BHP i bezpieczeństwo": "Seguridad laboral",
+  "Ochrona, wypadki i zasady w zakładzie": "Protección, accidentes y normas en la planta",
+  "Spawalnictwo i metal": "Soldadura y metal",
+  "Spawy, cięcie, blacha i stal": "Soldadura, corte, chapa y acero",
+  "Obróbka CNC": "Mecanizado CNC",
+  "Frezarki, programy, tolerancje i pomiary": "Fresadoras, programas, tolerancias y medidas",
+  "Magazyn i logistyka": "Almacén y logística",
+  "Palety, dostawy, inwentaryzacja i transport": "Palets, entregas, inventario y transporte",
+  "Wieże turbin wiatrowych": "Torres eólicas",
+  "Cięcie, spawanie, malowanie i montaż wież": "Corte, soldadura, pintura y montaje de torres",
+  "Pierwsza sesja": "Primera sesión",
+  "Ukończ pierwszą sesję": "Termina tu primera sesión",
+  "10 sesji": "10 sesiones",
+  "Ukończ 10 sesji": "Termina 10 sesiones",
+  "50 sesji": "50 sesiones",
+  "Ukończ 50 sesji": "Termina 50 sesiones",
+  "25 sesji": "25 sesiones",
+  "Ukończ 25 sesji": "Termina 25 sesiones",
+  "Seria 3 dni": "Racha de 3 días",
+  "Ćwicz przez 3 dni z rzędu": "Practica 3 días seguidos",
+  "Seria 7 dni": "Racha de 7 días",
+  "Ćwicz przez 7 dni z rzędu": "Practica 7 días seguidos",
+  "Seria 30 dni": "Racha de 30 días",
+  "Ćwicz przez 30 dni z rzędu": "Practica 30 días seguidos",
+  "Zdobądź 500 XP": "Consigue 500 XP",
+  "Zdobądź 2000 XP": "Consigue 2000 XP",
+  "Zdobądź 5000 XP": "Consigue 5000 XP",
+  "Cel dzienny": "Meta diaria",
+  "Osiągnij cel XP w jeden dzień": "Alcanza la meta de XP en un solo día",
+  "7 celów": "7 metas",
+  "Osiągnij cel dzienny 7 razy": "Alcanza la meta diaria 7 veces",
+  "Perfekcyjna sesja": "Sesión perfecta",
+  "Sesja bez ani jednego błędu": "Sesión sin un solo error",
+  "Odkrywca": "Explorador",
+  "Odblokuj 8 tematów": "Desbloquea 8 temas",
+  "Całe drzewo": "Todo el árbol",
+  "Odblokuj wszystkie tematy": "Desbloquea todos los temas",
+  "Mistrz słówek": "Maestro de palabras",
+  "Opanuj 100 haseł": "Domina 100 palabras",
+  "Nakrycia głowy": "Cabeza",
+  "Maski": "Máscaras",
+  "Stroje": "Ropa",
+  "Czapka cylindrowa": "Chistera",
+  "Ukończ 1. sesję": "Termina 1 sesión",
+  "Kask roboczy": "Casco de obra",
+  "Korona": "Corona",
+  "Sombrero": "Sombrero",
+  /* — interfejs: home — */
+  "Dzień dobry! Zaczynamy dziś naukę?": "¡Buenos días! ¿Empezamos hoy?",
+  "Miłego popołudnia! Pora poćwiczyć.": "Buenas tardes — ¡hora de practicar!",
+  "Dobry wieczór! Ostatnia dawka hiszpańskiego.": "Buenas noches — ¡última ronda de estudio!",
+  "Zainstaluj MultiTalking na telefonie": "Instala MultiTalking en tu teléfono",
+  "Zainstaluj": "Instalar",
+  "⚠️ Zrób dziś jedną sesję, żeby nie stracić serii!": "⚠️ Haz hoy una sesión para no perder la racha!",
+  "seria": "racha",
+  "Do etapu": "Para el etap",
+  "jeszcze": "faltan",
+  "dzień": "día",
+  "dni": "días",
+  "serii": "de racha",
+  "Najwyższy etap smoka osiągnięty! 🏆": "¡Alcanzaste el máximo etap del dragón! 🏆",
+  "Poziom XP": "Nivel XP",
+  "/100 do następnego": "/100 al siguiente",
+  "🎯 Cel dzienny": "🎯 Meta diaria",
+  "XP dziś": "XP hoy",
+  "Poziom trudności wg trybu": "Nivel de dificultad por modo",
+  "Awans po przerobieniu całego materiału poziomu i ≥80% skuteczności.": "Avanza solo tras cubrir todo el material del nivel y ≥80% de aciertos.",
+  "🔒 Awans zablokowany.": "🔒 Avance bloqueado.",
+  "Kliknij chip, aby ustawić poziom ręcznie.": "Toca un chip para fijar el nivel a mano.",
+  " — kliknij, aby ustawić poziom": " — toca para ajustar el nivel",
+  "Aktywność w ostatnich 7 dniach": "Actividad de los últimos 7 días",
+  "Zablokuj awans trudności": "Bloquear el avance de dificultad",
+  "Nie zwiększaj automatycznie poziomu trudności": "No subir el nivel de dificultad automáticamente",
+  "🔒 Najpierw ukończ poprzedni węzeł": "🔒 Primero termina el nodo anterior",
+  "🎁 +10 XP za codzienny cel!": "🎁 +10 XP por la meta diaria",
+  "🎯 Codzienne cele": "🎯 Metas diarias",
+  "odnawiają się co dzień": "se renuevan cada día",
+  "🎁 Odbierz": "🎁 Recoger",
+  "🌳 Ścieżka nauki": "🌳 Ruta de aprendizaje",
+  "Idź po kolei przez jednostki — każdy węzeł to jedna lekcja. Bez serc i limitów: ucz się ile chcesz.": "Avanza unidad por unidad — cada nodo es una lección. Sin corazones ni límites: estudia lo que quieras.",
+  /* — nawigacja — */
+  "Trudności:": "Dificultad:",
+  " · awans zablokowany": " · avance bloqueado",
+  "Nauka": "Aprender",
+  "Postępy": "Progreso",
+  "Ligi": "Ligas",
+  /* — toggle toasty — */
+  "👶 Tryb dziecięcy: duże przyciski, czytanie na głos, łatwe pytania": "👶 Modo niños: botones grandes, lectura en voz alta, fáciles",
+  "🧒 Tryb dziecięcy wyłączony": "🧒 Modo niños desactivado",
+  /* — TTS / mowa — */
+  "Posłuchaj po polsku": "Escucha en polaco",
+  "Posłuchaj po hiszpańsku": "Escucha en español",
+  "Posłuchaj": "Escuchar",
+  "Twoja przeglądarka nie obsługuje lektora": "Tu navegador no admite lectura en voz alta",
+  "Nie udało się odtworzyć dźwięku": "No se pudo reproducir el sonido",
+  "Naciśnij i mów": "Pulsa y habla",
+  "Posłuchaj zdania, a potem powtórz je na głos": "Escucha la frase y luego repítela en voz alta",
+  /* — hinty zadań (oba kierunki) — */
+  "Jak to przetłumaczysz na polski?": "¿Cómo se traduce al polaco?",
+  "Wybierz tłumaczenie po hiszpańsku": "Elige la traducción al español",
+  "Przetłumacz na hiszpańsku": "Traduce al español",
+  "Przetłumacz na polsko": "Traduce al polaco",
+  "Ułóż po polsku — dotknij słów w dobrej kolejności": "Ordena en polaco — toca las palabras en el orden correcto",
+  "Ułóż po hiszpańsku — dotknij słów w dobrej kolejności": "Ordena en español — toca las palabras en el orden correcto",
+  "🔀 część słów to zmyłki": "🔀 hay palabras de relleno",
+  "Uzupełnij lukę w zdaniu po polsku": "Completa el hueco de la frase en polaco",
+  "Uzupełnij lukę w zdaniu po hiszpańsku": "Completa el hueco de la frase en español",
+  "Posłuchaj i wybierz znaczenie po polsku": "Escucha y elige el significado en polaco",
+  "Posłuchaj i wybierz znaczenie po hiszpańsku": "Escucha y elige el significado en español",
+  "🔇 Zmień na inny typ zadania": "🔇 Cambiar a otro tipo de tarea",
+  "🗣️ Zmień na inny typ zadania (bez mowy)": "🗣️ Cambiar a otro tipo de tarea (sin voz)",
+  /* — pętla gry — */
+  "pytanie": "pregunta",
+  "WYZWANIE": "RETO",
+  "💡 Podpowiedź": "💡 Pista",
+  "💡 Wyczerpano": "💡 Agotadas",
+  "⚔️ Bez podpowiedzi": "⚔️ Sin pistas",
+  "Zakończ sesję": "Terminar sesión",
+  /* — feedback — */
+  "✅ Dobrze!": "✅ ¡Bien!",
+  "❌ Błąd": "❌ Error",
+  "z podpowiedzią": "con pista",
+  "Poprawnie:": "Correcto:",
+  "Twoja odpowiedź:": "Tu respuesta:",
+  "Zobacz wynik ➜": "Ver resultado ➜",
+  "Dalej ➜": "Siguiente ➜",
+  /* — wynik — */
+  "poprawnych": "correctas",
+  "pominiętych": "omitidas",
+  "🔁 Jeszcze raz": "🔁 Repetir",
+  "🔀 Zmień tryb": "🔀 Cambiar modo",
+  "🏠 Strona główna": "🏠 Inicio",
+  "ujawniono parę": "pare revelada",
+  "odrzucono błędną odpowiedź": "respuesta incorrecta eliminada",
+  "Wszystkie błędne odpowiedzi już odrzucone": "Todas las respuestas incorrectas ya están eliminadas",
+  "słowo": "palabra",
+  "słowa": "palabras",
+  "słów": "palabras",
+  "zaczyna się na": "empieza por",
+  "pierwsze litery": "primeras letras",
+  "liter": "letras",
+  "Powtórz wolno": "Repite despacio",
+  "posłuchaj wolniej": "escucha más despacio",
+  "Jednostka": "Unidad",
+  "Przewodnik jednostki": "Guía de la unidad",
+  "poziom legendarny": "nivel legendario",
+  "Życie codzienne": "Vida cotidiana",
+  "Narzędzia i części": "Herramientas y piezas",
+  "Hydraulika siłowa": "Hidráulica",
+  "BHP i bezpieczeństwo": "Seguridad laboral",
+  "Obróbka CNC": "Mecanizado CNC",
+  "Wieże turbin wiatrowych": "Torres eólicas",
+  "Pierwszy dzień serii! Jutro urośniesz.": "¡Primer día de racha! Mañana crecerás.",
+  "Rozwijasz się świetnie — nie przerywaj serii!": "¡Vas genial — no interrumpas la racha!",
+  "Tydzień z rzędu — ¡muy bien! Trzymaj tempo.": "Una semana seguida — ¡muy bien! Mantén el ritmo.",
+  "Dwa tygodnie regularności. Jesteś w formie!": "Dos semanas de constancia. ¡Estás en forma!",
+  "Miesiąc bez przerwy — mistrz hiszpańskiego!": "Un mes sin parar — ¡maestro del español!",
+  "Dwa miesiące bez przerwy — absolutny szczyt!": "Dos meses sin parar — ¡la cima absoluta!",
+  "Sto dni z rzędu — legenda na zawsze!": "¡Cien días seguidos — leyenda para siempre!",
+  "⚠️ Zrób dziś jedną sesję, żeby nie stracić serii!": "⚠️ ¡Haz hoy una sesión para no perder la racha!",
+  "Czapka studencka": "Gorro de estudiante",
+  "Hełm": "Yelmo",
+  "Okulary": "Gafas",
+  "Maska wenecka": "Máscara veneciana",
+  "Wampir": "Vampiro",
+  "Robot": "Robot",
+  "Ninja": "Ninja",
+  "Szalik": "Bufanda",
+  "Kamizelka BHP": "Chaleco de seguridad",
+  "Fartuch kucharza": "Delantal de cocina",
+  "Peleryna superbohatera": "Capa de superhéroe",
+  "Sweter babci": "Suéter de la abuela",
+  "Kimono": "Kimono",
+  "10 celów dziennych": "10 metas diarias",
+  "200 poprawnych wyborów": "200 aciertos de opción",
+  "5 celów dziennych": "5 metas diarias",
+  "Opanuj 250 haseł": "Domina 250 palabras",
+  "100 poprawnych wypowiedzi 🎤": "100 aciertos de 🎤",
+  "3 sesje perfekcyjne": "3 sesiones perfectas",
+  "Sesja perfekcyjna": "Sesión perfecta",
+  " — kliknij, aby zdjąć": " — toca para quitar",
+  " — kliknij, aby założyć": " — toca para ponerse",
+  "Powtórka sekcji": "Repaso de la sección",
+  ", zablokowana": ", bloqueada",
+  "— ustala poziom na stałe (📌). AUTO — automatyczna regulacja: awans po przerobieniu całego materiału i20 dobrych odpowiedziach, spadek przy słabych wynikach.": "— fija el nivel de forma permanente (📌). AUTO — regulación automática: avance tras cubrir todo el material con 20 buenas respuestas, caída con malos resultados.",
+  "Powtórka:": "Repaso:",
+  "Seria 14 dni": "Racha de 14 días",
+  "Ćwicz przez 14 dni z rzędu": "Practica 14 días seguidos",
+  "Seria 60 dni": "Racha de 60 días",
+  "Ćwicz przez 60 dni z rzędu": "Practica 60 días seguidos",
+  "Zdobądź 1000 XP": "Consigue 1000 XP",
+  "Zdobądź 10000 XP": "Consigue 10000 XP",
+  "30 celów": "30 metas",
+  "Osiągnij cel dzienny 30 razy": "Alcanza la meta diaria 30 veces",
+  "5 perfekcyjnych": "5 perfectas",
+  "5 sesji bez ani jednego błędu": "5 sesiones sin un solo error",
+  "500 opanowanych": "500 dominadas",
+  "Opanuj 500 haseł": "Domina 500 palabras",
+  "Mówca": "Hablante",
+  "100 poprawnych wypowiedzi w trybie 🎤": "100 respuestas correctas en el modo 🎤",
+  "Celny strzelec": "Tirador certero",
+  "200 poprawnych odpowiedzi w trybie 🎯": "200 respuestas correctas en el modo 🎯",
+  "Stylówka": "Estilo",
+  "Odblokuj 3 elementy garderoby": "Desbloquea 3 prendas del armario",
+  "Pełny strój": "Traje completo",
+  "Załóż nakrycie, maskę i strój naraz": "Ponte gorro, máscara y ropa a la vez",
+  "Kolekcjoner": "Coleccionista",
+  "Odblokuj wszystkie elementy szafy": "Desbloquea todos los elementos del armario",
+  "Świetna robota! 🎉": "¡Buen trabajo! 🎉",
+  "Smok tańczy z radości! 🐉": "¡El dragón baila de alegría! 🐉",
+  "Nic się nie stało — każdy trening to postęp! 💪": "¡No pasa nada — cada entrenamiento es un avance! 💪",
+  "Następna sesja pójdzie lepiej. Jestem z Tobą! 🐉": "¡La próxima sesión irá mejor! ¡Estoy contigo! 🐉",
+  "Błędy to paliwo. Spróbujmy jeszcze raz! 🔥": "Los errores son combustible. ¡Intentémoslo otra vez! 🔥",
+  "Zaloguj się, aby zobaczyć ranking tygodnia z kontem.": "Inicia sesión para ver la clasificación semanal con tu cuenta.",
+  "Zaloguj się, aby rywalizować z innymi i awansować między ligami.": "Inicia sesión para competir con otros y ascender de liga.",
+  "Ty (offline)": "Tú (sin conexión)",
+  "Sprawdzanie połączenia…": "Comprobando conexión…",
+  "Ładowanie rankingu…": "Cargando clasificación…",
+  "🗑️ Zeruj postęp i zacznij od nowa": "🗑️ Borrar progreso y empezar de cero",
+  "Na pewno usunąć cały postęp (XP, serię, trudność, statystyki, rozwój postaci)? Tej operacji nie da się cofnąć.": "¿Seguro que quieres borrar todo el progreso (XP, racha, dificultad, estadísticas, personaje)? Esto no se puede deshacer.",
+  "Mapa aktywności": "Mapa de actividad",
+  "Odsłuchaj": "Escuchar",
+  "Odsłuchaj zdanie": "Escuchar la frase",
+  "Naciśnij i mów": "Pulsa y habla",
+  "Mieszana powtórka całego materiału sekcji": "Repaso mezclado de todo el material de la sección",
+  "najwyższy poziom": "nivel máximo",
+  "materiał": "material",
+  "skut.": "prec.",
+  " · 📌 ręcznie": " · 📌 manual",
+  "Zaloguj się, aby zapisywać postępy w chmurze": "Inicia sesión para guardar el progreso en la nube",
+  "Konto i chmura": "Cuenta y nube",
+  "Dźwięki": "Sonido",
+  "Włącz lub wyłącz dźwięki": "Activar o desactivar sonido",
+  "Zmień motyw": "Cambiar tema",
+  "Zmień motyw jasny/ciemny": "Cambiar tema claro/oscuro",
+  "Tryb dziecięcy: włączony": "Modo niños: activado",
+  "Tryb dziecięcy: wyłączony": "Modo niños: desactivado",
+  "Sesja wygasła — zaloguj się ponownie": "Sesión caducada — vuelve a iniciar sesión",
+  "☁️ Postęp wczytany z konta": "☁️ Progreso cargado de la cuenta",
+  "☁️ Konto utworzone — obecny postęp zapisany w chmurze": "☁️ Cuenta creada — el progreso actual está en la nube",
+  "☁️ Postęp zapisany na koncie": "☁️ Progreso guardado en la cuenta",
+  "☁️ Konto utworzone — postępy będą zapisywane w chmurze": "☁️ Cuenta creada — el progreso se guardará en la nube",
+  "☁️ Zalogowano — postępy zapisują się w chmurze": "☁️ Sesión iniciada — el progreso se guarda en la nube",
+  "Nie udało się zsynchronizować:": "No se pudo sincronizar:",
+  "Wylogowano — postęp pozostał na tym urządzeniu": "Sesión cerrada — el progreso sigue en este dispositivo",
+  "Brak połączenia z serwerem — spróbuj później": "Sin conexión con el servidor — inténtalo más tarde",
+  "Hasło musi mieć co najmniej 6 znaków": "La contraseña debe tener al menos 6 caracteres",
+  "Hasła nie są identyczne": "Las contraseñas no coinciden",
+  "Czekam…": "Esperando…",
+  "Nie udało się: ": "No se pudo: ",
+  "Nie udało się": "No se pudo",
+  "Nie udało się wgrać: ": "No se pudo subir: ",
+  "☁️ Użyto postępu z konta": "☁️ Se usó el progreso de la cuenta",
+  "🎯 Cel dzienny wykonany — odbierz nagrodę!": "🎯 ¡Meta diaria cumplida — recoge tu premio!",
+  "🔒 Najpierw ukończ część tej sekcji": "🔒 Primero termina una parte de esta sección",
+  "⚔️ Wyzwanie: bez podpowiedzi, XP ×2 — powodzenia!": "⚔️ Reto: sin pistas, XP ×2 — ¡buena suerte!",
+  "🏆 Nowa odznaka: ": "🏆 Nueva insignia: ",
+  "🏆 Nowa odznaka:": "🏆 Nueva insignia:",
+  "Wszystkie błędne odpowiedzi już odrzucone": "Todas las respuestas incorrectas ya descartadas",
+  "Brak kolejnego słowa do wstawienia": "No hay más palabras que insertar",
+  "wolne odtwarzanie": "reproducción lenta",
+  "Zostaw przynajmniej jeden tryb włączony": "Deja al menos un modo activo",
+  "🌀 Ustawienia kombi zapisane": "🌀 Configuración combinada guardada",
+  "🔒 Zostajesz na aktualnych poziomach trudności": "🔒 Te quedas en los niveles de dificultad actuales",
+  "🔓 Awans automatyczny włączony": "🔓 Avance automático activado",
+  "Nic nie usłyszałem — spróbuj jeszcze raz": "No oí nada — inténtalo otra vez",
+  "Nie udało się słuchać — oceń samodzielnie": "No se pudo escuchar — evalúa tú mismo",
+  "💪 Skuteczność w trybie": "💪 Precisión en el modo",
+  "spadła — poziom:": "bajó — nivel:",
+  "Potrenuj spokojnie!": "¡Entrena tranquilo!",
+  "🎯 Komplet materiału i ≥80% skuteczności! 🔒 Awans zablokowany — odblokuj na ekranie głównym, aby awansować.": "🎯 ¡Material completo y ≥80% de aciertos! 🔒 Avance bloqueado — desbloquéalo en la pantalla principal para subir.",
+  "🏆 Awans do ligi": "🏆 Ascenso a la liga",
+  "🧠 Brak trudnych słówek — graj dalej!": "🧠 ¡No hay palabras difíciles — sigue jugando!",
+  "Postęp wyzerowany": "Progreso restablecido",
+  "🎯 Cel dzienny:": "🎯 Meta diaria:",
+  "założone!": "¡puesta!",
+  "zjęte": "quitada",
+  "📡 Brak internetu — grasz dalej lokalnie, postępy zsynchronizują się automatycznie": "📡 Sin internet — sigues jugando en local, el progreso se sincronizará solo",
+  "☁️ Z powrotem online — synchronizuję…": "☁️ De nuevo en línea — sincronizando…",
+  "🔊 Dźwięki włączone": "🔊 Sonido activado",
+  "🔇 Dźwięki wyłączone": "🔇 Sonido desactivado",
+  "Jasny motyw ☀️": "Tema claro ☀️",
+  "Ciemny motyw 🌙": "Tema oscuro 🌙",
+  "poziom": "nivel",
+  "ustalony ręcznie — bez automatycznych zmian": "fijado a mano — sin cambios automáticos",
+  "wraca tryb automatyczny": "vuelve el modo automático",
+  "Zamknij": "Cerrar",
+  "Zaloguj się": "Iniciar sesión",
+  "Załóż konto": "Crear cuenta",
+  "Zaloguj": "Entrar",
+  "Utwórz konto": "Crear cuenta",
+  "adres e-mail": "dirección de correo",
+  "hasło (min. 6 znaków)": "contraseña (mín. 6 caracteres)",
+  "powtórz hasło": "repite la contraseña",
+  "Zakończ sesję, żeby zarządzać kontem": "Termina la sesión para gestionar la cuenta",
+  "Chmura nie jest skonfigurowana — backend czeka na klucz Neon": "La nube no está configurada — el backend espera la clave Neon",
+  "skuteczność": "precisión",
+  "dzień serii": "día de racha",
+  "dni serii": "días de racha",
+  "Dziś": "Hoy",
+  "Cel dzienny osiągnięty — jutro zaczynasz z czystym kontem!": "¡Meta diaria alcanzada — mañana empiezas con cuentas limpias!",
+  "Smok rośnie — seria przedłużona!": "¡El dragón crece — racha prolongada!",
+  "Trudność w trybie": "Dificultad en el modo",
+  "rośnie do": "sube a",
+  "🔁 Do powtórki": "🔁 Para repasar",
+  "📚 Wszystkie tłumaczenia z sesji": "📚 Todas las traducciones de la sesión",
+  "📊 Twoje postępy": "📊 Tu progreso",
+  "Wszystko zapisuje się automatycznie na tym urządzeniu.": "Todo se guarda automáticamente en este dispositivo.",
+  "punktów XP": "puntos XP",
+  "poziom XP": "nivel XP",
+  "ukończonych sesji": "sesiones terminadas",
+  "owładanych haseł": "palabras dominadas",
+  "etap smoka": "etapa del dragón",
+  "Najwyższy poziom:": "Nivel más alto:",
+  "Awans dopiero po <b>przerobieniu całego materiału</b> z aktualnego poziomu (100% haseł i zdań trybu) oraz <b>20 ostatnich odpowiedzi</b> ze średnią <b>≥80%</b>. Spadek poniżej <b>55%</b>.": "Avanza solo tras cubrir <b>todo el material</b> del nivel actual (100% de palabras y frases del modo) y con <b>20 últimas respuestas</b> con media <b>≥80%</b>. Caída por debajo del <b>55%</b>.",
+  "Kliknij chip trybu powyżej, aby ustawić poziom ręcznie (📌) albo wrócić do trybu AUTO.": "Toca el chip del modo de arriba para fijar el nivel a mano (📌) o volver al modo AUTO.",
+  "🔒 <b>Awans zablokowany</b> — zadania zostają na aktualnych poziomach.": "🔒 <b>Avance bloqueado</b> — las tareas se quedan en los niveles actuales.",
+  "🔓 Awans automatyczny aktywny — przełącznik u góry pozwala go zablokować.": "🔓 Avance automático activo — el interruptor de arriba permite bloquearlo.",
+  "Aktywność (7 dni)": "Actividad (7 días)",
+  "Mapa aktywności (tygodnie)": "Mapa de actividad (semanas)",
+  "aktywność": "actividad",
+  "aktywności": "actividades",
+  "mniej": "menos",
+  "więcej": "más",
+  "Skuteczność wg trybu": "Precisión por modo",
+  "brak danych": "sin datos",
+  "Skuteczność wg lekcji": "Precisión por lección",
+  "Słownictwo": "Vocabulario",
+  "Hasła powtórzone": "Palabras repasadas",
+  "Opanowane (≥3 poprawne przewagi)": "Dominadas (≥3 aciertos seguidos)",
+  "Trudne słowa": "Palabras difíciles",
+  "🔁 Ćwicz": "🔁 Practicar",
+  "Brak trudnych słówek — świetna robota! 🎉": "¡No hay palabras difíciles — buen trabajo! 🎉",
+  "· osiągniętych celów:": "· metas alcanzadas:",
+  "· ten tydzień:": "· esta semana:",
+  "· ✓ cel osiągnięty": "· ✓ meta alcanzada",
+  "🐉 Twój smok": "🐉 Tu dragón",
+  "Smok rośnie razem z Twoją serią — od jaja po nieśmiertelnego.8 etapów, jeden bohater.": "El dragón crece con tu racha — del huevo al inmortal.8 etapas, un solo héroe.",
+  "🎒 Szafa": "🎒 Armario",
+  "← Lekcje": "← Lecciones",
+  "haseł": "palabras",
+  "powtórzonych": "repasadas",
+  "Wybierz tryb": "Elige el modo",
+  "jeszcze nie ćwiczyłeś": "aún sin practicar",
+  "⚙️ Konfiguruj tryby kombi": "⚙️ Configurar modos combinados",
+  "Tydzień": "Semana",
+  "· reset za": "· reinicio en",
+  "Ten tydzień:": "Esta semana:",
+  "miejsce": "lugar",
+  "Awans! Witaj w": "¡Ascenso! Bienvenido a",
+  "lidze": "liga",
+  "Spadek —": "Descenso —",
+  "Odbuduj się w tym tygodniu!": "¡Recupérate esta semana!",
+  "Ranking tygodnia": "Clasificación semanal",
+  "Ładowanie…": "Cargando…",
+  "Poziom:": "Nivel:",
+  "📌 Ustawiony ręcznie — poziom nie zmieni się sam": "📌 Fijado a mano — el nivel no cambiará solo",
+  "🔄 Tryb automatyczny — poziom dostosowuje się do Twoich wyników": "🔄 Modo automático — el nivel se ajusta a tus resultados",
+  "SEKCJA": "SECCIÓN",
+  "Wyzwanie": "Reto",
+  "Bez podpowiedzi · XP ×2 · wszystkie7 typów": "Sin pistas · XP ×2 · los7 tipos",
+  " — węzeł": " — nodo",
+  ", ukończony": ", terminado",
+  ", dostępny": ", disponible",
+  ", zablokowany": ", bloqueado",
+  "odblokuje się na poziomie": "se desbloquea en el nivel",
+  "jesteś na": "estás en el",
+  "🙈 Nie wiem, pomiń": "🙈 No sé, omite",
+  "🔁 Zmień pytanie": "🔁 Otra pregunta",
+  "Nowe pytanie": "Nueva pregunta",
+  "zostały": "quedan",
+  "Podpowiedź": "Pista",
+  "odrzucono błędną odpowiedź": "respuesta incorrecta descartada",
+  "pierwsza litera odpowiedzi": "primera letra de la respuesta",
+  "wstawiono": "insertada",
+  "pierwsze": "primera",
+  "kolejne": "siguiente",
+  "słowo": "palabra",
+  "ugawniono parę": "par revelado",
+  "zdanie podzielone na kawałki": "frase troceada",
+  "🙈 Pominięto — bez punktów i bez statystyk": "🙈 Omitido — sin puntos y sin estadísticas",
+  "🔇 Zmieniono na zadanie niewerbalne (bez dźwięku i mowy)": "🔇 Cambiado a tarea no verbal (sin sonido ni voz)",
+  "🗣️ Zmieniono na inne zadanie (bez mowy)": "🗣️ Cambiado a otra tarea (sin voz)",
+  "escribiendo…": "escribiendo…",
+  "wpisz tłumaczenie…": "escribe la traducción…",
+  "Twoje tłumaczenie": "Tu traducción",
+  "Wpisz tłumaczenie": "Escribe la traducción",
+  "Sprawdź": "Comprobar",
+  "twoje zdanie pojawi się tutaj": "tu frase aparecerá aquí",
+  "Pary:": "Pares:",
+  "Połącz pary 🇪🇸 ↔ 🇵🇱 — dotknij hiszpańskiego słowa, potem jego polskiego odpowiednika": "Empareja 🇪🇸 ↔ 🇵🇱 — toca la palabra española y luego su equivalente polaco"
+
+};  /* słownik PL→ES interfejsu (uzupełniany przy tłumaczeniu) */
+function t(s) { return (uiES() && ES_MAP[s]) ? ES_MAP[s] : s; }
+function TT(o, key) { const e = o[key + ')Es']; return (uiES() && e != null) ? e : o[key]; }
+
+function applyLangUI() {
+  document.documentElement.lang = uiES() ? 'es' : 'pl';
+  document.title = uiES() ? 'MultiTalking — aprende polaco' : 'MultiTalking — nauka hiszpańskiego dla Polaków';
+  const lb = document.getElementById('lang-btn');
+  if (lb) {
+    lb.textContent = uiES() ? '🇪🇸' : '🇵🇱';
+    lb.title = uiES() ? 'Interfaz en español' : 'Interfejs po polsku';
+    lb.setAttribute('aria-label', lb.title);
+  }
+  const navT = { home: t('Nauka'), progress: t('Postępy'), leagues: t('Ligi') };
+  document.querySelectorAll('.navbtn').forEach(b => {
+    const lab = b.querySelector('span');
+    if (lab && navT[b.dataset.go]) lab.textContent = navT[b.dataset.go];
+  });
+  const ab = document.getElementById('auth-btn');
+  if (ab) { ab.title = t('Zaloguj się, aby zapisywać postępy w chmurze'); ab.setAttribute('aria-label', t('Konto i chmura')); }
+  const sb = document.getElementById('sfx-btn');
+  if (sb) { sb.title = t('Dźwięki'); sb.setAttribute('aria-label', t('Włącz lub wyłącz dźwięki')); }
+  const tb = document.getElementById('theme-btn');
+  if (tb) { tb.title = t('Zmień motyw'); tb.setAttribute('aria-label', t('Zmień motyw jasny/ciemny')); }
+  applyKidsUI();
+  try { updateHud(); } catch (e) {}
+}
+function applyKidsUI() {
+  document.body.classList.toggle('kids', !!state.kids);
+  const kb = document.getElementById('kids-btn');
+  if (kb) {
+    kb.classList.toggle('on', !!state.kids);
+    kb.title = state.kids ? t('Tryb dziecięcy: włączony') : t('Tryb dziecięcy: wyłączony');
+    kb.setAttribute('aria-label', kb.title);
+  }
+}
+/* po przełączeniu: odśwież aktualny ekran (sesja w toku = restart z nowym kierunkiem) */
+function refreshAfterToggle() {
+  if (document.body.classList.contains('playing') && session) {
+    startMode(session.mode, session.lessonId, session.node, { challenge: session.challenge });
+    return;
+  }
+  if (view && view.querySelector('.result')) { renderResult(); return; }
+  if (lastView) go(lastView.name, lastView.arg);
+}
+function toggleLearn() {
+  state.learn = learnPL() ? 'es' : 'pl';
+  saveState();
+  applyLangUI();
+  refreshAfterToggle();
+  toast(uiES() ? '🇪🇸 ¡Interfaz en español! Ahora aprendes polaco.'
+               : '🇵🇱 Interfejs po polsku — uczysz się hiszpańskiego.');
+}
+function toggleKids() {
+  state.kids = !state.kids;
+  saveState();
+  applyKidsUI();
+  refreshAfterToggle();
+  toast(state.kids ? t('👶 Tryb dziecięcy: duże przyciski, czytanie na głos, łatwe pytania')
+                   : t('🧒 Tryb dziecięcy wyłączony.'));
+}
+document.getElementById('lang-btn').addEventListener('click', toggleLearn);
+document.getElementById('kids-btn').addEventListener('click', toggleKids);
 
 function saveState() {
   memoryState = state;
@@ -2876,7 +3425,7 @@ async function apiAuthed(path, opts) {
     if (e.status === 401) {
       clearSession();
       updateAuthBtn();
-      const err = new Error('Sesja wygasła — zaloguj się ponownie');
+      const err = new Error(t('Sesja wygasła — zaloguj się ponownie'));
       err.status = 401;
       throw err;
     }
@@ -2993,9 +3542,9 @@ async function cloudBoot() {
   if (apiState !== 'up' || !sessionUser) return;
   try {
     const r = await cloudSyncNow();
-    if (r === 'pulled') toast('☁️ Postęp wczytany z konta');
+    if (r === 'pulled') toast(t('☁️ Postęp wczytany z konta'));
   } catch (e) {
-    if (e.status === 401) toast('Sesja wygasła — zaloguj się ponownie');
+    if (e.status === 401) toast(t('Sesja wygasła — zaloguj się ponownie'));
     /* inne błędy (brak sieci) — pracujemy lokalnie */
   }
 }
@@ -3009,16 +3558,16 @@ async function syncAfterAuth(kind) {
       mergeOverlay(remote);
     } else if (remote) {
       adoptRemote(remote);
-      toast('☁️ Postęp wczytany z konta');
+      toast(t('☁️ Postęp wczytany z konta'));
     } else if (localFresh) {
       await cloudPush();
       clearDirty();
-      toast(kind === 'register' ? '☁️ Konto utworzone — obecny postęp zapisany w chmurze' : '☁️ Postęp zapisany na koncie');
+      toast(kind === 'register' ? t('☁️ Konto utworzone — obecny postęp zapisany w chmurze') : t('☁️ Postęp zapisany na koncie'));
     } else {
-      toast(kind === 'register' ? '☁️ Konto utworzone — postępy będą zapisywane w chmurze' : '☁️ Zalogowano — postępy zapisują się w chmurze');
+      toast(kind === 'register' ? t('☁️ Konto utworzone — postępy będą zapisywane w chmurze') : t('☁️ Zalogowano — postępy zapisują się w chmurze'));
     }
   } catch (e) {
-    toast('Nie udało się zsynchronizować: ' + e.message);
+    toast(t('Nie udało się zsynchronizować:') + ' ' + e.message);
   }
 }
 async function doLogin(email, pass) {
@@ -3036,7 +3585,7 @@ function logout() {
   clearSession();
   clearDirty();
   updateAuthBtn();
-  toast('Wylogowano — postęp pozostał na tym urządzeniu');
+  toast(t('Wylogowano — postęp pozostał na tym urządzeniu'));
 }
 function updateAuthBtn() {
   const b = $('#auth-btn');
@@ -3052,9 +3601,9 @@ function updateAuthBtn() {
 
 /* --- nakładki: logowanie / konto / scalenie postępów --- */
 function authOverlay() {
-  if (document.body.classList.contains('playing')) { toast('Zakończ sesję, żeby zarządzać kontem'); return; }
-  if (apiState === 'unconfigured') { toast('Chmura nie jest skonfigurowana — backend czeka na klucz Neon'); return; }
-  if (apiState === 'unreachable') { toast('Brak połączenia z serwerem — spróbuj później'); return; }
+  if (document.body.classList.contains('playing')) { toast(t('Zakończ sesję, żeby zarządzać kontem')); return; }
+  if (apiState === 'unconfigured') { toast(t('Chmura nie jest skonfigurowana — backend czeka na klucz Neon')); return; }
+  if (apiState === 'unreachable') { toast(t('Brak połączenia z serwerem — spróbuj później')); return; }
   if (sessionUser) { accountOverlay(); return; }
   const ov = document.createElement('div');
   ov.className = 'overlay';
@@ -3063,17 +3612,17 @@ function authOverlay() {
     ov.innerHTML = `
       <div class="panel">
         <div class="big">👤</div>
-        <h2>${mode === 'login' ? 'Zaloguj się' : 'Załóż konto'}</h2>
+        <h2>${mode === 'login' ? t('Zaloguj się') : t('Załóż konto')}</h2>
         <div class="authtabs">
-          <button class="atab ${mode === 'login' ? 'on' : ''}" data-tab="login">Zaloguj</button>
-          <button class="atab ${mode === 'register' ? 'on' : ''}" data-tab="register">Załóż konto</button>
+          <button class="atab ${mode === 'login' ? 'on' : ''}" data-tab="login">${t('Zaloguj')}</button>
+          <button class="atab ${mode === 'register' ? 'on' : ''}" data-tab="register">${t('Załóż konto')}</button>
         </div>
-        <div class="inputrow"><input id="au-email" type="email" placeholder="adres e-mail" autocomplete="email" autocapitalize="none"></div>
-        <div class="inputrow"><input id="au-pass" type="password" placeholder="hasło (min. 6 znaków)" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}"></div>
-        ${mode === 'register' ? `<div class="inputrow"><input id="au-pass2" type="password" placeholder="powtórz hasło" autocomplete="new-password"></div>` : ''}
-        <button class="btn wide" id="au-go" style="margin-top:14px">${mode === 'login' ? 'Zaloguj się' : 'Utwórz konto'}</button>
+        <div class="inputrow"><input id="au-email" type="email" placeholder="${t('adres e-mail')}" autocomplete="email" autocapitalize="none"></div>
+        <div class="inputrow"><input id="au-pass" type="password" placeholder="${t('hasło (min. 6 znaków)')}" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}"></div>
+        ${mode === 'register' ? `<div class="inputrow"><input id="au-pass2" type="password" placeholder="${t('powtórz hasło')}" autocomplete="new-password"></div>` : ''}
+        <button class="btn wide" id="au-go" style="margin-top:14px">${mode === 'login' ? t('Zaloguj się') : t('Utwórz konto')}</button>
         <p class="tiny" style="text-align:center;margin-top:10px">Postępy zapisują się w chmurze — zaloguj się na dowolnym urządzeniu.</p>
-        <button class="btn ghost wide" id="au-close" style="margin-top:8px">Zamknij</button>
+        <button class="btn ghost wide" id="au-close" style="margin-top:8px">${t('Zamknij')}</button>
       </div>`;
     ov.querySelectorAll('.atab').forEach(t => t.addEventListener('click', () => { mode = t.dataset.tab; draw(); }));
     $('#au-close', ov).addEventListener('click', () => ov.remove());
@@ -3082,21 +3631,21 @@ function authOverlay() {
       const pass = $('#au-pass', ov).value || '';
       const btn = $('#au-go', ov);
       if (!email.includes('@')) { toast('Podaj poprawny adres e-mail'); return; }
-      if (pass.length < 6) { toast('Hasło musi mieć co najmniej 6 znaków'); return; }
+      if (pass.length < 6) { toast(t('Hasło musi mieć co najmniej 6 znaków')); return; }
       if (mode === 'register') {
         const pass2 = ($('#au-pass2', ov).value || '');
-        if (pass !== pass2) { toast('Hasła nie są identyczne'); return; }
+        if (pass !== pass2) { toast(t('Hasła nie są identyczne')); return; }
       }
       btn.disabled = true;
-      btn.textContent = 'Czekam…';
+      btn.textContent = t('Czekam…');
       try {
         if (mode === 'login') await doLogin(email, pass);
         else await doRegister(email, pass);
         ov.remove();
       } catch (e) {
         btn.disabled = false;
-        btn.textContent = mode === 'login' ? 'Zaloguj się' : 'Utwórz konto';
-        toast('Nie udało się: ' + e.message);
+        btn.textContent = mode === 'login' ? t('Zaloguj się') : t('Utwórz konto');
+        toast(t('Nie udało się:') + ' ' + e.message);
       }
     });
   };
@@ -3114,7 +3663,7 @@ function accountOverlay() {
       <p class="sub" style="margin:0 0 12px">☁️ Postępy zapisują się w chmurze</p>
       <button class="btn wide" id="ac-sync">🔄 Synchronizuj teraz</button>
       <button class="btn ghost wide" id="ac-logout" style="margin-top:8px">Wyloguj</button>
-      <button class="btn ghost wide" id="ac-close" style="margin-top:8px">Zamknij</button>
+      <button class="btn ghost wide" id="ac-close" style="margin-top:8px">${t('Zamknij')}</button>
     </div>`;
   document.body.appendChild(ov);
   $('#ac-sync', ov).addEventListener('click', async () => {
@@ -3123,11 +3672,11 @@ function accountOverlay() {
     try {
       const r = await cloudSyncNow();
       ov.remove();
-      toast(r === 'pulled' ? '☁️ Postęp wczytany z konta'
+      toast(r === 'pulled' ? t('☁️ Postęp wczytany z konta')
         : r === 'pushed' ? '☁️ Postęp zapisany w chmurze' : '✅ Postępy zgodne');
     } catch (e) {
       b.disabled = false; b.textContent = '🔄 Synchronizuj teraz';
-      toast('Nie udało się: ' + e.message);
+      toast(t('Nie udało się:') + ' ' + e.message);
     }
   });
   $('#ac-logout', ov).addEventListener('click', () => { logout(); ov.remove(); });
@@ -3150,13 +3699,13 @@ function mergeOverlay(remote) {
     cloudPause = false;
     ov.remove();
     try { await cloudPush(); clearDirty(); toast('☁️ Obecny postęp wgrany na konto'); }
-    catch (e) { toast('Nie udało się wgrać: ' + e.message); }
+    catch (e) { toast(t('Nie udało się wgrać: ') + e.message); }
   });
   $('#mg-cloud', ov).addEventListener('click', () => {
     cloudPause = false;
     ov.remove();
     adoptRemote(remote);
-    toast('☁️ Użyto postępu z konta');
+    toast(t('☁️ Użyto postępu z konta'));
   });
 }
 
@@ -3301,17 +3850,19 @@ function haptic(p) {
 }
 function beep(ok) { sfx(ok ? 'correct' : 'wrong'); }
 
-function speak(text, slow) {
+function speak(text, slow, lang) {
+  const want = lang || (learnPL() ? 'pl' : 'es');
   try {
     if (!text) return;
     if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance === 'undefined') {
-      toast('Twoja przeglądarka nie obsługuje lektora'); return;
+      toast(t('Twoja przeglądarka nie obsługuje lektora')); return;
     }
     const build = () => {
       const u = new SpeechSynthesisUtterance(text);
       u.rate = slow ? 0.65 : 0.92;
       let v = null;
-      try { v = (speechSynthesis.getVoices() || []).find(x => /^es/i.test(x.lang || '')); } catch (e) {}
+      try { v = (speechSynthesis.getVoices() || []).find(x => (x.lang || '').slice(0, 2) === want)
+        || (speechSynthesis.getVoices() || []).find(x => /^es/i.test(x.lang || '')); } catch (e) {}
       if (v) {
         try { u.voice = v; u.lang = v.lang; } catch (e) { /* uszkodzony głos — czytaj bez niego */ }
       }
@@ -3319,7 +3870,7 @@ function speak(text, slow) {
         /* brak hiszpańskiego głosu: czytaj domyślnym głosem urządzenia,
            żeby było SŁYCHAĆ (niektóre silniki TTS milczą na znany, niedostępny język) */
         const nl = (typeof navigator !== 'undefined' && navigator.language) || '';
-        u.lang = nl && !/^es\b/i.test(nl) ? nl : 'es-ES';
+        u.lang = nl && nl.slice(0, 2) !== want ? nl : (want === 'pl' ? 'pl-PL' : 'es-ES');
       }
       return u;
     };
@@ -3330,7 +3881,7 @@ function speak(text, slow) {
            wtedy speak() milczy bez błędu; resume() odblokowuje */
         try { speechSynthesis.resume(); } catch (e) {}
         speechSynthesis.speak(build());
-      } catch (e) { toast('Nie udało się odtworzyć dźwięku'); }
+      } catch (e) { toast(t('Nie udało się odtworzyć dźwięku')); }
     };
     let ready = false;
     try { ready = (speechSynthesis.getVoices() || []).length > 0; } catch (e) {}
@@ -3353,7 +3904,7 @@ function speak(text, slow) {
       try { speechSynthesis.addEventListener('voiceschanged', go); } catch (e) {}
       setTimeout(go, 300);
     }
-  } catch (e) { toast('Nie udało się odtworzyć dźwięku'); }
+  } catch (e) { toast(t('Nie udało się odtworzyć dźwięku')); }
 }
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
@@ -3362,7 +3913,7 @@ function listen(cb) {
   if (!SR) { cb(null, 'unsupported'); return; }
   let rec;
   try { rec = new SR(); } catch (e) { cb(null, 'unsupported'); return; }
-  rec.lang = 'es-ES';
+  rec.lang = learnPL() ? 'pl-PL' : 'es-ES';
   rec.interimResults = false;
   rec.maxAlternatives = 3;
   rec.continuous = false;
@@ -3445,10 +3996,10 @@ function noteRank(rank) {
   }
 }
 const QUEST_POOL = [
-  { id: 'xp',      icon: '⚡', text: n => `Zdobądź ${n} XP`,                       target: 30 },
-  { id: 'lessons', icon: '📚', text: n => `Ukończ ${n} sesje`,                     target: 2 },
-  { id: 'perfect', icon: '✅', text: n => `Odpowiedz poprawnie ${n} razy`,         target: 12 },
-  { id: 'combo',   icon: '🔥', text: n => `Zrób serię ${n} poprawnych z rzędu`,    target: 5 }
+  { id: 'xp',      icon: '⚡', text: n => uiES() ? `Consigue ${n} XP` : `Zdobądź ${n} XP`,                       target: 30 },
+  { id: 'lessons', icon: '📚', text: n => uiES() ? `Termina ${n} sesiones` : `Ukończ ${n} sesje`,                     target: 2 },
+  { id: 'perfect', icon: '✅', text: n => uiES() ? `Responde bien ${n} veces` : `Odpowiedz poprawnie ${n} razy`,         target: 12 },
+  { id: 'combo',   icon: '🔥', text: n => uiES() ? `Haz ${n} aciertos seguidos` : `Zrób serię ${n} poprawnych z rzędu`,    target: 5 }
 ];
 /* Codzienne cele:3 losowane deterministycznie na dzień; reset w ensureQuests. */
 function ensureQuests() {
@@ -3473,7 +4024,7 @@ function questProgress(id, n) {
   if (id === 'combo') q.p = Math.max(q.p, n);
   else q.p = Math.min(q.target, q.p + n);
   if (was < q.target && q.p >= q.target && !q.claimed) {
-    toast('🎯 Cel dzienny wykonany — odbierz nagrodę!');
+    toast(t('🎯 Cel dzienny wykonany — odbierz nagrodę!'));
     saveState();
   }
 }
@@ -3577,15 +4128,16 @@ function badgeIds() { return BADGES.filter(b => b.test(state)).map(b => b.id); }
 function newBadgesSince(before) { return BADGES.filter(b => !before.includes(b.id) && b.test(state)); }
 
 /* — lektor: przycisk 🔊 wpychany tam, gdzie widać hiszpański tekst — */
-function ttsBtn(text) {
-  return `<button type="button" class="tts" data-tts="${esc(text)}" aria-label="Posłuchaj po hiszpańsku" title="Posłuchaj">🔊</button>`;
+function ttsBtn(text, lang) {
+  const L = lang || 'es';
+  return `<button type="button" class="tts" data-tts="${esc(text)}" data-lang="${L}" aria-label="${t(L === 'pl' ? 'Posłuchaj po polsku' : 'Posłuchaj po hiszpańsku')}" title="${t('Posłuchaj')}">🔊</button>`;
 }
 function bindTts(root) {
   if (!root) return;
   root.querySelectorAll('.tts[data-tts]').forEach(b => {
     b.addEventListener('click', (e) => {
       e.stopPropagation();
-      speak(b.dataset.tts, b.dataset.slow === '1');
+      speak(b.dataset.tts, b.dataset.slow === '1', b.dataset.lang || 'es');
     });
   });
 }
@@ -3628,7 +4180,7 @@ function lessonStats(lesson) {
 
 function weekDays() {
   const out = [];
-  const names = ['N', 'P', 'W', 'Ś', 'C', 'P', 'S'];
+  const names = uiES() ? ['D', 'L', 'M', 'X', 'J', 'V', 'S'] : ['N', 'P', 'W', 'Ś', 'C', 'P', 'S'];
   const now = new Date();
   for (let i = 6; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
@@ -3717,7 +4269,7 @@ function updateHud() {
   const badge = $('#hud-diff');
   badge.textContent = DIFFS[lvMax].code + (state.diff.lock ? ' 🔒' : '');
   badge.className = 'pill diff ' + DIFFS[lvMax].color;
-  badge.title = `Trudności: ${MODE_KEYS.map(m => MODES[m].icon + ' ' + modeLv(m) + (state.diff.fixed && state.diff.fixed[m] ? '📌' : '')).join(' · ')}${state.diff.lock ? ' · awans zablokowany' : ''}`;
+  badge.title = `${t('Trudności:')} ${MODE_KEYS.map(m => MODES[m].icon + ' ' + modeLv(m) + (state.diff.fixed && state.diff.fixed[m] ? '📌' : '')).join(' · ')}${state.diff.lock ? t(' · awans zablokowany') : ''}`;
   updateSyncPill();
 }
 
@@ -3728,9 +4280,14 @@ let session = null;
 let lastGain = 0;
 
 function makeQuestion(type, item, recordAs, pool, lv) {
+  /* 🌐 kierunek: flip = Hiszpan uczy się polskiego (tg=PL, nv=ES) */
+  const flip = learnPL();
+  const tg = (es, pl) => flip ? pl : es;   /* strona języka UCZONEGO */
+  const nv = (es, pl) => flip ? es : pl;   /* strona języka OJCZYSTEGO */
   if (type === 'choice') {
-    /* A1: częściej rozpoznawanie ES→PL; wyższe poziomy: trudniejsze dystraktory */
-    const toPL = lv === 1 ? Math.random() < 0.7 : Math.random() < 0.5;
+    /* A1: częściej rozpoznawanie (cel→ojczysty); wyższe poziomy: trudniejsze dystraktory */
+    let toPL = lv === 1 ? Math.random() < 0.7 : Math.random() < 0.5;
+    if (flip) toPL = !toPL;
     const answer = toPL ? item.pl : item.es;
     const seen = new Set([answer]);
     let cand = shuffle(pool.filter(d => d.id !== item.id));
@@ -3752,38 +4309,44 @@ function makeQuestion(type, item, recordAs, pool, lv) {
     return { type, mode: recordAs, item, toPL, answer, options: shuffle([answer].concat(wrong)) };
   }
   if (type === 'order') {
-    const words = item.es.replace(/[¿?¡!,]/g, '').split(/\s+/);
+    /* układasz zdanie w języku uczonym; podpowiedź = język ojczysty */
+    const words = tg(item.es, item.pl).replace(/[¿?¡!,]/g, '').split(/\s+/);
+    const prompt = nv(item.es, item.pl);
     /* zmyłki: pojedyncze obce słowa z puli lekcji (1/2/3 wg poziomu) */
     const k = lv === 1 ? 1 : lv === 2 ? 2 : 3;
     const inSent = new Set(words.map(w => w.toLowerCase()));
-    const cand = shuffle(pool.filter(x => x.es.split(/\s+/).length === 1 && !inSent.has(x.es.toLowerCase())));
+    const cand = shuffle(pool.filter(x => tg(x.es, x.pl).split(/\s+/).length === 1 && !inSent.has(tg(x.es, x.pl).toLowerCase())));
     const dstr = [];
     const seen = new Set(inSent);
     for (const x of cand) {
-      const w = x.es.toLowerCase();
+      const w = tg(x.es, x.pl).toLowerCase();
       if (seen.has(w)) continue;
       seen.add(w);
-      dstr.push(x.es);
+      dstr.push(tg(x.es, x.pl));
       if (dstr.length === k) break;
     }
     const bag = words.map((w, i) => ({ w, i })).concat(dstr.map(w => ({ w, i: -1 })));
-    return { type, mode: recordAs, item, words, dstr, bag: shuffle(bag), placed: [] };
+    return { type, mode: recordAs, item, words, dstr, prompt, bag: shuffle(bag), placed: [] };
   }
   if (type === 'translate') {
-    const toEs = Math.random() < 0.8;
+    /* produktywność w języku uczonym: dla Hiszpana80% pisze po polsku */
+    const toEs = flip ? Math.random() < 0.2 : Math.random() < 0.8;
     return { type, mode: recordAs, item, toEs, answerTarget: toEs ? item.es : item.pl };
   }
   if (type === 'listen') {
-    /* słuchanie: audio ES -> znaczenie PL */
+    /* słuchanie: audio w języku uczonym -> znaczenie po ojczystemu */
+    const audio = tg(item.es, item.pl);
+    const answer = nv(item.es, item.pl);
     const wrong = [];
-    const seen = new Set([item.pl]);
+    const seen = new Set([answer]);
     for (const d of shuffle(pool.filter(x => x.id !== item.id))) {
-      if (seen.has(d.pl)) continue;
-      seen.add(d.pl);
-      wrong.push(d.pl);
+      const a = nv(d.es, d.pl);
+      if (seen.has(a)) continue;
+      seen.add(a);
+      wrong.push(a);
       if (wrong.length === 3) break;
     }
-    return { type, mode: recordAs, item, answer: item.pl, options: shuffle([item.pl].concat(wrong)) };
+    return { type, mode: recordAs, item, audio, answer, options: shuffle([answer].concat(wrong)) };
   }
   if (type === 'match') {
     /* pary ES<->PL:4 rekordy ->8 kafelków */
@@ -3792,20 +4355,20 @@ function makeQuestion(type, item, recordAs, pool, lv) {
     return { type, mode: recordAs, item, pairs: [item].concat(others) };
   }
   if (type === 'gap') {
-    /* luka w zdaniu ES: ukryte jedno slowo,4 opcje */
-    const words = item.es.replace(/^[¿¡]+/, '').split(/\s+/);
+    /* luka w zdaniu w języku uczonym: ukryte jedno slowo,4 opcje */
+    const words = tg(item.es, item.pl).replace(/^[¿¡]+/, '').split(/\s+/);
     let gi = -1;
     for (let k = 0; k < words.length; k++) {
       const w = words[k];
-      if (w.length >= 3 && /[a-záéíóúñü]/i.test(w) && k >= 1) { gi = k; break; }
+      if (w.length >= 3 && /[a-ząćęłńóśźżáéíóúñü]/i.test(w) && k >= 1) { gi = k; break; }
     }
     if (gi < 0) gi = Math.max(0, Math.floor(words.length / 2));
     const answerW = words[gi];
     const seen = new Set([answerW.toLowerCase()]);
     const wrong = [];
-    const cand = shuffle(pool.filter(d => d.id !== item.id && d.es.split(/\s+/).length === 1));
+    const cand = shuffle(pool.filter(d => d.id !== item.id && tg(d.es, d.pl).split(/\s+/).length === 1));
     for (const d of cand) {
-      const w = d.es.replace(/^[¿¡]+/, '');
+      const w = tg(d.es, d.pl).replace(/^[¿¡]+/, '');
       const lw = w.toLowerCase();
       if (seen.has(lw)) continue;
       seen.add(lw);
@@ -3813,9 +4376,10 @@ function makeQuestion(type, item, recordAs, pool, lv) {
       if (wrong.length === 3) break;
     }
     return { type, mode: recordAs, item, words, gapIdx: gi, answer: answerW,
-      options: shuffle([answerW].concat(wrong)) };
+      prompt: nv(item.es, item.pl), options: shuffle([answerW].concat(wrong)) };
   }
-  return { type, mode: recordAs, item };
+  /* speak: powtórz zdanie w języku uczonym */
+  return { type, mode: recordAs, item, text: tg(item.es, item.pl), hint: nv(item.es, item.pl) };
 }
 
 /* losowanie z cykliczną tasacją — bez natychmiastowych powtórek */
@@ -3838,15 +4402,17 @@ const MODE_BIAS = {
   kombi: ['choice', 'order', 'translate']
 };
 /* Sesja = 10 pytan MIESZANYCH: kazdy typ raz +3 ulubione trybu (bias). */
-function buildSet(mode, lesson, lv) {
+function buildSet(mode, lesson, lv, len, types) {
+  len = len || SESSION_LEN;
   const all = levelPool(lesson.words.concat(lesson.sentences), lv);
   const words = levelPool(lesson.words, lv);
   const sents = levelPool(lesson.sentences, lv, 'order');
   const ctxWord = { pool: all, bag: [] };
   const ctxWords = { pool: words, bag: [] };
   const ctxSent = { pool: sents, bag: [] };
-  const core = shuffle(ALL_QTYPES.slice());
-  const bias = (MODE_BIAS[mode] || MODE_BIAS.kombi).slice(0, Math.max(0, SESSION_LEN - core.length));
+  const core = shuffle((types || ALL_QTYPES).slice());
+  const biasPool = (MODE_BIAS[mode] || MODE_BIAS.kombi).filter(x => !types || types.indexOf(x) >= 0);
+  const bias = biasPool.slice(0, Math.max(0, len - core.length));
   const deck = shuffle(core.concat(bias));
   const qs = [];
   for (const t of deck) {
@@ -3877,17 +4443,17 @@ function startPractice(si) {
   const sec = PATH_SECTIONS[si];
   if (!sec) return;
   const touched = sec.units.some(u => unitDoneCount(u) > 0 || pathState().legendary[u]);
-  if (!touched) { toast('🔒 Najpierw ukończ część tej sekcji'); return; }
+  if (!touched) { toast(t('🔒 Najpierw ukończ część tej sekcji')); return; }
   const words = [], sentences = [];
   sec.units.forEach(uid => {
     const L = getLesson(uid);
     words.push.apply(words, L.words);
     sentences.push.apply(sentences, L.sentences);
   });
-  const lesson = { id: 'practice-' + si, title: 'Powtórka: ' + sec.title, icon: '🔁',
-    words, sentences, desc: 'Mieszana powtórka całego materiału sekcji' };
+  const lesson = { id: 'practice-' + si, title: (uiES() ? 'Repaso: ' : 'Powtórka: ') + t(sec.title), icon: '🔁',
+    words, sentences, desc: t('Mieszana powtórka całego materiału sekcji') };
   const mode = 'kombi';
-  const lv = modeLv(mode);
+  const lv = state.kids ? 1 : modeLv(mode);
   session = { mode, lv, lessonId: lesson.id, lessonObj: lesson,
     qs: buildSet(mode, lesson, lv), i: 0, score: 0, xp: 0, combo: 0, answered: false,
     streakUp: false, levelUp: false, swaps: 0, mistakes: [], pairs: [],
@@ -3908,8 +4474,9 @@ function startPractice(si) {
 }
 
 function startMode(mode, lessonId, node, opts) {
-  const lv = (node && node.n === 'L') ? Math.min(MAX_LV, modeLv(mode) + 2) : modeLv(mode);
-  session = { mode, lv, lessonId: lessonId || 'podstawy', qs: buildSet(mode, getLesson(lessonId || 'podstawy'), lv),
+  const lv = state.kids ? 1 : ((node && node.n === 'L') ? Math.min(MAX_LV, modeLv(mode) + 2) : modeLv(mode));
+  session = { mode, lv, lessonId: lessonId || 'podstawy',
+    qs: buildSet(mode, getLesson(lessonId || 'podstawy'), lv, state.kids ? KIDS_LEN : SESSION_LEN, state.kids ? KIDS_TYPES : null),
     i: 0, score: 0, xp: 0, combo: 0, answered: false, streakUp: false, levelUp: false,
     swaps: 0, skips: 0, mistakes: [], pairs: [], diffChanges: null, lockedHit: false,
     node: node || null, challenge: !!(opts && opts.challenge) };
@@ -3921,7 +4488,7 @@ function startChallenge() {
   const lessonId = target ? target.id : pathUnits()[pathUnits().length - 1];
   const node = target && nodeUnlocked(target.id, target.n) ? target : null;
   startMode('kombi', lessonId, node, { challenge: true });
-  toast('⚔️ Wyzwanie: bez podpowiedzi, XP ×2 — powodzenia!');
+  toast(t('⚔️ Wyzwanie: bez podpowiedzi, XP ×2 — powodzenia!'));
 }
 
 function recordResult(q, ok) {
@@ -3962,6 +4529,7 @@ function nextQuestion() {
 /* ewaluacja poziomu trudności — osobno dla każdego trybu
    (układanie słów rośnie wolniej: 18 pytań zamiast 15) */
 function evaluateDifficulty() {
+  if (state.kids) { session.diffChanges = {}; session.lockedHit = false; return; } /* 👶 stały poziom 1 */
   const changes = {};
   let lockedHit = false;
   MODE_KEYS.forEach(m => {
@@ -4011,7 +4579,7 @@ function finishSession() {
   updateHud();
   if (session.goalDone) toast('🎯 Cel dzienny osiągnięty!');
   if (session.newBadges && session.newBadges.length) {
-    toast('🏆 Nowa odznaka: ' + session.newBadges.map(b => b.icon + ' ' + b.title).join(', '));
+    toast(t('🏆 Nowa odznaka: ') + session.newBadges.map(b => b.icon + ' ' + b.title).join(', '));
     confettiBurst();
   }
   renderResult();
@@ -4043,8 +4611,8 @@ function useHint() {
   const penalty = Math.round((1 - q.hintFactor) * 100);
   const hb = $('#hint-btn');
   if (hb) {
-    if (step >= max) { hb.disabled = true; hb.classList.add('used'); hb.innerHTML = '💡 Wyczerpano'; }
-    else hb.innerHTML = `💡 Podpowiedź ${step + 1}/${max}`;
+    if (step >= max) { hb.disabled = true; hb.classList.add('used'); hb.innerHTML = t('💡 Wyczerpano'); }
+    else hb.innerHTML = `${t('💡 Podpowiedź')} ${step + 1}/${max}`;
   }
 
   if (q.type === 'choice' || q.type === 'listen' || q.type === 'gap') {
@@ -4056,9 +4624,9 @@ function useHint() {
       const pick = shuffle(wrong)[0];
       if (pick !== undefined) {
         opts[pick].classList.add('elim');
-        toast(`Podpowiedź ${step}/${max}: odrzucono błędną odpowiedź (XP −${penalty}%)`);
+        toast(`${t('Podpowiedź')} ${step}/${max}: ${t('odrzucono błędną odpowiedź')} (XP −${penalty}%)`);
       } else {
-        toast('Wszystkie błędne odpowiedzi już odrzucone');
+        toast(t('Wszystkie błędne odpowiedzi już odrzucone'));
       }
     } else {
       const body = $('#qbody');
@@ -4070,8 +4638,8 @@ function useHint() {
         body.appendChild(line);
       }
       const a = q.answer.replace(/^[¿¡]+/, '');
-      if (line) { line.hidden = false; line.textContent = `Podpowiedź: ${a.length} liter, zaczyna się na „${a[0] || '?'}”`; }
-      toast(`Podpowiedź ${step}/${max}: pierwsza litera odpowiedzi (XP −${penalty}%)`);
+      if (line) { line.hidden = false; line.textContent = `${t('Podpowiedź')}: ${a.length} ${t('liter')}, ${t('zaczyna się na')} „${a[0] || '?'}”`; }
+      toast(`${t('Podpowiedź')} ${step}/${max}: ${t('pierwsza litera odpowiedzi')} (XP −${penalty}%)`);
     }
   } else if (q.type === 'order') {
     /* każdy krok wstawia kolejne poprawne słowo */
@@ -4081,9 +4649,9 @@ function useHint() {
       const chip = q.bag.splice(idx, 1)[0];
       q.placed.push(chip);
       if (q._redraw) q._redraw(true);
-      toast(`Podpowiedź ${step}/${max}: wstawiono ${step === 1 ? 'pierwsze' : 'kolejne'} słowo (XP −${penalty}%)`);
+      toast(`${t('Podpowiedź')} ${step}/${max}: ${t('wstawiono')} ${step === 1 ? t('pierwsze') : t('kolejne')} ${t('słowo')} (XP −${penalty}%)`);
     } else {
-      toast('Brak kolejnego słowa do wstawienia');
+      toast(t('Brak kolejnego słowa do wstawienia'));
     }
   } else if (q.type === 'translate') {
     const words = q.answerTarget.split(/\s+/);
@@ -4094,13 +4662,13 @@ function useHint() {
     const line = $('#hintline');
     if (line) {
       line.hidden = false;
-      if (step === 1) line.textContent = `Podpowiedź: ${n} ${label}, zaczyna się na „${clean(words[0])[0]}”`;
-      else if (step === 2) line.textContent = `Podpowiedź: ${n} ${label} — pierwsze litery: ${words.map(w => '„' + clean(w)[0] + '”').join(' ')}`;
-      else line.textContent = `Podpowiedź: ${words.map((w, i) => i === 0 ? clean(w) : clean(w)[0] + '.').join(' ')}`;
+      if (step === 1) line.textContent = `${t('Podpowiedź')}: ${n} ${t(label)}, ${t('zaczyna się na')} „${clean(words[0])[0]}”`;
+      else if (step === 2) line.textContent = `${t('Podpowiedź')}: ${n} ${t(label)} — ${t('pierwsze litery')}: ${words.map(w => '„' + clean(w)[0] + '”').join(' ')}`;
+      else line.textContent = `${t('Podpowiedź')}: ${words.map((w, i) => i === 0 ? clean(w) : clean(w)[0] + '.').join(' ')}`;
     }
     const inp = $('#tin');
     if (inp) inp.focus();
-    toast(`Podpowiedź ${step}/${max} (XP −${penalty}%)`);
+    toast(`${t('Podpowiedź')} ${step}/${max} (XP −${penalty}%)`);
   } else if (q.type === 'match') {
     /* podpowiedź: ujawnia jedną nierozwiązaną parę */
     const body = $('#qbody');
@@ -4112,8 +4680,8 @@ function useHint() {
       body.appendChild(line);
     }
     const left = q.pairs.find((_, i) => !(q._done && q._done.has(i))) || q.pairs[0];
-    if (line) { line.hidden = false; line.textContent = `Podpowiedź: ${left.es} = ${left.pl}`; }
-    toast(`Podpowiedź ${step}/${max}: ujawniono parę (XP −${penalty}%)`);
+    if (line) { line.hidden = false; line.textContent = `${t('Podpowiedź')}: ${left.es} = ${left.pl}`; }
+    toast(`${t('Podpowiedź')} ${step}/${max}: ${t('ujawniono parę')} (XP −${penalty}%)`);
   } else if (q.type === 'speak') {
     const body = $('#qbody');
     if (step === 1) {
@@ -4123,11 +4691,11 @@ function useHint() {
         slow.className = 'btn ghost';
         slow.id = 'slow-hint';
         slow.style.cssText = 'margin-top:10px;padding:9px 16px;font-size:14px';
-        slow.textContent = '🐢 Powtórz wolno';
-        slow.addEventListener('click', () => speak(q.item.es, true));
+        slow.textContent = '🐢 ' + t('Powtórz wolno');
+        slow.addEventListener('click', () => speak(q.text || q.item.es, true, learnPL() ? 'pl' : 'es'));
         body.appendChild(slow);
       }
-      toast(`Podpowiedź 1/${max}: wolne odtwarzanie 🐢 (XP −${penalty}%)`);
+      toast(`${t('Podpowiedź')} 1/${max}: ${t('wolne odtwarzanie')} 🐢 (XP −${penalty}%)`);
     } else {
       /* podział zdania na kawałki do powtórzenia */
       const ws = q.item.es.split(/\s+/);
@@ -4138,13 +4706,13 @@ function useHint() {
         div.className = 'chunks';
         div.id = 'chunks';
         div.innerHTML = groups.map(g => esc(g)).join(' <span style="opacity:.5">/</span> ') +
-          `<button type="button" class="tts" data-tts="${esc(q.item.es)}" data-slow="1" style="display:block;margin-top:8px;font-size:12.5px;font-weight:600">posłuchaj wolniej 🔊</button>`;
+          `<button type="button" class="tts" data-tts="${esc(q.item.es)}" data-slow="1" style="display:block;margin-top:8px;font-size:12.5px;font-weight:600">${t('posłuchaj wolniej')} 🔊</button>`;
         const slow = $('#slow-hint');
         if (slow && slow.parentNode === body) body.insertBefore(div, slow);
         else body.appendChild(div);
         bindTts(div);
       }
-      toast(`Podpowiedź ${step}/${max}: zdanie podzielone na kawałki (XP −${penalty}%)`);
+      toast(`${t('Podpowiedź')} ${step}/${max}: ${t('zdanie podzielone na kawałki')} (XP −${penalty}%)`);
     }
   }
 }
@@ -4158,7 +4726,7 @@ function skipQuestion() {
   if ((q.hintStep || 0) < max) return; /* tylko gdy podpowiedzi wyczerpane */
   q.skipped = true;
   session.skips = (session.skips || 0) + 1;
-  toast('🙈 Pominięto — bez punktów i bez statystyk');
+  toast(t('🙈 Pominięto — bez punktów i bez statystyk'));
   nextQuestion();
 }
 
@@ -4169,12 +4737,12 @@ function changeQuestionType(keepOut) {
   const cur = session.qs[session.i];
   if (!cur || cur.type !== keepOut) return;
   const L = getLesson(session.lessonId);
-  const t = rnd(ALL_QTYPES.filter(x => x !== 'listen' && x !== 'speak'));
-  session.qs[session.i] = freshQuestion(session.mode, L, t, cur.item.id, session.lv);
+  const nqt = rnd(ALL_QTYPES.filter(x => x !== 'listen' && x !== 'speak' && (!state.kids || KIDS_TYPES.indexOf(x) >= 0)));
+  session.qs[session.i] = freshQuestion(session.mode, L, nqt, cur.item.id, session.lv);
   renderPlay();
   toast(keepOut === 'listen'
-    ? '🔇 Zmieniono na zadanie niewerbalne (bez dźwięku i mowy)'
-    : '🗣️ Zmieniono na inne zadanie (bez mowy)');
+    ? t('🔇 Zmieniono na zadanie niewerbalne (bez dźwięku i mowy)')
+    : t('🗣️ Zmieniono na inne zadanie (bez mowy)'));
 }
 function changeListenType() { changeQuestionType('listen'); }
 function changeSpeakType() { changeQuestionType('speak'); }
@@ -4186,7 +4754,7 @@ function swapQuestion() {
   const cur = session.qs[session.i];
   session.qs[session.i] = freshQuestion(session.mode, L, cur.type, cur.item.id, session.lv);
   renderPlay();
-  toast(`Nowe pytanie (zostały ${MAX_SWAPS - session.swaps})`);
+  toast(`${t('Nowe pytanie')} (${t('zostały')} ${MAX_SWAPS - session.swaps})`);
 }
 
 /* =========================================================
@@ -4281,7 +4849,7 @@ function kombiConfigOverlay(lessonId) {
       const t = sw.dataset.t;
       const next = !draft[t];
       if (!next && !KOMBI_TYPES.some(x => x !== t && draft[x])) {
-        toast('Zostaw przynajmniej jeden tryb włączony');
+        toast(t('Zostaw przynajmniej jeden tryb włączony'));
         return;
       }
       draft[t] = next;
@@ -4293,7 +4861,7 @@ function kombiConfigOverlay(lessonId) {
     state.kombiTypes = draft;
     saveState();
     ov.remove();
-    toast('🌀 Ustawienia kombi zapisane');
+    toast(t('🌀 Ustawienia kombi zapisane'));
     renderLesson(lessonId);
   });
   $('#kcfg-cancel', ov).addEventListener('click', () => ov.remove());
@@ -4309,7 +4877,7 @@ function toggleDiffLock() {
   state.diff.lock = !state.diff.lock;
   saveState();
   updateHud();
-  toast(state.diff.lock ? '🔒 Zostajesz na aktualnych poziomach trudności' : '🔓 Awans automatyczny włączony');
+  toast(state.diff.lock ? t('🔒 Zostajesz na aktualnych poziomach trudności') : t('🔓 Awans automatyczny włączony'));
   go(lastView.name, lastView.arg);
 }
 
@@ -4334,9 +4902,9 @@ function go(name, arg) {
 
 function greeting() {
   const h = new Date().getHours();
-  if (h < 12) return ['¡Buenos días! 👋', 'Dzień dobry! Zaczynamy dziś naukę?'];
-  if (h < 20) return ['¡Buenas tardes! 👋', 'Miłego popołudnia! Pora poćwiczyć.'];
-  return ['¡Buenas noches! 🌙', 'Dobry wieczór! Ostatnia dawka hiszpańskiego.'];
+  if (h < 12) return ['¡Buenos días! 👋', t('Dzień dobry! Zaczynamy dziś naukę?')];
+  if (h < 20) return ['¡Buenas tardes! 👋', t('Miłego popołudnia! Pora poćwiczyć.')];
+  return ['¡Buenas noches! 🌙', t('Dobry wieczór! Ostatnia dawka hiszpańskiego.')];
 }
 
 function miniRing(pct) {
@@ -4409,10 +4977,10 @@ function renderPath() {
   const units = pathUnits();
   const cur = currentPathNode();
   ensureQuests();
-  let html = `<div class="section-title">🌳 Ścieżka nauki</div>
-    <p class="treehint">Idź po kolei przez jednostki — każdy węzeł to jedna lekcja. Bez serc i limitów: ucz się ile chcesz.</p>
+  let html = `<div class="section-title">${t('🌳 Ścieżka nauki')}</div>
+    <p class="treehint">${t('Idź po kolei przez jednostki — każdy węzeł to jedna lekcja. Bez serc i limitów: ucz się ile chcesz.')}</p>
     <div class="quests">
-      <div class="questtitle">🎯 Codzienne cele<span>odnawiają się co dzień</span></div>
+      <div class="questtitle">${t('🎯 Codzienne cele')}<span>${t('odnawiają się co dzień')}</span></div>
       ${state.quests.list.map(q => {
         const def = QUEST_POOL.find(d => d.id === q.id) || QUEST_POOL[0];
         const p = Math.min(q.p, q.target);
@@ -4426,20 +4994,20 @@ function renderPath() {
             <div class="qnum">${p}/${q.target}</div>
           </div>
           ${q.claimed ? '<span class="qdone">✓</span>'
-            : ready ? `<button class="qclaim" data-claim="${q.id}">🎁 Odbierz</button>` : ''}
+            : ready ? `<button class="qclaim" data-claim="${q.id}">${t('🎁 Odbierz')}</button>` : ''}
         </div>`;
       }).join('')}
     </div>
     <div class="chal">
       <span class="chal-ic">⚔️</span>
-      <div class="chal-t"><b>Wyzwanie</b><span>Bez podpowiedzi · XP ×2 · wszystkie7 typów</span></div>
+      <div class="chal-t"><b>${t('Wyzwanie')}</b><span>${t('Bez podpowiedzi · XP ×2 · wszystkie7 typów')}</span></div>
       <button class="chal-go" id="chal-btn">START</button>
     </div>`;
   PATH_SECTIONS.forEach((sec, si) => {
     const secDone = sec.units.filter(u => unitDoneCount(u) >= 4).length;
     html += `<div class="sec-hdr">
-      <div class="sec-meta"><span class="sec-num">SEKCJA ${si + 1}</span>
-        <span class="sec-title" style="background:${sec.color}">${esc(sec.title)}</span></div>
+      <div class="sec-meta"><span class="sec-num">${t('SEKCJA')} ${si + 1}</span>
+        <span class="sec-title" style="background:${sec.color}">${esc(t(sec.title))}</span></div>
       <span class="sec-prog">${secDone}/${sec.units.length} ✓</span>
     </div>`;
     sec.units.forEach(uid => {
@@ -4470,7 +5038,7 @@ function renderPath() {
         const y = 48 + n * 96;
         nodes += `<button class="pnode ${cls}" data-unit="${uid}" data-n="${n}"
           style="left:${xs[n].toFixed(1)}%;top:${y}px"
-          aria-label="${esc(L.title)} — węzeł ${n + 1}${done ? ', ukończony' : unlocked ? ', dostępny' : ', zablokowany'}">
+          aria-label="${esc(t(L.title))}${t(' — węzeł')} ${n + 1}${done ? t(', ukończony') : unlocked ? t(', dostępny') : t(', zablokowany')}">
           <i>${done ? '✓' : cls === 'lock' ? '🔒' : NODE_ICONS[n]}</i>
           ${isCur ? '<span class="startpill">START</span>' : ''}
         </button>`;
@@ -4479,13 +5047,13 @@ function renderPath() {
       const legOpen = nodeUnlocked(uid, 'L');
       nodes += `<button class="pnode legend ${legDone ? 'done' : legOpen ? 'open' : 'lock'}" data-unit="${uid}" data-n="L"
         style="left:${xs[4].toFixed(1)}%;top:${48 + 4 * 96}px"
-        aria-label="${esc(L.title)} — poziom legendarny${legDone ? ', ukończony' : legOpen ? ', dostępny' : ', zablokowany'}">
+        aria-label="${esc(t(L.title))} — ${t('poziom legendarny')}${legDone ? t(', ukończony') : legOpen ? t(', dostępny') : t(', zablokowany')}">
         <i>${legDone ? '👑' : legOpen ? '🏆' : '🔒'}</i></button>`;
       html += `<div class="unit">
         <div class="unit-hdr ${legDone ? 'legend-done' : ''}" style="--uc:${sec.color}">
           <span class="u-ico">${L.icon}</span>
-          <span class="u-t"><b>Jednostka ${ui + 1}</b> · ${esc(L.title)}${legDone ? ' <span class="u-crown">👑</span>' : ''}</span>
-          <button class="u-guide" data-guide="${uid}" aria-label="Przewodnik jednostki" title="Przewodnik jednostki">📘</button>
+          <span class="u-t"><b>${t('Jednostka')} ${ui + 1}</b> · ${esc(t(L.title))}${legDone ? ' <span class="u-crown">👑</span>' : ''}</span>
+          <button class="u-guide" data-guide="${uid}" aria-label="${t('Przewodnik jednostki')}" title="${t('Przewodnik jednostki')}">📘</button>
         </div>
         <div class="pnodes" style="height:${H}px">${trail}${nodes}</div>
       </div>`;
@@ -4494,9 +5062,9 @@ function renderPath() {
     const secTouched = sec.units.some(u => unitDoneCount(u) > 0 || pathState().legendary[u]);
     html += `<div class="unit practice-unit">
       <button class="pnode practice ${secTouched ? 'open' : 'lock'}" data-practice="${si}"
-        aria-label="Powtórka sekcji ${esc(sec.title)}${secTouched ? '' : ', zablokowana'}">
+        aria-label="${t('Powtórka sekcji')} ${esc(t(sec.title))}${secTouched ? '' : t(', zablokowana')}">
         <i>${secTouched ? '🔁' : '🔒'}</i></button>
-      <div class="practice-lbl">${secTouched ? '🔁' : '🔒'} Powtórka: ${esc(sec.title)}</div>
+      <div class="practice-lbl">${secTouched ? '🔁' : '🔒'} ${t('Powtórka:')} ${esc(t(sec.title))}</div>
     </div>`;
   });
   return html;
@@ -4507,11 +5075,11 @@ function guideOverlay(id) {
   ov.className = 'overlay';
   ov.innerHTML = `<div class="panel guidepanel">
     <div class="big">${L.icon}</div>
-    <h2>${esc(L.title)}</h2>
-    <p class="sub" style="margin:-2px 0 10px">${esc(L.desc)}</p>
+    <h2>${esc(t(L.title))}</h2>
+    <p class="sub" style="margin:-2px 0 10px">${esc(t(L.desc))}</p>
     <div class="gwords">${L.words.slice(0, 8).map(w =>
       `<span class="gword"><b>${esc(w.es)}</b> — ${esc(w.pl)}</span>`).join('')}</div>
-    <button class="btn primary" id="g-close">Zamknij</button>
+    <button class="btn primary" id="g-close">${t('Zamknij')}</button>
   </div>`;
   document.body.appendChild(ov);
   $('#g-close', ov).addEventListener('click', () => ov.remove());
@@ -4531,8 +5099,8 @@ function renderHome() {
   const lvMax = maxLv();
   const dMax = DIFFS[lvMax];
   const install = deferredPrompt
-    ? `<div class="install" id="install-banner">📱 <span>Zainstaluj MultiTalking na telefonie</span>
-         <button id="install-btn">Zainstaluj</button></div>` : '';
+    ? `<div class="install" id="install-banner">📱 <span>${t('Zainstaluj MultiTalking na telefonie')}</span>
+         <button id="install-btn">${t('Zainstaluj')}</button></div>` : '';
   const wd = weekDays();
 
   view.innerHTML = `
@@ -4542,35 +5110,35 @@ function renderHome() {
     <div class="mascot-card">
       ${dragon3D(ti, state.dayXp > 0 && state.dayXp >= state.goal ? 'happy' : 'idle', 'home')}
       <div class="minfo">
-        <div class="mname">${DRAGON_ICON} ${esc(stageName(ti))}<span class="tierbadge">seria 🔥 ${state.streak}</span></div>
-        <div class="mmsg">${esc(msg)}</div>
+        <div class="mname">${DRAGON_ICON} ${esc(t(stageName(ti)))}<span class="tierbadge">${t('seria')} 🔥 ${state.streak}</span></div>
+        <div class="mmsg">${esc(t(msg))}</div>
         <div class="bar"><i style="width:${pctNext}%"></i></div>
         <div class="mnext">${nt
-          ? `Do etapu „${esc(stageName(TIERS.indexOf(nt)))}”: jeszcze ${nt.min - state.streak} ${nt.min - state.streak === 1 ? 'dzień' : 'dni'} serii`
-          : 'Najwyższy etap smoka osiągnięty! 🏆'}</div>
+          ? `${t('Do etapu')} „${esc(t(stageName(TIERS.indexOf(nt))))}”: ${t('jeszcze')} ${nt.min - state.streak} ${nt.min - state.streak === 1 ? t('dzień') : t('dni')} ${t('serii')}`
+          : t('Najwyższy etap smoka osiągnięty! 🏆')}</div>
       </div>
     </div>
     <div class="level">
-      <div class="row"><span>Poziom XP <b>${level()}</b></span><span><b>${levelPct()}</b>/100 do następnego</span></div>
+      <div class="row"><span>${t('Poziom XP')} <b>${level()}</b></span><span><b>${levelPct()}</b>${t('/100 do następnego')}</span></div>
       <div class="bar"><i style="width:${levelPct()}%"></i></div>
     </div>
     ${(() => { ensureDay(); const gp = Math.min(100, Math.round((state.dayXp / Math.max(1, state.goal)) * 100));
       return `<div class="level goalbar ${state.dayXp >= state.goal ? 'done' : ''}">
-      <div class="row"><span>🎯 Cel dzienny ${state.dayXp >= state.goal ? '✓' : ''}</span>
-        <span><b>${state.dayXp}</b>/${state.goal} XP dziś</span></div>
+      <div class="row"><span>${t('🎯 Cel dzienny')} ${state.dayXp >= state.goal ? '✓' : ''}</span>
+        <span><b>${state.dayXp}</b>/${state.goal} ${t('XP dziś')}</span></div>
       <div class="bar"><i style="width:${gp}%"></i></div></div>`; })()}
     <div class="diffbar">
       <span class="dbadge ${dMax.color}">${dMax.code}</span>
       <div class="dtext">
-        <b>Poziom trudności wg trybu</b>
-        <div class="dminis">${MODE_KEYS.map(m => `<span class="dmini" data-m="${m}" role="button" style="cursor:pointer" title="${esc(diffTitle(m))} — kliknij, aby ustawić poziom">${MODES[m].icon}<i class="${DIFFS[modeLv(m)].color}">${DIFFS[modeLv(m)].code}</i></span>`).join('')}</div>
-        <span>Awans po przerobieniu całego materiału poziomu i ≥80% skuteczności. ${state.diff.lock ? '🔒 Awans zablokowany.' : ''} Kliknij chip, aby ustawić poziom ręcznie.</span>
+        <b>${t('Poziom trudności wg trybu')}</b>
+        <div class="dminis">${MODE_KEYS.map(m => `<span class="dmini" data-m="${m}" role="button" style="cursor:pointer" title="${esc(diffTitle(m))}${t(' — kliknij, aby ustawić poziom')}">${MODES[m].icon}<i class="${DIFFS[modeLv(m)].color}">${DIFFS[modeLv(m)].code}</i></span>`).join('')}</div>
+        <span>${t('Awans po przerobieniu całego materiału poziomu i ≥80% skuteczności.')} ${state.diff.lock ? t('🔒 Awans zablokowany.') : ''} ${t('Kliknij chip, aby ustawić poziom ręcznie.')}</span>
       </div>
       <button class="switch ${state.diff.lock ? 'on' : ''}" id="diff-lock" role="switch"
-        aria-checked="${state.diff.lock}" aria-label="Zablokuj awans trudności"
-        title="Nie zwiększaj automatycznie poziomu trudności"><i></i></button>
+        aria-checked="${state.diff.lock}" aria-label="${t('Zablokuj awans trudności')}"
+        title="${t('Nie zwiększaj automatycznie poziomu trudności')}"><i></i></button>
     </div>
-    <div class="week" aria-label="Aktywność w ostatnich 7 dniach">
+    <div class="week" aria-label="${t('Aktywność w ostatnich 7 dniach')}">
       ${wd.map(w => `<div class="wday"><div class="wd ${w.count > 0 ? 'on' : ''} ${w.today ? 'today' : ''}">${w.count > 0 ? '✓' : ''}</div><span>${w.day}</span></div>`).join('')}
     </div>
     ${renderPath()}
@@ -4579,7 +5147,7 @@ function renderHome() {
   view.querySelectorAll('.pnode').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.practice !== undefined) { startPractice(+b.dataset.practice); return; }
     const id = b.dataset.unit, n = b.dataset.n;
-    if (b.classList.contains('lock')) { toast('🔒 Najpierw ukończ poprzedni węzeł'); return; }
+    if (b.classList.contains('lock')) { toast(t('🔒 Najpierw ukończ poprzedni węzeł')); return; }
     if (n === 'L') { startMode('kombi', id, { id, n: 'L' }); return; }
     startMode(NODE_MODES[+n], id, { id, n: +n });
   }));
@@ -4595,7 +5163,7 @@ function renderHome() {
       saveState();
       sfx('claim');
       haptic([15, 30, 15]);
-      toast('🎁 +10 XP za codzienny cel!');
+      toast(t('🎁 +10 XP za codzienny cel!'));
       confettiBurst();
       renderHome();
     }));
@@ -4620,7 +5188,7 @@ function renderHome() {
 function renderLesson(lessonId) {
   const _req = LESSONS.find(l => l.id === lessonId);
   if (_req && !lessonUnlocked(_req)) {
-    toast(`🔒 „${_req.title}” odblokuje się na poziomie ${_req.req || 1} — jesteś na ${level()}`);
+    toast(`🔒 „${t(_req.title)}” ${t('odblokuje się na poziomie')} ${_req.req || 1} — ${t('jesteś na')} ${level()}`);
     go('home');
     return;
   }
@@ -4629,39 +5197,39 @@ function renderLesson(lessonId) {
 
   view.innerHTML = `
     <div class="backbar">
-      <button class="backbtn" id="back">← Lekcje</button>
+      <button class="backbtn" id="back">${t('← Lekcje')}</button>
     </div>
     <div class="lesson-head">
       <div class="lico">${L.icon}</div>
       <div>
-        <h1>${esc(L.title)}</h1>
-        <p class="sub">${esc(L.desc)}</p>
+        <h1>${esc(t(L.title))}</h1>
+        <p class="sub">${esc(t(L.desc))}</p>
       </div>
     </div>
     <div class="lesson-chips">
-      <span class="chipc">📚 <b>${ls.total}</b> haseł</span>
-      <span class="chipc">✅ <b>${ls.acc === null ? '—' : ls.acc + '%'}</b> skuteczność</span>
-      <span class="chipc">🔁 <b>${ls.seen}</b> powtórzonych</span>
+      <span class="chipc">📚 <b>${ls.total}</b> ${t('haseł')}</span>
+      <span class="chipc">✅ <b>${ls.acc === null ? '—' : ls.acc + '%'}</b> ${t('skuteczność')}</span>
+      <span class="chipc">🔁 <b>${ls.seen}</b> ${t('powtórzonych')}</span>
     </div>
-    <div class="section-title">Wybierz tryb</div>
+    <div class="section-title">${t('Wybierz tryb')}</div>
     <div class="modes">
       ${MODE_KEYS.filter(k => k !== 'kombi').map((k, i) => {
         const acc = modeAccuracy(k);
         return `<button class="mode" data-mode="${k}" style="--d:${i}">
           <span class="ico">${MODES[k].icon}</span>
-          <span class="t">${MODES[k].title} <i class="dbadge sm ${DIFFS[modeLv(k)].color}">${DIFFS[modeLv(k)].code}</i></span>
-          <span class="d">${MODES[k].desc}</span>
-          <span class="acc">${acc === null ? 'jeszcze nie ćwiczyłeś' : 'skuteczność ' + acc + '%'}
+          <span class="t">${t(MODES[k].title)} <i class="dbadge sm ${DIFFS[modeLv(k)].color}">${DIFFS[modeLv(k)].code}</i></span>
+          <span class="d">${t(MODES[k].desc)}</span>
+          <span class="acc">${acc === null ? t('jeszcze nie ćwiczyłeś') : t('skuteczność') + ' ' + acc + '%'}
             ${acc !== null ? miniRing(acc) : ''}</span>
         </button>`;
       }).join('')}
       <button class="mode wide kombi" data-mode="kombi" style="--d:4">
         <span class="ico">${MODES.kombi.icon}</span>
-        <span class="t">${MODES.kombi.title} <i class="dbadge sm ${DIFFS[modeLv('kombi')].color}">${DIFFS[modeLv('kombi')].code}</i></span>
-        <span class="d">${esc(kombiLabel())}</span>
+        <span class="t">${t(MODES.kombi.title)} <i class="dbadge sm ${DIFFS[modeLv('kombi')].color}">${DIFFS[modeLv('kombi')].code}</i></span>
+        <span class="d">${esc(t(kombiLabel()))}</span>
       </button>
     </div>
-    <button class="kcfg" id="kombi-cfg">⚙️ Konfiguruj tryby kombi (${kombiOn().length}/4)</button>
+    <button class="kcfg" id="kombi-cfg">${t('⚙️ Konfiguruj tryby kombi')} (${kombiOn().length}/4)</button>
   `;
 
   $('#back').addEventListener('click', () => go('home'));
@@ -4677,19 +5245,19 @@ function renderPlay() {
   const q = session.qs[session.i];
   const L = getLesson(session.lessonId);
   const d = DIFFS[session.lv];
-  const meta = `${L.icon} ${esc(L.title)} · ${MODES[session.mode].icon} ${MODES[session.mode].title}` +
-    `${session.challenge ? ' · ⚔️ <b>WYZWANIE</b>' : ''}` +
-    ` · pytanie ${session.i + 1}/${SESSION_LEN}`;
+  const meta = `${L.icon} ${esc(t(L.title))} · ${MODES[session.mode].icon} ${t(MODES[session.mode].title)}` +
+    `${session.challenge ? ` · ⚔️ <b>${t('WYZWANIE')}</b>` : ''}` +
+    ` · ${t('pytanie')} ${session.i + 1}/${session.qs.length}`;
   const hStep = q.hintStep || 0;
   const hMax = HINT_STEPS[q.type] || 1;
-  const hintLabel = hStep === 0 ? '💡 Podpowiedź'
-    : hStep >= hMax ? '💡 Wyczerpano' : `💡 Podpowiedź ${hStep + 1}/${hMax}`;
+  const hintLabel = hStep === 0 ? t('💡 Podpowiedź')
+    : hStep >= hMax ? t('💡 Wyczerpano') : `${t('💡 Podpowiedź')} ${hStep + 1}/${hMax}`;
 
   view.innerHTML = `
     <div class="playhead">
-      <button class="x" id="quit" aria-label="Zakończ sesję">✕</button>
-      <div class="pbar"><i style="width:${(session.i / SESSION_LEN) * 100}%"></i></div>
-      <span class="pcount">${session.i + 1}/${SESSION_LEN}</span>
+      <button class="x" id="quit" aria-label="${t('Zakończ sesję')}">✕</button>
+      <div class="pbar"><i style="width:${(session.i / session.qs.length) * 100}%"></i></div>
+      <span class="pcount">${session.i + 1}/${session.qs.length}</span>
       ${session.combo >= 2 ? `<span class="combo">🔥 x${session.combo}</span>` : ''}
       <span class="pscore">✓ ${session.score}</span>
     </div>
@@ -4699,11 +5267,11 @@ function renderPlay() {
     <div id="qbody"></div>
     <div class="qactions" id="actions">
       ${session.challenge
-        ? '<span class="qact used" aria-disabled="true">⚔️ Bez podpowiedzi</span>'
+        ? `<span class="qact used" aria-disabled="true">${t('⚔️ Bez podpowiedzi')}</span>`
         : `<button class="qact ${hStep >= hMax ? 'used' : ''}" id="hint-btn" ${hStep >= hMax ? 'disabled' : ''}>${hintLabel}</button>` +
-          (hStep >= hMax ? '<button class="qact skip" id="skip-btn">🙈 Nie wiem, pomiń</button>' : '')}
+          (hStep >= hMax ? `<button class="qact skip" id="skip-btn">${t('🙈 Nie wiem, pomiń')}</button>` : '')}
       <button class="qact" id="swap-btn" ${session.swaps >= MAX_SWAPS ? 'disabled' : ''}>
-        🔁 Zmień pytanie <span class="cnt">${MAX_SWAPS - session.swaps}</span></button>
+        ${t('🔁 Zmień pytanie')} <span class="cnt">${MAX_SWAPS - session.swaps}</span></button>
     </div>
     <div id="feedback" hidden></div>
   `;
@@ -4721,6 +5289,18 @@ function renderPlay() {
   else if (q.type === 'match') renderMatch(q);
   else if (q.type === 'gap') renderGap(q);
   else renderSpeak(q);
+
+  /* 👶 tryb dziecięcy: przeczytaj pytanie na głos */
+  if (state.kids && !session.answered) {
+    const pr = document.querySelector('.prompt');
+    if (pr) {
+      const lang = pr.classList.contains('pl') ? 'pl' : 'es';
+      const txt = (pr.firstChild && pr.firstChild.nodeType === 3)
+        ? pr.firstChild.textContent.trim()
+        : pr.textContent.replace(/🔊/g, '').trim();
+      if (txt) setTimeout(() => { try { speak(txt, false, lang); } catch (e) {} }, 250);
+    }
+  }
 }
 
 function showFeedback(ok, correctHtml, yourHtml) {
@@ -4731,20 +5311,20 @@ function showFeedback(ok, correctHtml, yourHtml) {
   fb.hidden = false;
   fb.className = 'fb ' + (ok ? 'ok' : 'bad');
   const notes = [];
-  if (q.hinted) notes.push(`<span class="xpnote">z podpowiedzią (−${Math.round((1 - (q.hintFactor || 0.5)) * 100)}%)</span>`);
+  if (q.hinted) notes.push(`<span class="xpnote">${t('z podpowiedzią')} (−${Math.round((1 - (q.hintFactor || 0.5)) * 100)}%)</span>`);
   if (session.lv > 1) notes.push(`<span class="xpnote">XP ×${DIFFS[session.lv].mult} · ${DIFFS[session.lv].code}</span>`);
   if (session.challenge) notes.push('<span class="xpnote">⚔️ XP ×2</span>');
   fb.innerHTML = `
-    <div class="fbtitle">${ok ? '✅ Dobrze!' : '❌ Błąd'}</div>
+    <div class="fbtitle">${ok ? t('✅ Dobrze!') : t('❌ Błąd')}</div>
     <div class="fbpair">
       <div class="fbline es"><span class="fl">🇪🇸</span><span>${esc(q.item.es)}</span>${ttsBtn(q.item.es)}</div>
       <div class="fbline pl"><span class="fl">🇵🇱</span><span>${esc(q.item.pl)}</span></div>
     </div>
-    ${ok ? '' : `<div class="fbcorrect">Poprawnie: <b>${correctHtml}</b></div>`}
-    ${yourHtml ? `<div class="fbyours">Twoja odpowiedź: <b>${yourHtml}</b></div>` : ''}
+    ${ok ? '' : `<div class="fbcorrect">${t('Poprawnie:')} <b>${correctHtml}</b></div>`}
+    ${yourHtml ? `<div class="fbyours">${t('Twoja odpowiedź:')} <b>${yourHtml}</b></div>` : ''}
     ${ok ? `<div class="fbxp">+${lastGain} XP ${notes.join(' ')}${session.combo >= 3 ? ` · combo x${session.combo}` : ''}</div>`
         : '<div class="fbxp"></div>'}
-    <button class="btn wide" id="next-btn">${session.i + 1 >= SESSION_LEN ? 'Zobacz wynik ➜' : 'Dalej ➜'}</button>
+    <button class="btn wide" id="next-btn">${session.i + 1 >= session.qs.length ? t('Zobacz wynik ➜') : t('Dalej ➜')}</button>
   `;
   bindTts(fb);
   $('#next-btn').addEventListener('click', nextQuestion);
@@ -4756,14 +5336,19 @@ function showFeedback(ok, correctHtml, yourHtml) {
     body.classList.add('shake');
     setTimeout(() => body.classList.remove('shake'), 350);
   }
+  /* 👶 tryb dziecięcy: przeczytaj poprawną odpowiedź */
+  if (state.kids) {
+    const qk = session.qs[session.i];
+    if (qk && qk.answerTarget) setTimeout(() => { try { speak(String(qk.answerTarget), false, learnPL() ? 'pl' : 'es'); } catch (e) {} }, 400);
+  }
   fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function renderChoice(q) {
   const body = $('#qbody');
   body.innerHTML = `
-    <div class="prompt ${q.toPL ? 'es' : 'pl'}">${esc(q.toPL ? q.item.es : q.item.pl)}${q.toPL ? ttsBtn(q.item.es) : ''}</div>
-    <p class="hint">${q.toPL ? 'Jak to przetłumaczysz na polski?' : 'Wybierz tłumaczenie po hiszpańsku'}</p>
+    <div class="prompt ${q.toPL ? 'es' : 'pl'}">${esc(q.toPL ? q.item.es : q.item.pl)}${ttsBtn(q.toPL ? q.item.es : q.item.pl, q.toPL ? 'es' : 'pl')}</div>
+    <p class="hint">${q.toPL ? t('Jak to przetłumaczysz na polski?') : t('Wybierz tłumaczenie po hiszpańsku')}</p>
     <div class="options">
       ${q.options.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}
     </div>
@@ -4775,11 +5360,11 @@ function renderChoice(q) {
 function renderOrder(q) {
   const body = $('#qbody');
   body.innerHTML = `
-    <div class="prompt pl">${esc(q.item.pl)}</div>
-    <p class="hint">Ułóż po hiszpańsku — dotknij słów w dobrej kolejności${q.dstr && q.dstr.length ? ' 🔀 część słów to zmyłki' : ''}</p>
+    <div class="prompt ${learnPL() ? 'es' : 'pl'}">${esc(q.prompt || q.item.pl)}</div>
+    <p class="hint">${t(learnPL() ? 'Ułóż po polsku — dotknij słów w dobrej kolejności' : 'Ułóż po hiszpańsku — dotknij słów w dobrej kolejności')}${q.dstr && q.dstr.length ? ' ' + t('🔀 część słów to zmyłki') : ''}</p>
     <div class="answerrow" id="ansrow"></div>
     <div class="chips" id="chipsrow"></div>
-    <button class="btn wide" id="check-btn" disabled>Sprawdź</button>
+    <button class="btn wide" id="check-btn" disabled>${t('Sprawdź')}</button>
   `;
   const ansrow = $('#ansrow');
   const chipsrow = $('#chipsrow');
@@ -4791,7 +5376,7 @@ function renderOrder(q) {
       ? q.placed.map((c, idx) =>
           `<button class="chip placed ${fromHint && idx === q.placed.length - 1 ? 'fromhint' : ''}"
            data-p="${idx}">${esc(c.w)}</button>`).join('')
-      : '<span class="placeholder">twoje zdanie pojawi się tutaj</span>';
+      : `<span class="placeholder">${t('twoje zdanie pojawi się tutaj')}</span>`;
     chipsrow.innerHTML = q.bag.map((c, idx) =>
       `<button class="chip" data-b="${idx}">${esc(c.w)}</button>`).join('');
     checkBtn.disabled = q.placed.length !== q.words.length;
@@ -4845,16 +5430,16 @@ function renderTranslate(q) {
   const body = $('#qbody');
   const source = q.toEs ? q.item.pl : q.item.es;
   body.innerHTML = `
-    <div class="prompt ${q.toEs ? 'pl' : 'es'}">${esc(source)}${q.toEs ? '' : ttsBtn(q.item.es)}</div>
-    <p class="hint">${q.toEs ? 'Przetłumacz na hiszpańsku' : 'Przetłumacz na polsku'}</p>
+    <div class="prompt ${q.toEs ? 'pl' : 'es'}">${esc(source)}${ttsBtn(source, q.toEs ? 'pl' : 'es')}</div>
+    <p class="hint">${q.toEs ? t('Przetłumacz na hiszpańsku') : t('Przetłumacz na polsko')}</p>
     <div class="inputrow">
       <input id="tin" type="text" autocomplete="off" autocorrect="off" autocapitalize="none"
-             spellcheck="false" enterkeyhint="go" placeholder="${q.toEs ? 'escribiendo…' : 'wpisz tłumaczenie…'}"
-             aria-label="Twoje tłumaczenie">
+             spellcheck="false" enterkeyhint="go" placeholder="${q.toEs ? t('escribiendo…') : t('wpisz tłumaczenie…')}"
+             aria-label="${t('Twoje tłumaczenie')}">
     </div>
     <div class="hintline" id="hintline" hidden></div>
     <div style="height:14px"></div>
-    <button class="btn wide" id="check-btn">Sprawdź</button>
+    <button class="btn wide" id="check-btn">${t('Sprawdź')}</button>
   `;
   bindTts(body);
   const input = $('#tin');
@@ -4862,7 +5447,7 @@ function renderTranslate(q) {
   function check() {
     if (session.answered) return;
     const val = input.value;
-    if (!val.trim()) { toast('Wpisz tłumaczenie'); input.focus(); return; }
+    if (!val.trim()) { toast(t('Wpisz tłumaczenie')); input.focus(); return; }
     /* B1: bez akcentów też przechodzi; akcenty wymagane tylko gdy wpisano któreś;
        dodatkowo akceptowane warianty grzecznościowe (ALT_ANSWERS) */
     const ok = translateOk(q, val);
@@ -4885,15 +5470,15 @@ function renderSpeak(q) {
   const body = $('#qbody');
   const supported = !!SR;
   body.innerHTML = `
-    <div class="prompt es">
-      <span>${esc(q.item.es)}</span>
-      <button class="listen" id="listen-btn" title="Odsłuchaj" aria-label="Odsłuchaj zdanie">🔊</button>
+    <div class="prompt ${learnPL() ? 'pl' : 'es'}">
+      <span>${esc(q.text || q.item.es)}</span>
+      <button class="listen" id="listen-btn" title="${t('Odsłuchaj')}" aria-label="${t('Odsłuchaj zdanie')}">🔊</button>
     </div>
-    <p class="hint">${esc(q.item.pl)}</p>
-    <button class="btn ghost" id="type-btn" style="margin:2px 0 10px;padding:10px 16px;font-size:14.5px">🗣️ Zmień na inny typ zadania (bez mowy)</button>
+    <p class="hint">${esc(q.hint || q.item.pl)}</p>
+    <button class="btn ghost" id="type-btn" style="margin:2px 0 10px;padding:10px 16px;font-size:14.5px">${t('🗣️ Zmień na inny typ zadania (bez mowy)')}</button>
     ${supported ? `
-      <button class="mic" id="mic-btn" aria-label="Naciśnij i mów">🎙️<span>Naciśnij i mów</span></button>
-      <p class="hint" style="margin-top:10px">Posłuchaj zdania, a potem powtórz je na głos</p>
+      <button class="mic" id="mic-btn" aria-label="${t('Naciśnij i mów')}>🎙️<span>${t('Naciśnij i mów')}</span></button>
+      <p class="hint" style="margin-top:10px">${t('Posłuchaj zdania, a potem powtórz je na głos')}</p>
     ` : `
       <div class="note">Twoja przeglądarka nie obsługuje rozpoznawania mowy — oceń się samodzielnie.</div>
       <div class="self">
@@ -4904,7 +5489,7 @@ function renderSpeak(q) {
     <div class="rec-out" id="rec-out" hidden></div>
   `;
 
-  $('#listen-btn').addEventListener('click', () => speak(q.item.es));
+  $('#listen-btn').addEventListener('click', () => speak(q.text || q.item.es, false, learnPL() ? 'pl' : 'es'));
   $('#type-btn').addEventListener('click', changeSpeakType);
 
   const showSelfGrade = () => {
@@ -4932,12 +5517,12 @@ function renderSpeak(q) {
         $('span', mic).textContent = 'Naciśnij i mów';
         if (session.answered) return;
         if (!alts) {
-          if (err === 'no-speech') toast('Nic nie usłyszałem — spróbuj jeszcze raz');
+          if (err === 'no-speech') toast(t('Nic nie usłyszałem — spróbuj jeszcze raz'));
           else if (err === 'not-allowed' || err === 'service-not-allowed') {
             toast('Brak dostępu do mikrofonu — oceń samodzielnie');
             showSelfGrade();
           } else {
-            toast('Nie udało się słuchać — oceń samodzielnie');
+            toast(t('Nie udało się słuchać — oceń samodzielnie'));
             showSelfGrade();
           }
           return;
@@ -4995,15 +5580,15 @@ function renderListen(q) {
   const body = $('#qbody');
   body.innerHTML = `
     <div class="listenhero">
-      <button class="listenbig" id="lp" aria-label="Odsłuchaj">🔊</button>
-      <p class="hint">Posłuchaj i wybierz znaczenie po polsku</p>
-      <button class="btn ghost" id="type-btn" style="margin-top:2px;padding:10px 16px;font-size:14.5px">🔇 Zmień na inny typ zadania</button>
+      <button class="listenbig" id="lp" title="${t('Odsłuchaj')}" aria-label="${t('Odsłuchaj')}">🔊</button>
+      <p class="hint">${t(learnPL() ? 'Posłuchaj i wybierz znaczenie po hiszpańsku' : 'Posłuchaj i wybierz znaczenie po polsku')}</p>
+      <button class="btn ghost" id="type-btn" style="margin-top:2px;padding:10px 16px;font-size:14.5px">${t('🔇 Zmień na inny typ zadania')}</button>
     </div>
     <div class="options">
       ${q.options.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}
     </div>
   `;
-  const play = () => speak(q.item.es);
+  const play = () => speak(q.audio || q.item.es, false, learnPL() ? 'pl' : 'es');
   $('#lp').addEventListener('click', play);
   $('#type-btn').addEventListener('click', changeListenType);
   setTimeout(play, 150);
@@ -5016,9 +5601,9 @@ function renderGap(q) {
   const sent = q.words.map((w, i) => i === q.gapIdx
     ? '<span class="gapchip">___</span>' : esc(w)).join(' ');
   body.innerHTML = `
-    <div class="prompt pl">${esc(q.item.pl)}</div>
-    <p class="hint">Uzupełnij lukę w zdaniu po hiszpańsku</p>
-    <div class="gsent">${sent}${ttsBtn(q.item.es)}</div>
+    <div class="prompt ${learnPL() ? 'es' : 'pl'}">${esc(q.prompt || q.item.pl)}</div>
+    <p class="hint">${t(learnPL() ? 'Uzupełnij lukę w zdaniu po polsku' : 'Uzupełnij lukę w zdaniu po hiszpańsku')}</p>
+    <div class="gsent">${sent}${ttsBtn(learnPL() ? q.item.pl : q.item.es, learnPL() ? 'pl' : 'es')}</div>
     <div class="options">
       ${q.options.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}
     </div>
@@ -5037,12 +5622,12 @@ function renderMatch(q) {
   for (let k = 0; k < esSide.length; k++) tiles.push(esSide[k], plSide[k]);
   q._tiles = tiles; q._sel = null; q._done = new Set(); q._mis = 0; q._lock = false;
   body.innerHTML = `
-    <p class="hint">Połącz pary 🇪🇸 ↔ 🇵🇱 — dotknij hiszpańskiego słowa, potem jego polskiego odpowiednika</p>
+    <p class="hint">${t('Połącz pary 🇪🇸 ↔ 🇵🇱 — dotknij hiszpańskiego słowa, potem jego polskiego odpowiednika')}</p>
     <div class="mgrid">
       ${tiles.map((t, idx) => `<button class="mopt ${t.side}" data-t="${idx}">${esc(t.w)}</button>`).join('')}
     </div>
     <div class="hintline" id="hintline" hidden></div>
-    <p class="hint" id="mstat">Pary: 0/${q.pairs.length}</p>
+    <p class="hint" id="mstat">${t('Pary:')} 0/${q.pairs.length}</p>
   `;
   body.addEventListener('click', (e) => {
     if (session.answered || q._lock) return;
@@ -5100,11 +5685,11 @@ function renderResult() {
     haptic(20);
   }
   document.body.classList.remove('playing');
-  const total = SESSION_LEN;
+  const total = session.qs.length;
   const pct = Math.round((session.score / total) * 100);
-  const title = session.score >= 9 ? '¡Excelente! 🎉'
-    : session.score >= 7 ? '¡Muy bien! 👏'
-    : session.score >= 5 ? '¡Bien! 👍'
+  const title = session.score >= Math.ceil(total * 0.9) ? '¡Excelente! 🎉'
+    : session.score >= Math.ceil(total * 0.7) ? '¡Muy bien! 👏'
+    : session.score >= Math.ceil(total * 0.5) ? '¡Bien! 👍'
     : '¡Sigue practicando! 💪';
   const ti = tierIndex(state.streak);
   const d = DIFFS[session.lv];
@@ -5117,7 +5702,7 @@ function renderResult() {
   const good = pct >= 70;
   const mood = good ? 'happy' : 'sad';
   const lines = good ? HAPPY_LINES : SAD_LINES;
-  const cheer = lines[session.score % lines.length];
+  const cheer = t(lines[session.score % lines.length]);
 
   const mistakes = session.mistakes.filter((m, i, a) => a.findIndex(x => x.id === m.id) === i);
 
@@ -5135,35 +5720,35 @@ function renderResult() {
           <circle class="bg" cx="70" cy="70" r="62"/>
           <circle class="fg" cx="70" cy="70" r="62" stroke-dashoffset="${C}"/>
         </svg>
-        <div class="circle-label"><b>${session.score}/${total}</b><span>poprawnych</span></div>
+        <div class="circle-label"><b>${session.score}/${total}</b><span>${t('poprawnych')}</span></div>
       </div>
       <h2>${title}</h2>
-      <p class="sub">${MODES[session.mode].icon} ${MODES[session.mode].title} · ${d.code} ×${d.mult} XP${session.challenge ? ' · ⚔️ ×2' : ''}${session.skips ? ' · 🙈 ' + session.skips + ' pominiętych' : ''}</p>
+      <p class="sub">${MODES[session.mode].icon} ${t(MODES[session.mode].title)} · ${d.code} ×${d.mult} XP${session.challenge ? ' · ⚔️ ×2' : ''}${session.skips ? ' · 🙈 ' + session.skips + ' pominiętych' : ''}</p>
       <div class="resstats">
         <div><b>+${session.xp}</b><span>XP</span></div>
-        <div><b>${pct}%</b><span>skuteczność</span></div>
-        <div><b>🔥 ${state.streak}</b><span>${state.streak === 1 ? 'dzień serii' : 'dni serii'}</span></div>
+        <div><b>${pct}%</b><span>${t('skuteczność')}</span></div>
+        <div><b>🔥 ${state.streak}</b><span>${state.streak === 1 ? t('dzień serii') : t('dni serii')}</span></div>
       </div>
-      <div class="resline">🎯 Dziś: ${state.dayXp}/${state.goal} XP ${state.dayXp >= state.goal ? '✓' : ''}</div>
+      <div class="resline">🎯 ${t('Dziś')}: ${state.dayXp}/${state.goal} XP ${state.dayXp >= state.goal ? '✓' : ''}</div>
       ${session.newBadges && session.newBadges.length ? `<div class="newb">${session.newBadges.map(b => `<span>${b.icon} ${esc(b.title)}</span>`).join('')}</div>` : ''}
-      ${session.goalDone ? `<p class="sub" style="margin-top:6px">🎯 Cel dzienny osiągnięty — jutro zaczynasz z czystym kontem!</p>` : ''}
-      ${session.streakUp ? `<p class="sub" style="margin-top:-8px">${DRAGON_ICON} Smok rośnie — seria przedłużona!</p>` : ''}
-      ${chUp ? `<p class="sub" style="margin-top:-8px;color:var(--ok)"><b>🎯 Trudność w trybie ${MODES[chKey].icon} rośnie do ${DIFFS[state.diff.levels[chKey]].code}!</b></p>` : ''}
+      ${session.goalDone ? `<p class="sub" style="margin-top:6px">🎯 ${t('Cel dzienny osiągnięty — jutro zaczynasz z czystym kontem!')}</p>` : ''}
+      ${session.streakUp ? `<p class="sub" style="margin-top:-8px">${DRAGON_ICON} ${t('Smok rośnie — seria przedłużona!')}</p>` : ''}
+      ${chUp ? `<p class="sub" style="margin-top:-8px;color:var(--ok)"><b>🎯 ${t('Trudność w trybie')} ${MODES[chKey].icon} ${t('rośnie do')} ${DIFFS[state.diff.levels[chKey]].code}!</b></p>` : ''}
       <div class="resbtns">
-        <button class="btn wide" id="again">🔁 Jeszcze raz</button>
-        <button class="btn ghost wide" id="other">🔀 Zmień tryb</button>
-        <button class="btn ghost wide" id="home-btn">🏠 Strona główna</button>
+        <button class="btn wide" id="again">${t('🔁 Jeszcze raz')}</button>
+        <button class="btn ghost wide" id="other">${t('🔀 Zmień tryb')}</button>
+        <button class="btn ghost wide" id="home-btn">${t('🏠 Strona główna')}</button>
       </div>
       ${mistakes.length ? `
       <div class="review">
-        <h3>🔁 Do powtórki (${mistakes.length})</h3>
+        <h3>${t('🔁 Do powtórki')} (${mistakes.length})</h3>
         ${mistakes.map(m => `<div class="reviewitem">
           <span class="es">🇪🇸 ${esc(m.es)} ${ttsBtn(m.es)}</span>
           <span class="pl">🇵🇱 ${esc(m.pl)}</span>
         </div>`).join('')}
       </div>` : ''}
       <details class="allpairs">
-        <summary>📚 Wszystkie tłumaczenia z sesji (${session.pairs.length})</summary>
+        <summary>${t('📚 Wszystkie tłumaczenia z sesji')} (${session.pairs.length})</summary>
         <div class="plist">
           ${session.pairs.map(p => `<div class="pitem">
             <span class="mark" style="color:${p.ok ? 'var(--ok)' : 'var(--bad)'}">${p.ok ? '✓' : '✗'}</span>
@@ -5194,9 +5779,9 @@ function renderResult() {
     setTimeout(() => diffOverlay(state.diff.levels[chKey], chKey), session.levelUp ? 2300 : 900);
     confettiBurst();
   } else if (chKey && session.diffChanges[chKey] === 'down') {
-    setTimeout(() => toast(`💪 Skuteczność w trybie ${MODES[chKey].icon} spadła — poziom: ${DIFFS[state.diff.levels[chKey]].code}. Potrenuj spokojnie!`), 1400);
+    setTimeout(() => toast(`${t('💪 Skuteczność w trybie')} ${MODES[chKey].icon} ${t('spadła — poziom:')} ${DIFFS[state.diff.levels[chKey]].code}. ${t('Potrenuj spokojnie!')}`), 1400);
   } else if (session.lockedHit) {
-    setTimeout(() => toast('🎯 Komplet materiału i ≥80% skuteczności! 🔒 Awans zablokowany — odblokuj na ekranie głównym, aby awansować.'), 1400);
+    setTimeout(() => toast(t('🎯 Komplet materiału i ≥80% skuteczności! 🔒 Awans zablokowany — odblokuj na ekranie głównym, aby awansować.')), 1400);
   }
 }
 
@@ -5208,28 +5793,28 @@ function renderLeagues() {
   const L = LEAGUES[state.league.tier] || LEAGUES[0];
   const pips = LEAGUES.map((x, i) =>
     `<span class="pip ${i === state.league.tier ? 'on' : ''} ${i < state.league.tier ? 'past' : ''}"
-       style="--pc:${x.color}" title="${x.name}">${x.icon}</span>`).join('');
+       style="--pc:${x.color}" title="${t(x.name)}">${x.icon}</span>`).join('');
   const dleft = daysToReset();
   view.innerHTML = `
-    <h1>🏆 Ligi</h1>
-    <p class="sub">Tydzień ${esc(state.week || isoWeekStr(new Date()))} · reset za ${dleft} ${dleft === 1 ? 'dzień' : 'dni'}</p>
+    <h1>${t('🏆 Ligi')}</h1>
+    <p class="sub">${t('Tydzień')} ${esc(state.week || isoWeekStr(new Date()))} ${t('· reset za')} ${dleft} ${dleft === 1 ? t('dzień') : t('dni')}</p>
     <div class="lgcard" style="--lc:${L.color}">
       <div class="lgbadge">${L.icon}</div>
-      <div class="lgname">${L.name} liga</div>
+      <div class="lgname">${t(L.name)} liga</div>
       <div class="lgpips">${pips}</div>
-      <div class="lgsub">Ten tydzień: <b>${state.league.rank ? state.league.rank + ' miejsce' : '—'}</b> · ${state.weekXp} XP</div>
+      <div class="lgsub">${t('Ten tydzień:')} <b>${state.league.rank ? state.league.rank + ' ' + t('miejsce') : '—'}</b> · ${state.weekXp} XP</div>
     </div>
     ${moved ? `<div class="lgmove ${moved > 0 ? 'up' : 'down'}">${moved > 0
-      ? `🎉 Awans! Witaj w ${L.name} lidze`
-      : `🔻 Spadek — ${L.name} liga. Odbuduj się w tym tygodniu!`}</div>` : ''}
-    <div class="section-title">Ranking tygodnia</div>
-    <div class="lgtable" id="lg-box"><p class="sub" style="padding:10px 12px">Ładowanie…</p></div>
+      ? `🎉 ${t('Awans! Witaj w')} ${t(L.name)} ${t('lidze')}`
+      : `🔻 ${t('Spadek —')} ${t(L.name)} liga. ${t('Odbuduj się w tym tygodniu!')}`}</div>` : ''}
+    <div class="section-title">${t('Ranking tygodnia')}</div>
+    <div class="lgtable" id="lg-box"><p class="sub" style="padding:10px 12px">${t('Ładowanie…')}</p></div>
     <div class="lgzones">
-      <span class="zup">🟢 TOP10 — awans</span>
-      <span class="zdown">🔴 od16. — spadek</span>
+      <span class="zup">${t('🟢 TOP10 — awans')}</span>
+      <span class="zdown">${t('🔴 od16. — spadek')}</span>
       <span class="zmed">🥇🥈🥉 podium</span>
     </div>`;
-  if (moved > 0) setTimeout(() => { toast(`🏆 Awans do ligi ${L.name}!`); confettiBurst(); }, 350);
+  if (moved > 0) setTimeout(() => { toast(`🏆 ${t('Awans do ligi')} ${t(L.name)}!`); confettiBurst(); }, 350);
   loadLeagueTable();
 }
 
@@ -5237,15 +5822,15 @@ async function loadLeagueTable() {
   const box = $('#lg-box');
   if (!box) return;
   if (apiState === 'unknown') {
-    box.innerHTML = '<p class="sub" style="padding:10px 12px">Sprawdzanie połączenia…</p>';
+    box.innerHTML = `<p class="sub" style="padding:10px 12px;margin:0">${t('Sprawdzanie połączenia…')}</p>`;
     setTimeout(loadLeagueTable, 1500);
     return;
   }
   if (apiState !== 'up' || !sessionUser) {
     box.innerHTML = `
       <div class="lbrow me"><span class="rk">🏆</span>
-        <span class="em">Ty (offline)</span><span class="xp">${state.weekXp} XP</span></div>
-      <div class="lbnote">Zaloguj się, aby rywalizować z innymi i awansować między ligami.</div>`;
+        <span class="em">${t('Ty (offline)')}</span><span class="xp">${state.weekXp} XP</span></div>
+      <div class="lbnote">${t('Zaloguj się, aby rywalizować z innymi i awansować między ligami.')}</div>`;
     return;
   }
   try {
@@ -5311,7 +5896,7 @@ function hardWords() {
 /* 🧠 Sesja z trudnych słówek (mieszana, bez limitów) */
 function startHardPractice() {
   const hard = hardWords();
-  if (!hard.length) { toast('🧠 Brak trudnych słówek — graj dalej!'); return; }
+  if (!hard.length) { toast(t('🧠 Brak trudnych słówek — graj dalej!')); return; }
   const words = [], sentences = [];
   hard.forEach(h => {
     if (words.some(x => x.id === h.rec.id)) return;
@@ -5339,7 +5924,7 @@ function startHardPractice() {
   const lesson = { id: 'hard', title: 'Trudne słowa', icon: '🧠', words, sentences,
     desc: 'Powtórka słówek, które sprawiają Ci kłopot' };
   const mode = 'kombi';
-  const lv = modeLv(mode);
+  const lv = state.kids ? 1 : modeLv(mode);
   session = { mode, lv, lessonId: lesson.id, lessonObj: lesson,
     qs: buildSet(mode, lesson, lv), i: 0, score: 0, xp: 0, combo: 0, answered: false,
     streakUp: false, levelUp: false, swaps: 0, mistakes: [], pairs: [],
@@ -5356,82 +5941,82 @@ function renderProgress() {
   const hard = hardWords();
 
   view.innerHTML = `
-    <h1>📊 Twoje postępy</h1>
-    <p class="sub">Wszystko zapisuje się automatycznie na tym urządzeniu.</p>
+    <h1>${t('📊 Twoje postępy')}</h1>
+    <p class="sub">${t('Wszystko zapisuje się automatycznie na tym urządzeniu.')}</p>
     <div class="statgrid">
-      <div class="stat"><b>${state.xp}</b><span>punktów XP</span></div>
-      <div class="stat"><b>${level()}</b><span>poziom XP</span></div>
-      <div class="stat"><b>🔥 ${state.streak}</b><span>${state.streak === 1 ? 'dzień serii' : 'dni serii'}</span></div>
-      <div class="stat"><b>${state.sessions}</b><span>ukończonych sesji</span></div>
-      <div class="stat"><b>${masteredCount()}/${totalItems}</b><span>owładanych haseł</span></div>
-      <div class="stat"><b>${DRAGON_ICON} ${esc(stageName(tierIndex(state.streak)))}</b><span>etap smoka</span></div>
+      <div class="stat"><b>${state.xp}</b><span>${t('punktów XP')}</span></div>
+      <div class="stat"><b>${level()}</b><span>${t('poziom XP')}</span></div>
+      <div class="stat"><b>🔥 ${state.streak}</b><span>${state.streak === 1 ? t('dzień serii') : t('dni serii')}</span></div>
+      <div class="stat"><b>${state.sessions}</b><span>${t('ukończonych sesji')}</span></div>
+      <div class="stat"><b>${masteredCount()}/${totalItems}</b><span>${t('owładanych haseł')}</span></div>
+      <div class="stat"><b>${DRAGON_ICON} ${esc(t(stageName(tierIndex(state.streak))))}</b><span>${t('etap smoka')}</span></div>
     </div>
 
-    <div class="section-title"><span>🎯 Poziom trudności wg trybu</span>
+    <div class="section-title"><span>🎯 ${t('Poziom trudności wg trybu')}</span>
       <button class="switch ${state.diff.lock ? 'on' : ''}" id="diff-lock" role="switch"
-        aria-checked="${state.diff.lock}" aria-label="Zablokuj awans trudności"
-        title="Nie zwiększaj automatycznie poziomu trudności"><i></i></button>
+        aria-checked="${state.diff.lock}" aria-label="${t('Zablokuj awans trudności')}"
+        title="${t('Nie zwiększaj automatycznie poziomu trudności')}"><i></i></button>
     </div>
-    <div class="dminis big">${MODE_KEYS.map(m => `<span class="dmini" data-m="${m}" role="button" style="cursor:pointer" title="${esc(diffTitle(m))} — kliknij, aby ustawić poziom">${MODES[m].icon}<i class="${DIFFS[modeLv(m)].color}">${DIFFS[modeLv(m)].code}</i></span>`).join('')}</div>
+    <div class="dminis big">${MODE_KEYS.map(m => `<span class="dmini" data-m="${m}" role="button" style="cursor:pointer" title="${esc(diffTitle(m))}${t(' — kliknij, aby ustawić poziom')}">${MODES[m].icon}<i class="${DIFFS[modeLv(m)].color}">${DIFFS[modeLv(m)].code}</i></span>`).join('')}</div>
     <div class="ladder">
       ${DIFF_LEVELS.map(n => `<div class="lstep ${maxLv() >= n ? 'on' : ''} ${maxLv() === n ? 'now' : ''}">
-        <span class="lb">${DIFFS[n].code}</span><span class="ln">${esc(DIFFS[n].name)}</span>
+        <span class="lb">${DIFFS[n].code}</span><span class="ln">${esc(t(DIFFS[n].name))}</span>
       </div>`).join('')}
     </div>
     <div class="diffinfo">
-      <b>Najwyższy poziom: ${DIFFS[maxLv()].code} · ${esc(DIFFS[maxLv()].name)} (XP ×${DIFFS[maxLv()].mult})</b><br>
-      Awans dopiero po <b>przerobieniu całego materiału</b> z aktualnego poziomu (100% haseł i zdań trybu) oraz <b>20 ostatnich odpowiedzi</b> ze średnią <b>≥80%</b>. Spadek poniżej <b>55%</b>.<br>
-      Kliknij chip trybu powyżej, aby ustawić poziom ręcznie (📌) albo wrócić do trybu AUTO.<br>
-      ${state.diff.lock ? '🔒 <b>Awans zablokowany</b> — zadania zostają na aktualnych poziomach.' : '🔓 Awans automatyczny aktywny — przełącznik u góry pozwala go zablokować.'}
+      <b>${t('Najwyższy poziom:')} ${DIFFS[maxLv()].code} · ${esc(t(DIFFS[maxLv()].name))} (XP ×${DIFFS[maxLv()].mult})</b><br>
+      ${t('Awans dopiero po <b>przerobieniu całego materiału</b> z aktualnego poziomu (100% haseł i zdań trybu) oraz <b>20 ostatnich odpowiedzi</b> ze średnią <b>≥80%</b>. Spadek poniżej <b>55%</b>.')}<br>
+      ${t('Kliknij chip trybu powyżej, aby ustawić poziom ręcznie (📌) albo wrócić do trybu AUTO.')}<br>
+      ${state.diff.lock ? t('🔒 <b>Awans zablokowany</b> — zadania zostają na aktualnych poziomach.') : t('🔓 Awans automatyczny aktywny — przełącznik u góry pozwala go zablokować.')}
     </div>
 
-    <div class="section-title">Aktywność (7 dni)</div>
-    <div class="week" aria-label="Aktywność w ostatnich 7 dniach">
+    <div class="section-title">${t('Aktywność (7 dni)')}</div>
+    <div class="week" aria-label="${t('Aktywność w ostatnich 7 dniach')}">
       ${wd.map(w => `<div class="wday"><div class="wd ${w.count > 0 ? 'on' : ''} ${w.today ? 'today' : ''}">${w.count > 0 ? '✓' : ''}</div><span>${w.day}</span></div>`).join('')}
     </div>
 
-    <div class="section-title">Mapa aktywności (tygodnie)</div>
-    <div class="heat" aria-label="Mapa aktywności">
-      ${heat.map(c => `<i class="hm l${c.lvl}" title="${c.iso}: ${c.cnt} ${c.cnt === 1 ? 'aktywność' : 'aktywności'}"></i>`).join('')}
+    <div class="section-title">${t('Mapa aktywności (tygodnie)')}</div>
+    <div class="heat" aria-label="${t('Mapa aktywności')}">
+      ${heat.map(c => `<i class="hm l${c.lvl}" title="${c.iso}: ${c.cnt} ${c.cnt === 1 ? t('aktywność') : t('aktywności')}"></i>`).join('')}
     </div>
-    <div class="heatlegend"><span>mniej</span><i class="hm l0"></i><i class="hm l1"></i><i class="hm l2"></i><i class="hm l3"></i><span>więcej</span></div>
+    <div class="heatlegend"><span>${t('mniej')}</span><i class="hm l0"></i><i class="hm l1"></i><i class="hm l2"></i><i class="hm l3"></i><span>${t('więcej')}</span></div>
 
-    <div class="section-title">Skuteczność wg trybu</div>
+    <div class="section-title">${t('Skuteczność wg trybu')}</div>
     <div class="modestats">
       ${MODE_KEYS.map(k => {
         const acc = modeAccuracy(k);
         const s = state.stats[k];
         return `<div class="mrow">
-          <div class="top"><b>${MODES[k].icon} ${MODES[k].title}</b>
-            <span class="pct">${acc === null ? 'brak danych' : acc + '% (' + s.c + '/' + (s.c + s.w) + ')'}</span></div>
+          <div class="top"><b>${MODES[k].icon} ${t(MODES[k].title)}</b>
+            <span class="pct">${acc === null ? t('brak danych') : acc + '% (' + s.c + '/' + (s.c + s.w) + ')'}</span></div>
           <div class="bar"><i class="${acc !== null && acc >= 80 ? 'okbar' : ''}" style="width:${acc === null ? 0 : acc}%"></i></div>
         </div>`;
       }).join('')}
     </div>
 
-    <div class="section-title">Skuteczność wg lekcji</div>
+    <div class="section-title">${t('Skuteczność wg lekcji')}</div>
     <div class="modestats">
       ${LESSONS.map(l => {
         const ls = lessonStats(l);
         return `<div class="mrow">
-          <div class="top"><b>${l.icon} ${esc(l.title)}</b>
-            <span class="pct">${ls.acc === null ? 'brak danych' : ls.acc + '% (' + ls.c + '/' + (ls.c + ls.w) + ')'}</span></div>
+          <div class="top"><b>${l.icon} ${esc(t(l.title))}</b>
+            <span class="pct">${ls.acc === null ? t('brak danych') : ls.acc + '% (' + ls.c + '/' + (ls.c + ls.w) + ')'}</span></div>
           <div class="bar"><i class="${ls.acc !== null && ls.acc >= 80 ? 'okbar' : ''}" style="width:${ls.acc === null ? 0 : ls.acc}%"></i></div>
         </div>`;
       }).join('')}
     </div>
 
-    <div class="section-title">Słownictwo</div>
+    <div class="section-title">${t('Słownictwo')}</div>
     <div class="level">
-      <div class="row"><span>Hasła powtórzone</span><span><b>${done}</b> / ${totalItems}</span></div>
+      <div class="row"><span>${t('Hasła powtórzone')}</span><span><b>${done}</b> / ${totalItems}</span></div>
       <div class="bar"><i style="width:${Math.round((done / totalItems) * 100)}%"></i></div>
-      <div class="row" style="margin-top:10px"><span>Opanowane (≥3 poprawne przewagi)</span>
+      <div class="row" style="margin-top:10px"><span>${t('Opanowane (≥3 poprawne przewagi)')}</span>
         <span><b>${masteredCount()}</b> / ${totalItems}</span></div>
       <div class="bar"><i class="okbar" style="width:${Math.round((masteredCount() / totalItems) * 100)}%"></i></div>
     </div>
 
-    <div class="section-title"><span>🧠 Trudne słowa</span>
-      <button class="minibtn" id="hard-btn" ${hard.length ? '' : 'disabled'}>🔁 Ćwicz</button></div>
+    <div class="section-title"><span>🧠 ${t('Trudne słowa')}</span>
+      <button class="minibtn" id="hard-btn" ${hard.length ? '' : 'disabled'}>${t('🔁 Ćwicz')}</button></div>
     ${hard.length ? `<div class="hardlist">
       ${hard.map(h => `<div class="hardrow">
         <span class="hes">🇪🇸 ${esc(h.rec.es)} ${ttsBtn(h.rec.es)}</span>
@@ -5439,43 +6024,43 @@ function renderProgress() {
         <span class="hacc ${h.acc < 60 ? 'bad' : ''}">${h.acc}%</span>
         <span class="hw">${h.w}✗</span>
       </div>`).join('')}
-    </div>` : `<p class="sub" style="margin:-2px 0 0">Brak trudnych słówek — świetna robota! 🎉</p>`}
+    </div>` : `<p class="sub" style="margin:-2px 0 0">${t('Brak trudnych słówek — świetna robota! 🎉')}</p>`}
 
-    <div class="section-title">🎯 Cel dzienny</div>
-    <p class="sub" style="margin:-2px 0 0">Dziś: <b>${state.dayXp}</b>/${state.goal} XP · osiągniętych celów: <b>${state.goalDays}</b> · ten tydzień: <b>${state.weekXp}</b> XP ${state.dayXp >= state.goal ? '· ✓ cel osiągnięty' : ''}</p>
+    <div class="section-title">${t('🎯 Cel dzienny')}</div>
+    <p class="sub" style="margin:-2px 0 0">${t('Dziś')}: <b>${state.dayXp}</b>/${state.goal} XP ${t('· osiągniętych celów:')} <b>${state.goalDays}</b> ${t('· ten tydzień:')} <b>${state.weekXp}</b> XP ${state.dayXp >= state.goal ? t('· ✓ cel osiągnięty') : ''}</p>
     <div class="goalsel" id="goalsel">
       ${[10, 20, 30, 50, 75, 100].map(g => `<button data-g="${g}" class="${state.goal === g ? 'on' : ''}">${g} XP</button>`).join('')}
     </div>
 
-    <div class="section-title">🐉 Twój smok</div>
-    <p class="treehint">Smok rośnie razem z Twoją serią — od jaja po nieśmiertelnego.8 etapów, jeden bohater.</p>
+    <div class="section-title">${t('🐉 Twój smok')}</div>
+    <p class="treehint">${t('Smok rośnie razem z Twoją serią — od jaja po nieśmiertelnego.8 etapów, jeden bohater.')}</p>
     <div class="stages" id="stages">
       ${DRAGON_STAGES.map((n, i) => `
         <div class="stg ${i === ti ? 'now' : i < ti ? 'done' : 'todo'}">
-          <span class="ic">${i < ti ? '✅' : DRAGON_ICONS[i]}</span><b>${esc(n)}</b>
+          <span class="ic">${i < ti ? '✅' : DRAGON_ICONS[i]}</span><b>${esc(t(n))}</b>
         </div>`).join('')}
     </div>
 
-    <div class="section-title">🎒 Szafa</div>
+    <div class="section-title">${t('🎒 Szafa')}</div>
     <div class="wpreview">
       ${dragon3D(ti, 'idle', 'sm')}
       <div class="winfo">
-        <b>${DRAGON_ICON} ${esc(stageName(ti))}</b>
+        <b>${DRAGON_ICON} ${esc(t(stageName(ti)))}</b>
         <div>${['hat', 'mask', 'top'].map(sl => {
           const it = (state.outfit || {})[sl] ? ITEMS.find(i => i.id === state.outfit[sl]) : null;
-          return (SLOTS.find(s => s.id === sl).icon + ' ' + (it ? it.icon + ' ' + esc(it.name) : '—'));
+          return (SLOTS.find(s => s.id === sl).icon + ' ' + (it ? it.icon + ' ' + esc(t(it.name)) : '—'));
         }).join('<br>')}</div>
       </div>
     </div>
     ${SLOTS.map(sl => `<div class="wardslot">
-      <div class="wardslot-t">${sl.icon} ${esc(sl.title)}</div>
+      <div class="wardslot-t">${sl.icon} ${esc(t(sl.title))}</div>
       <div class="wrow">
         ${ITEMS.filter(i => i.slot === sl.id).map(it => {
           const un = itemUnlocked(it);
           const on = (state.outfit || {})[sl.id] === it.id;
           return `<button class="witem ${on ? 'on' : ''} ${un ? '' : 'off'}" data-item="${it.id}" data-slot="${sl.id}"
-            ${un ? '' : 'disabled'} title="${un ? esc(it.name) + (on ? ' — kliknij, aby zdjąć' : ' — kliknij, aby założyć') : '🔒 ' + esc(it.hint)}">
-            <span>${it.icon}</span><small>${esc(it.name)}</small></button>`;
+            ${un ? '' : 'disabled'} title="${un ? esc(t(it.name)) + (on ? t(' — kliknij, aby zdjąć') : t(' — kliknij, aby założyć')) : '🔒 ' + esc(t(it.hint))}">
+            <span>${it.icon}</span><small>${esc(t(it.name))}</small></button>`;
         }).join('')}
       </div>
     </div>`).join('')}
@@ -5485,25 +6070,24 @@ function renderProgress() {
       ${BADGES.map(b => {
         const got = b.test(state);
         return `<div class="bcard ${got ? '' : 'off'}">
-          <div class="bi">${b.icon}</div><b>${esc(b.title)}</b><span>${esc(b.desc)}</span>
+          <div class="bi">${b.icon}</div><b>${esc(t(b.title))}</b><span>${esc(t(b.desc))}</span>
           ${got ? '<span class="got">✓</span>' : ''}</div>`;
       }).join('')}
     </div>
 
-    <div class="section-title">📈 Ranking tygodnia</div>
-    <div class="lbbox" id="lb-box"><p class="sub" style="padding:10px 12px;margin:0">Ładowanie rankingu…</p></div>
+    <div class="section-title">${t('📈 Ranking tygodnia')}</div>
+    <div class="lbbox" id="lb-box"><p class="sub" style="padding:10px 12px;margin:0">${t('Ładowanie rankingu…')}</p></div>
 
-    <button class="danger" id="reset">🗑️ Zeruj postęp i zacznij od nowa</button>
+    <button class="danger" id="reset">${t('🗑️ Zeruj postęp i zacznij od nowa')}</button>
   `;
-
   $('#reset').addEventListener('click', () => {
-    if (confirm('Na pewno usunąć cały postęp (XP, serię, trudność, statystyki, rozwój postaci)? Tej operacji nie da się cofnąć.')) {
+    if (confirm(t('Na pewno usunąć cały postęp (XP, serię, trudność, statystyki, rozwój postaci)? Tej operacji nie da się cofnąć.'))) {
       state = freshState();
       memoryState = state;
       try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* podgląd */ }
       saveState();
       updateHud();
-      toast('Postęp wyzerowany');
+      toast(t('Postęp wyzerowany'));
       renderProgress();
     }
   });
@@ -5516,7 +6100,7 @@ function renderProgress() {
       state.goal = +b.dataset.g;
       saveState();
       renderProgress();
-      toast('🎯 Cel dzienny: ' + state.goal + ' XP');
+      toast(t('🎯 Cel dzienny:') + ' ' + state.goal + ' XP');
     }));
   view.querySelectorAll('#wardrobe [data-item], .witem[data-item]').forEach(b =>
     b.addEventListener('click', () => {
@@ -5525,7 +6109,7 @@ function renderProgress() {
       toggleItem(it.slot, it.id);
       const on = state.outfit[it.slot] === it.id;
       renderProgress();
-      toast(on ? (it.icon + ' ' + it.name + ' — założone!') : (it.icon + ' ' + it.name + ' — zdjęte'));
+      toast(on ? (it.icon + ' ' + t(it.name) + ' — ' + t('założone!')) : (it.icon + ' ' + t(it.name) + ' — ' + t('zjęte')));
     }));
   const hardBtn = $('#hard-btn');
   if (hardBtn) hardBtn.addEventListener('click', () => startHardPractice());
@@ -5543,7 +6127,7 @@ async function loadLeaderboard() {
     return;
   }
   if (apiState !== 'up' || !sessionUser) {
-    box.innerHTML = '<p class="sub" style="padding:10px 12px;margin:0">Zaloguj się, aby zobaczyć ranking tygodnia z kontem.</p>';
+    box.innerHTML = `<p class="sub" style="padding:10px 12px;margin:0">${t('Zaloguj się, aby zobaczyć ranking tygodnia z kontem.')}</p>`;
     return;
   }
   try {
@@ -5591,13 +6175,13 @@ document.querySelectorAll('#nav .navbtn').forEach(b =>
 
 window.addEventListener('offline', () => {
   updateSyncPill();
-  if (sessionUser) toast('📡 Brak internetu — grasz dalej lokalnie, postępy zsynchronizują się automatycznie');
+  if (sessionUser) toast(t('📡 Brak internetu — grasz dalej lokalnie, postępy zsynchronizują się automatycznie'));
 });
 window.addEventListener('online', () => {
   updateSyncPill();
   if (!sessionUser || !sessionUser.token) return;
   if (isDirty()) {
-    toast('☁️ Z powrotem online — synchronizuję…');
+    toast(t('☁️ Z powrotem online — synchronizuję…'));
     cloudPush().then(() => { clearDirty(); updateSyncPill(); })
       .catch(() => { /* zostaje dirty — retry */ });
   } else {
@@ -5611,14 +6195,14 @@ $('#sfx-btn').addEventListener('click', () => {
   state.sfx = state.sfx === false;
   $('#sfx-btn').textContent = state.sfx ? '🔊' : '🔇';
   saveState();
-  toast(state.sfx ? '🔊 Dźwięki włączone' : '🔇 Dźwięki wyłączone');
+  toast(state.sfx ? t('🔊 Dźwięki włączone') : t('🔇 Dźwięki wyłączone'));
   if (state.sfx) sfx('pop');
 });
 
 $('#theme-btn').addEventListener('click', () => {
   const cur = document.documentElement.getAttribute('data-theme') || 'light';
   applyTheme(cur === 'dark' ? 'light' : 'dark');
-  toast(cur === 'dark' ? 'Jasny motyw ☀️' : 'Ciemny motyw 🌙');
+  toast(cur === 'dark' ? t('Jasny motyw ☀️') : t('Ciemny motyw 🌙'));
 });
 
 let deferredPrompt = null;
@@ -5650,6 +6234,8 @@ document.addEventListener('keydown', (e) => {
 
 updateHud();
 applyTheme(document.documentElement.getAttribute('data-theme') || 'light');
+applyLangUI();
+applyKidsUI();
 go('home');
 $('#auth-btn').addEventListener('click', authOverlay);
 cloudBoot();

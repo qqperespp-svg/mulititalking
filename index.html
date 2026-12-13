@@ -800,6 +800,8 @@ html[data-theme="dark"] .syncpill.wait{color:#ffb84d}
   transition:transform .12s}
 .witem:active{transform:scale(.95)}
 .witem span{font-size:24px;line-height:1}
+.witem img{width:34px;height:34px;object-fit:contain;display:block}
+.wsico{height:1.4em;width:auto;vertical-align:-.3em}
 .witem small{font-size:10.8px;opacity:.8;text-align:center;line-height:1.25}
 .witem.on{border-color:var(--ok);background:var(--ok-bg,rgba(47,179,68,.09))}
 .witem.on small{font-weight:800;opacity:1}
@@ -6124,7 +6126,7 @@ function renderProgress() {
         <b>${DRAGON_ICON} ${esc(t(stageName(ti)))}</b>
         <div>${['hat', 'mask', 'top'].map(sl => {
           const it = (state.outfit || {})[sl] ? ITEMS.find(i => i.id === state.outfit[sl]) : null;
-          return (SLOTS.find(s => s.id === sl).icon + ' ' + (it ? it.icon + ' ' + esc(t(it.name)) : '—'));
+          return (SLOTS.find(s => s.id === sl).icon + ' ' + (it ? `<img class="wsico" src="items/${it.slot}_${it.id}.png" alt=""> ${esc(t(it.name))}` : '—'));
         }).join('<br>')}</div>
       </div>
     </div>
@@ -6136,7 +6138,7 @@ function renderProgress() {
           const on = (state.outfit || {})[sl.id] === it.id;
           return `<button class="witem ${on ? 'on' : ''} ${un ? '' : 'off'}" data-item="${it.id}" data-slot="${sl.id}"
             ${un ? '' : 'disabled'} title="${un ? esc(t(it.name)) + (on ? t(' — kliknij, aby zdjąć') : t(' — kliknij, aby założyć')) : '🔒 ' + esc(t(it.hint))}">
-            <span>${it.icon}</span><small>${esc(t(it.name))}</small></button>`;
+            <img src="items/${it.slot}_${it.id}.png" alt="" draggable="false"><small>${esc(t(it.name))}</small></button>`;
         }).join('')}
       </div>
     </div>`).join('')}

@@ -198,8 +198,8 @@ html[data-theme="dark"] .wd{background:#2a2f38}
 /* akcesoria ze szafy na portrecie */
 .d3-item{position:absolute;line-height:1;font-size:16cqi;
   filter:drop-shadow(0 3px 4px rgba(0,0,0,.45)) drop-shadow(0 1px 1px rgba(0,0,0,.3));pointer-events:none}
-.d3-hat{transform:translate(-50%,-88%) rotate(var(--d3tilt,0deg))}
-.d3-mask{transform:translate(-50%,-50%) rotate(var(--d3tilt,0deg))}
+.d3-hat{transform:translate(-50%,-88%) rotate(var(--d3tilt-hat,0deg))}
+.d3-mask{transform:translate(-50%,-50%) rotate(var(--d3tilt-mask,0deg))}
 .d3-top{transform:translate(-50%,-50%)}
 /* flaga (tylko radosny) */
 .d3-flag{position:absolute;right:-4%;top:8%;width:56px;height:86px;display:none}
@@ -4293,7 +4293,10 @@ const D3_ANCHORS = {
   6: { hat: [46, 9, 1.1],   head: [46, 17, 2.3],  mask: [48, 16.5, 1.25],   top: [47, 48, 1.25] },  /* złoty */
   7: { hat: [41, 10, 1.1],  head: [41, 19, 2.3],  mask: [45, 17.5, 1.3],    top: [43, 48, 1.2] }    /* nieśmiertelny */
 };
-const D3_TILT = [0, -13, -5, 0, 0, 0, 0, 0]; /* przechylenie głowy etapu (deg, CSS += zegar) */
+/* przechylenia etapu (deg, CSS += zegar): kapelusz = czaszka, maski = linia oczu
+   (linia oczu przez obrót 3/4 wypada ostrzej niż przechylenie czaszki) */
+const D3_TILT_HAT = [0, -6, -4, 0, 0, 0, 0, 0];
+const D3_TILT_MASK = [0, -10, -6, 0, 0, 0, 0, 0];
 /* retry obrazka: przy błędzie jeden raz pobierz z omijaniem cache; potem usuń */
 window.imgRetry = function (el) {
   if (el.dataset.r) { el.remove(); return; }
@@ -4322,7 +4325,7 @@ function dragon3D(tier, mood, extraClass, bubbleText) {
   return `
   <div class="d3 ${extraClass || ''}" data-stage="${s}" data-mood="${m}" role="img" aria-label="${esc(label)}">
     <div class="d3-world">
-      <div class="d3-fig" style="--d3tilt:${D3_TILT[s]}deg">
+      <div class="d3-fig" style="--d3tilt-hat:${D3_TILT_HAT[s]}deg;--d3tilt-mask:${D3_TILT_MASK[s]}deg">
         <div class="d3-photo"><img src="dragon/d${s}.jpg" alt="" width="512" height="512" draggable="false" onerror="imgRetry(this)"></div>
         ${hat && of.hat ? `<img class="d3-item d3-hat" src="items/hat_${of.hat}.png" alt="" draggable="false" onerror="imgRetry(this)" style="left:${A.hat[0]}%;top:${A.hat[1]}%;width:${pct(A.hat[2] * (itHat.sc || 1))}%">` : ''}
         ${mask && of.mask ? `<img class="d3-item d3-mask" src="items/mask_${of.mask}.png" alt="" draggable="false" onerror="imgRetry(this)" style="left:${mA[0]}%;top:${mA[1]}%;width:${pct(mA[2])}%">` : ''}

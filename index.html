@@ -30,11 +30,11 @@ html[data-theme="dark"]{
   --note:#262b34; --install-bg:#332a10; --install-line:#5c4a1a;
 }
 *{box-sizing:border-box}
-html,body{margin:0;padding:0}
+html,body{margin:0;padding:0;min-width:0;width:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;
-  overscroll-behavior-y:none;transition:background .25s ease,color .25s ease;
+  overscroll-behavior-y:none;overflow-x:hidden;transition:background .25s ease,color .25s ease;
   background-image:radial-gradient(1100px 420px at 50% -140px, rgba(200,16,46,.08), transparent 70%);
   background-attachment:fixed;
 }
@@ -43,16 +43,16 @@ html[data-theme="dark"] body{
 }
 button{font-family:inherit}
 :focus-visible{outline:2.5px solid var(--red);outline-offset:2px;border-radius:8px}
-#app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
+#app{width:100%;max-width:960px;min-width:0;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
   padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 
 /* ===== pasek górny ===== */
 #topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
-  gap:8px;padding:10px 14px;background:var(--red);color:#fff;
+  min-width:0;flex-wrap:wrap;gap:8px;padding:10px 14px;background:var(--red);color:#fff;
   padding-top:calc(10px + env(safe-area-inset-top));
   box-shadow:0 2px 14px rgba(165,13,38,.35)}
-.brand{font-weight:800;font-size:16px;letter-spacing:.2px;display:flex;align-items:center;gap:6px}
-.hud{display:flex;gap:6px;align-items:center}
+.brand{min-width:0;font-weight:800;font-size:16px;letter-spacing:.2px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.hud{display:flex;gap:6px;align-items:center;min-width:0;flex-wrap:wrap;justify-content:flex-end}
 .pill{background:rgba(255,255,255,.18);border-radius:999px;padding:4px 10px;font-size:13px;
   display:flex;align-items:center;gap:4px;white-space:nowrap}
 .pill b{font-variant-numeric:tabular-nums}
@@ -70,7 +70,8 @@ button{font-family:inherit}
 .iconbtn:active{transform:scale(.9) rotate(-20deg);background:rgba(255,255,255,.32)}
 
 /* ===== główny widok ===== */
-#view{flex:1;padding:16px 14px 24px}
+#view{flex:1;min-width:0;width:100%;padding:16px 14px 24px}
+#view>*{min-width:0;max-width:100%}
 #view.view-enter{animation:viewIn .3s ease}
 @keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 h1{font-size:26px;margin:6px 0 4px}
@@ -197,7 +198,7 @@ html[data-theme="dark"] .wd{background:#2a2f38}
 /* akcesoria ze szafy na portrecie */
 .d3-item{position:absolute;line-height:1;font-size:16cqi;
   filter:drop-shadow(0 2px 3px rgba(0,0,0,.4));pointer-events:none}
-.d3-hat{transform:translate(-50%,-100%)}
+.d3-hat{transform:translate(-50%,-88%)}
 .d3-mask{transform:translate(-50%,-50%)}
 .d3-top{transform:translate(-50%,-50%)}
 /* flaga (tylko radosny) */
@@ -313,14 +314,14 @@ html[data-theme="dark"] .combo{background:#3a2a12;color:#ffc400}
 .qmeta{font-size:12.5px;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;
   gap:6px;flex-wrap:wrap}
 .qmeta .qdiff{font-weight:800;padding:2px 8px;border-radius:7px;font-size:11px;color:#fff}
-.prompt{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px 16px;
+.prompt{min-width:0;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px 16px;
   box-shadow:var(--shadow);font-size:24px;font-weight:700;line-height:1.35;text-align:center;
   display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
   animation:fadeUp .3s ease}
 .prompt.es{color:var(--red)}
 html[data-theme="dark"] .prompt.es{color:#ff6b7d}
 .prompt.pl{color:var(--ink)}
-.hint{color:var(--muted);font-size:14px;text-align:center;margin:10px 0 14px}
+.hint{max-width:100%;color:var(--muted);font-size:14px;line-height:1.4;text-align:center;margin:10px 0 14px;overflow-wrap:anywhere}
 .note{background:var(--note);border-radius:12px;padding:10px 12px;font-size:13.5px;color:var(--muted);
   text-align:center;margin:12px 0}
 .chunks{background:#fff7e0;border:1.5px dashed #ffcf4d;border-radius:12px;padding:10px 12px;
@@ -372,11 +373,13 @@ html[data-theme="dark"] .answerrow.filled{border-color:#454c59}
 .listen{background:var(--yellow);border:none;border-radius:50%;width:46px;height:46px;font-size:21px;
   cursor:pointer;box-shadow:var(--shadow);transition:transform .12s}
 .listen:active{transform:scale(.9)}
-.mic{display:flex;flex-direction:column;align-items:center;gap:8px;margin:18px auto 6px;
+.mic{display:flex;flex:0 0 auto;flex-direction:column;align-items:center;gap:8px;margin:18px auto 6px;
   background:var(--red);color:#fff;border:none;border-radius:50%;width:118px;height:118px;
   font-size:40px;cursor:pointer;box-shadow:0 6px 22px rgba(200,16,46,.35);justify-content:center;
   transition:transform .12s}
-.mic span{font-size:13px;font-weight:700}
+.mic span{max-width:100%;font-size:13px;font-weight:700;line-height:1.2;white-space:normal}
+.speech-guide{max-width:34em;margin:8px auto 12px;color:var(--muted);font-size:clamp(12px,3.6vw,14px);line-height:1.4;text-align:center;overflow-wrap:anywhere}
+.speak-swap{display:block;width:100%;min-height:44px;margin:8px 0 10px;padding:10px 14px;font-size:14px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
 .mic:active{transform:scale(.95)}
 .mic.rec{animation:pulse 1.1s ease-in-out infinite;background:var(--bad)}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(208,52,44,.45)}50%{box-shadow:0 0 0 18px rgba(208,52,44,0)}}
@@ -388,8 +391,8 @@ html[data-theme="dark"] .answerrow.filled{border-color:#454c59}
 /* akcje: podpowiedź / zmiana pytania */
 .qactions{display:flex;gap:9px;margin-top:14px}
 .qactions[hidden]{display:none}
-.qact{flex:1;background:var(--card);border:1.5px solid var(--line);border-radius:13px;padding:11px 8px;
-  font-size:13.5px;font-weight:700;color:var(--ink);cursor:pointer;transition:transform .12s,border-color .15s;
+.qact{flex:1;min-width:0;background:var(--card);border:1.5px solid var(--line);border-radius:13px;padding:11px 8px;
+  font-size:13.5px;font-weight:700;line-height:1.25;color:var(--ink);cursor:pointer;white-space:normal;overflow-wrap:anywhere;transition:transform .12s,border-color .15s;
   display:flex;align-items:center;justify-content:center;gap:6px}
 .qact:active{transform:scale(.96)}
 .qact:hover{border-color:#f3b7c1}
@@ -494,8 +497,8 @@ html[data-theme="dark"] .reviewitem .es{color:#ff6b7d}
 .reviewitem .tts{margin-left:6px;padding:2px 7px;font-size:13px;vertical-align:middle}
 
 /* ===== postępy ===== */
-.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px;
+.statgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.stat{min-width:0;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px;
   box-shadow:var(--shadow);animation:fadeUp .3s ease backwards}
 .stat b{font-size:23px;display:block}
 .stat span{font-size:12.5px;color:var(--muted)}
@@ -510,11 +513,11 @@ html[data-theme="dark"] .reviewitem .es{color:#ff6b7d}
   cursor:pointer;width:100%}
 
 /* drabinka trudności */
-.ladder{display:flex;gap:8px;align-items:stretch;margin-bottom:12px}
-.lstep{flex:1;background:var(--card);border:1.5px solid var(--line);border-radius:13px;padding:11px 8px;
+.ladder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:stretch;margin-bottom:12px}
+.lstep{min-width:0;overflow-wrap:anywhere;background:var(--card);border:1.5px solid var(--line);border-radius:13px;padding:11px 8px;
   text-align:center;transition:border-color .3s,background .3s,transform .3s}
 .lstep .lb{font-weight:900;font-size:16px;display:block}
-.lstep .ln{font-size:11.5px;color:var(--muted);display:block;margin-top:2px}
+.lstep .ln{font-size:11.5px;color:var(--muted);display:block;margin-top:2px;overflow-wrap:anywhere}
 .lstep.on{border-color:var(--ok);background:var(--ok-bg);transform:translateY(-2px)}
 html[data-theme="dark"] .lstep.on{background:#12352c}
 .lstep.now{box-shadow:0 0 0 3px rgba(200,16,46,.25);border-color:var(--red)}
@@ -524,8 +527,8 @@ html[data-theme="dark"] .lstep.on{background:#12352c}
 .diffinfo b{color:var(--ink)}
 
 /* ===== nawigacja ===== */
-#nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--card);border-top:1px solid var(--line);
-  display:flex;max-width:520px;margin:0 auto;padding-bottom:env(safe-area-inset-bottom);
+#nav{position:fixed;bottom:0;left:50%;right:auto;z-index:20;background:var(--card);border-top:1px solid var(--line);
+  display:flex;width:min(100%,960px);max-width:960px;margin:0;padding-bottom:env(safe-area-inset-bottom);transform:translateX(-50%);
   box-shadow:0 -4px 18px rgba(23,24,28,.06)}
 body.playing #nav{display:none}
 .navbtn{flex:1;background:none;border:none;padding:10px 0 9px;font-size:20px;color:var(--muted);
@@ -801,10 +804,11 @@ html[data-theme="dark"] .syncpill.wait{color:#ffb84d}
 .witem.on{border-color:var(--ok);background:var(--ok-bg,rgba(47,179,68,.09))}
 .witem.on small{font-weight:800;opacity:1}
 .witem.off{opacity:.5;filter:grayscale(.85);cursor:not-allowed}
-.wpreview{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);
+.wpreview{display:flex;flex-wrap:wrap;align-items:center;gap:14px;min-width:0;width:100%;background:var(--card);border:1px solid var(--line);
   border-radius:var(--r);padding:12px 14px;margin-top:8px}
+.wpreview .winfo{flex:1 1 170px;min-width:0;overflow-wrap:anywhere}
 .wpreview .winfo b{font-size:15px}
-.wpreview .winfo div{font-size:12.5px;opacity:.78;margin-top:3px}
+.wpreview .winfo div{font-size:12.5px;line-height:1.5;opacity:.78;margin-top:3px;overflow-wrap:anywhere}
 /* ===== 👶 tryb dziecięcy: duże, proste, czytelne ===== */
 #kids-btn.on{background:rgba(255,159,67,.30);box-shadow:inset 0 0 0 2px #ff9f43;border-radius:12px}
 body.kids{font-size:1.12em}
@@ -815,6 +819,38 @@ body.kids .meta,body.kids .hint,body.kids .fbline,body.kids .cardsub,body.kids .
 body.kids .mascot{font-size:2.5em}
 body.kids .diffbar,body.kids .diff-section,body.kids #hud-diff,body.kids #diff-lock{display:none!important}
 body.kids #auth-btn,body.kids #sync-pill{display:none!important}
+
+/* Układ mobilny/tablet: zawijaj nagłówek, stopnie i podgląd szafy zamiast ucinać treść. */
+@media (max-width:640px){
+  #topbar{align-items:flex-start;gap:6px 8px;padding-left:12px;padding-right:12px}
+  .brand{flex:1 0 100%;font-size:15px}
+  .hud{width:100%;justify-content:space-between;gap:5px}
+  .iconbtn{width:32px;height:32px;flex:0 0 32px;font-size:15px}
+  .pill{padding:4px 8px;font-size:12px}
+  #view{padding:14px 12px 24px}
+  .ladder{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .lstep{padding:10px 6px}
+  .lvrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .lvbtn{min-width:0;overflow-wrap:anywhere;white-space:normal}
+  .wpreview{flex-direction:column;align-items:center;text-align:center}
+  .wpreview .d3.sm{width:min(100%,180px);max-width:180px}
+  .wpreview .winfo{width:100%;flex:1 1 auto}
+  .wpreview .winfo div{line-height:1.65}
+  .mascot-card{min-width:0}
+  .minfo{min-width:0;overflow-wrap:anywhere}
+}
+@media (max-width:360px){
+  #view{padding-left:10px;padding-right:10px}
+  .hud{justify-content:flex-start}
+  .ladder{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .speech-guide{font-size:12px}
+  .qactions{gap:6px}
+  .qact{padding:10px 6px;font-size:12.5px}
+}
+@media (min-width:900px){
+  #view{padding-left:24px;padding-right:24px}
+  .wpreview{flex-wrap:nowrap}
+}
 </style>
 <script>
 /* wczesne ustawienie motywu — bez migotania */
@@ -3180,6 +3216,14 @@ const ES_MAP = {
   "🔓 Awans automatyczny włączony": "🔓 Avance automático activado",
   "Nic nie usłyszałem — spróbuj jeszcze raz": "No oí nada — inténtalo otra vez",
   "Nie udało się słuchać — oceń samodzielnie": "No se pudo escuchar — evalúa tú mismo",
+  "Brak dostępu do mikrofonu — oceń samodzielnie": "Sin acceso al micrófono — evalúate tú mismo",
+  "Twoja przeglądarka nie obsługuje rozpoznawania mowy — oceń się samodzielnie.": "Tu navegador no admite el reconocimiento de voz; evalúate tú mismo.",
+  "Słucham…": "Escuchando…",
+  "✅ Wyszło": "✅ Lo he dicho bien",
+  "🔁 Jeszcze nie": "🔁 Aún no",
+  "Usłyszałem:": "He oído:",
+  "dopasowanie:": "coincidencia:",
+  "próg": "umbral",
   "💪 Skuteczność w trybie": "💪 Precisión en el modo",
   "spadła — poziom:": "bajó — nivel:",
   "Potrenuj spokojnie!": "¡Entrena tranquilo!",
@@ -3909,24 +3953,42 @@ function speak(text, slow, lang) {
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 
-function listen(cb) {
+function listen(cb, lang) {
   if (!SR) { cb(null, 'unsupported'); return; }
   let rec;
   try { rec = new SR(); } catch (e) { cb(null, 'unsupported'); return; }
-  rec.lang = learnPL() ? 'pl-PL' : 'es-ES';
+  rec.lang = lang || (learnPL() ? 'pl-PL' : 'es-ES');
   rec.interimResults = false;
-  rec.maxAlternatives = 3;
+  rec.maxAlternatives = 5;
   rec.continuous = false;
-  let settled = false;
-  const finish = (alts, err) => { if (!settled) { settled = true; cb(alts, err); } };
+  let settled = false, timer = 0;
+  const finish = (alts, err) => {
+    if (settled) return;
+    settled = true;
+    if (timer) clearTimeout(timer);
+    try { cb(alts, err); } catch (e) { console.error('speech callback failed', e); }
+  };
   rec.onresult = (e) => {
     const alts = [];
-    for (let i = 0; i < e.results[0].length; i++) alts.push(e.results[0][i].transcript);
-    finish(alts, null);
+    const results = e && e.results ? e.results : [];
+    for (let i = 0; i < results.length; i++) {
+      const result = results[i];
+      const count = result && Number(result.length) || 0;
+      for (let j = 0; j < count; j++) {
+        const alt = result[j] || (result.item && result.item(j));
+        if (alt && typeof alt.transcript === 'string' && alt.transcript.trim()) alts.push(alt.transcript.trim());
+      }
+    }
+    finish(alts.length ? alts : null, alts.length ? null : 'no-speech');
   };
-  rec.onerror = (e) => finish(null, e.error || 'error');
+  rec.onerror = (e) => finish(null, e && e.error || 'error');
+  rec.onnomatch = () => finish(null, 'no-match');
   rec.onend = () => finish(null, 'no-speech');
-  try { rec.start(); } catch (e) { finish(null, 'busy'); }
+  timer = setTimeout(() => {
+    try { if (rec.stop) rec.stop(); } catch (e) {}
+    finish(null, 'timeout');
+  }, 20000);
+  try { rec.start(); } catch (e) { finish(null, e && e.name === 'InvalidStateError' ? 'busy' : 'start-failed'); }
 }
 
 /* =========================================================
@@ -4216,17 +4278,17 @@ const SAD_LINES = [
 ];
 const HAPPY_LINES = ['Świetna robota! 🎉', 'Smok tańczy z radości! 🐉', '¡Excelente! ¡Vamos! 🔥'];
 
-/* Kotwice garderoby per etap: [left%, top%, skala] — dopasowane do geometrii renderu
-   (hełm: dół emoji na linii glowy; okulary/kamizelka: srodek emoji na punkcie) */
+/* Kotwice garderoby per etap: [left%, top%, skala] w portrecie.
+   Pozycje dopasowane osobno do oczu, głowy i tułowia na każdym obrazku smoka. */
 const D3_ANCHORS = {
-  0: { hat: [48, 10, 1.3],  mask: [45, 38, 1.3], top: [48, 60, 1.2] },  /* jajo */
-  1: { hat: [43, 13, 1.7],  mask: [46, 28, 1.6], top: [45, 50, 1.3] },  /* smoczątko */
-  2: { hat: [45, 15, 1.1],  mask: [47, 26, 1.1], top: [46, 54, 1.1] },  /* młody */
-  3: { hat: [40, 17, .95],  mask: [41, 21, .95], top: [45, 44, 1] },    /* stojący */
-  4: { hat: [45, 8, 1],     mask: [45, 14, 1],   top: [48, 40, 1.05] }, /* wojownik */
-  5: { hat: [44, 7, 1],     mask: [46, 15, 1],   top: [47, 43, 1.05] }, /* korona */
-  6: { hat: [47, 11, 1],    mask: [47, 18, 1],   top: [47, 43, 1.05] }, /* złoty */
-  7: { hat: [44, 9, 1],     mask: [45, 15, 1],   top: [47, 44, 1.05] }  /* nieśmiertelny */
+  0: { hat: [48, 11, 1.2],  mask: [48, 38, 1.1], top: [48, 55, 1.1] },   /* jajo */
+  1: { hat: [46, 13, 1.7],  mask: [47, 37, 1.6], top: [47, 68, 1.4] },   /* smoczątko */
+  2: { hat: [50, 14, 1.1],  mask: [51, 27, 1.2], top: [50, 65, 1.3] },  /* młody */
+  3: { hat: [34, 11, 1.05], mask: [35, 23, 1.0], top: [37, 54, 1.2] },  /* stojący */
+  4: { hat: [49, 7, 1.0],   mask: [50, 25, 1.2], top: [50, 62, 1.2] },  /* wojownik */
+  5: { hat: [50, 8, .95],   mask: [51, 24, 1.1], top: [50, 60, 1.15] }, /* korona */
+  6: { hat: [49, 11, 1.0],  mask: [50, 23, 1.15],top: [50, 61, 1.2] },  /* złoty */
+  7: { hat: [46, 12, 1.05], mask: [46, 24, 1.15],top: [48, 59, 1.2] }   /* nieśmiertelny */
 };
 function dragon3D(tier, mood, extraClass, bubbleText) {
   const s = Math.max(0, Math.min(7, tier | 0));
@@ -5465,31 +5527,41 @@ function speakThreshold() {
   const lv = session ? session.lv : 1;
   return lv === 1 ? 0.55 : lv === 2 ? 0.6 : 0.7;
 }
+function bestSpeechMatch(q, alts) {
+  const target = q && q.text ? q.text : q && q.item ? (learnPL() ? q.item.pl : q.item.es) : '';
+  if (!target || !Array.isArray(alts)) return null;
+  return alts.map(text => String(text || '').trim()).filter(Boolean)
+    .map(text => ({ t: text, s: similarity(text, target) }))
+    .sort((a, b) => b.s - a.s)[0] || null;
+}
 
 function renderSpeak(q) {
   const body = $('#qbody');
   const supported = !!SR;
+  const speechLang = learnPL() ? 'pl-PL' : 'es-ES';
+  const renderedSession = session;
+  const isCurrent = () => !!(session && session === renderedSession && session.qs && session.qs[session.i] === q);
   body.innerHTML = `
     <div class="prompt ${learnPL() ? 'pl' : 'es'}">
       <span>${esc(q.text || q.item.es)}</span>
       <button class="listen" id="listen-btn" title="${t('Odsłuchaj')}" aria-label="${t('Odsłuchaj zdanie')}">🔊</button>
     </div>
     <p class="hint">${esc(q.hint || q.item.pl)}</p>
-    <button class="btn ghost" id="type-btn" style="margin:2px 0 10px;padding:10px 16px;font-size:14.5px">${t('🗣️ Zmień na inny typ zadania (bez mowy)')}</button>
+    <button class="btn ghost speak-swap" id="type-btn">${t('🗣️ Zmień na inny typ zadania (bez mowy)')}</button>
     ${supported ? `
-      <button class="mic" id="mic-btn" aria-label="${t('Naciśnij i mów')}>🎙️<span>${t('Naciśnij i mów')}</span></button>
-      <p class="hint" style="margin-top:10px">${t('Posłuchaj zdania, a potem powtórz je na głos')}</p>
+      <button class="mic" id="mic-btn" aria-label="${t('Naciśnij i mów')}">🎙️<span>${t('Naciśnij i mów')}</span></button>
+      <p class="speech-guide">${t('Posłuchaj zdania, a potem powtórz je na głos')}</p>
     ` : `
-      <div class="note">Twoja przeglądarka nie obsługuje rozpoznawania mowy — oceń się samodzielnie.</div>
+      <div class="note">${t('Twoja przeglądarka nie obsługuje rozpoznawania mowy — oceń się samodzielnie.')}</div>
       <div class="self">
-        <button class="btn ok" id="self-ok">✅ Wyszło</button>
-        <button class="btn bad" id="self-no">🔁 Jeszcze nie</button>
+        <button class="btn ok" id="self-ok">${t('✅ Wyszło')}</button>
+        <button class="btn bad" id="self-no">${t('🔁 Jeszcze nie')}</button>
       </div>
     `}
     <div class="rec-out" id="rec-out" hidden></div>
   `;
 
-  $('#listen-btn').addEventListener('click', () => speak(q.text || q.item.es, false, learnPL() ? 'pl' : 'es'));
+  $('#listen-btn').addEventListener('click', () => speak(q.text || q.item.es, false, speechLang.slice(0, 2)));
   $('#type-btn').addEventListener('click', changeSpeakType);
 
   const showSelfGrade = () => {
@@ -5497,8 +5569,8 @@ function renderSpeak(q) {
     const wrap = document.createElement('div');
     wrap.className = 'self';
     wrap.innerHTML = `
-      <button class="btn ok" id="self-ok">✅ Wyszło</button>
-      <button class="btn bad" id="self-no">🔁 Jeszcze nie</button>`;
+      <button class="btn ok" id="self-ok">${t('✅ Wyszło')}</button>
+      <button class="btn bad" id="self-no">${t('🔁 Jeszcze nie')}</button>`;
     body.appendChild(wrap);
     $('#self-ok', wrap).addEventListener('click', () => answerSpeak(q, true, null, null));
     $('#self-no', wrap).addEventListener('click', () => answerSpeak(q, false, null, null));
@@ -5507,30 +5579,31 @@ function renderSpeak(q) {
   if (supported) {
     const mic = $('#mic-btn');
     mic.addEventListener('click', () => {
-      if (session.answered) return;
+      if (!isCurrent() || session.answered) return;
       mic.disabled = true;
       mic.classList.add('rec');
-      $('span', mic).textContent = 'Słucham…';
+      const label = mic.querySelector('span');
+      if (label) label.textContent = t('Słucham…');
       listen((alts, err) => {
         mic.disabled = false;
         mic.classList.remove('rec');
-        $('span', mic).textContent = 'Naciśnij i mów';
-        if (session.answered) return;
-        if (!alts) {
+        if (label) label.textContent = t('Naciśnij i mów');
+        if (!isCurrent() || session.answered) return;
+        if (!alts || !alts.length) {
           if (err === 'no-speech') toast(t('Nic nie usłyszałem — spróbuj jeszcze raz'));
-          else if (err === 'not-allowed' || err === 'service-not-allowed') {
-            toast('Brak dostępu do mikrofonu — oceń samodzielnie');
-            showSelfGrade();
-          } else {
-            toast(t('Nie udało się słuchać — oceń samodzielnie'));
-            showSelfGrade();
-          }
+          else if (err === 'not-allowed' || err === 'service-not-allowed') toast(t('Brak dostępu do mikrofonu — oceń samodzielnie'));
+          else toast(t('Nie udało się słuchać — oceń samodzielnie'));
+          showSelfGrade();
           return;
         }
-        const best = alts.map(t => ({ t, s: similarity(t, q.item.es) }))
-          .sort((a, b) => b.s - a.s)[0];
+        const best = bestSpeechMatch(q, alts);
+        if (!best) {
+          toast(t('Nie udało się słuchać — oceń samodzielnie'));
+          showSelfGrade();
+          return;
+        }
         answerSpeak(q, best.s >= speakThreshold(), best.t, best.s);
-      });
+      }, speechLang);
     });
   } else {
     $('#self-ok').addEventListener('click', () => answerSpeak(q, true, null, null));
@@ -5543,8 +5616,8 @@ function answerSpeak(q, ok, recognized, score) {
   const out = $('#rec-out');
   if (recognized !== null && recognized !== undefined) {
     out.hidden = false;
-    out.innerHTML = `Usłyszałem: <b>${esc(recognized)}</b><br>dopasowanie: ${Math.round(score * 100)}%` +
-      ` <span style="opacity:.7">(próg ${Math.round(speakThreshold() * 100)}%)</span>`;
+    out.innerHTML = `${t('Usłyszałem:')} <b>${esc(recognized)}</b><br>${t('dopasowanie:')} ${Math.round(score * 100)}%` +
+      ` <span style="opacity:.7">(${t('próg')} ${Math.round(speakThreshold() * 100)}%)</span>`;
   }
   const mic = $('#mic-btn');
   if (mic) mic.disabled = true;

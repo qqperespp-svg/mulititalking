@@ -4285,7 +4285,7 @@ const HAPPY_LINES = ['Świetna robota! 🎉', 'Smok tańczy z radości! 🐉', '
    head = środek głowy (pełne maski), top = środek tułowia/klatki. */
 const D3_ANCHORS = {
   0: { hat: [50, 15, 1.15], head: [50, 30, 1.9],  mask: [49, 34, 1.6],    top: [50, 55, 1.2] },   /* jajo */
-  1: { hat: [46, 19, 1.75], head: [49, 31, 2.6], mask: [46, 35, 3.1], top: [48, 58, 1.35] },  /* smoczątko — oczy 45.8,35.2 rozst 32.2%; głowa 45.6 */
+  1: { hat: [40.5, 19, 1.75], head: [49, 31, 2.6], mask: [46, 35, 3.1], top: [48, 58, 1.35] },  /* smoczątko — oś czaszki przez oczy(45.8,35.2) pod -13.2° → na y11.5: x=40.3 */
   2: { hat: [48, 13, 1.2],  head: [46, 22, 2.4],  mask: [44, 29.5, 1.8],    top: [48, 55, 1.3] },   /* młody */
   3: { hat: [43, 12, 1.1],  head: [40, 18, 2.2],  mask: [43, 18.5, 1.2],   top: [42, 47, 1.25] },  /* stojący */
   4: { hat: [46, 8, 1.1],   head: [45, 17, 2.3],  mask: [48, 17.5, 1.2],   top: [47, 45, 1.25] },  /* wojownik */
@@ -4295,7 +4295,7 @@ const D3_ANCHORS = {
 };
 /* przechylenia etapu (deg, CSS += zegar): kapelusz = czaszka, maski = linia oczu
    (linia oczu przez obrót 3/4 wypada ostrzej niż przechylenie czaszki) */
-const D3_TILT_HAT = [0, -6, -4, 0, 0, 0, 0, 0];
+const D3_TILT_HAT = [0, -13, -4, 0, 0, 0, 0, 0]; /* d1: oś kapelusza ∥ oś czaszki (-13.2 zmierzone) */
 const D3_TILT_MASK = [0, -10, -6, 0, 0, 0, 0, 0];
 /* retry obrazka: przy błędzie jeden raz pobierz z omijaniem cache; potem usuń */
 window.imgRetry = function (el) {
@@ -6331,7 +6331,7 @@ cloudBoot();
 
 /* v45: auto-aktualizacja — gdy serwer ma nowszą wersję niż ta karta, twardy reload (1x, z zabezpieczeniem) */
 (function () {
-  const BUILD = 'v48';
+  const BUILD = 'v49';
   fetch('./build.txt?nc=' + Date.now(), { cache: 'no-store' })
     .then(r => (r.ok ? r.text() : null))
     .then(t => {

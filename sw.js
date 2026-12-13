@@ -1,5 +1,5 @@
 /* MultiTalking – service worker (cache-first app shell) */
-const CACHE = 'mulititalking-v45';
+const CACHE = 'mulititalking-v46';
 const ASSETS = [
   './',
   './index.html',
@@ -35,11 +35,13 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE)
-      .then((cache) => cache.addAll(ASSETS))
-      .then(() => self.skipWaiting())
-  );
+  /* v46: instalacja NIGDY nie może się wywalać. Wcześniejsze addAll (~30 plików)
+     przy jednym padającym żądaniu odrzucało całą instalację → nowy SW nigdy nie
+     aktywował się i stary cache serwował stary index w nieskończoność.
+     skipWaiting od razu; assety dogrywane w tle (i tak trafiają do cache przy fetchu). */
+  event.waitUntil(self.skipWaiting());
+  caches.open(CACHE)
+    .then((cache) => Promise.allSettled(ASSETS.map((a) => cache.add(a).catch(() => {}))));
 });
 
 self.addEventListener('activate', (event) => {

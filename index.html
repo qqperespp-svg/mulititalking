@@ -6331,7 +6331,7 @@ cloudBoot();
 
 /* v45: auto-aktualizacja — gdy serwer ma nowszą wersję niż ta karta, twardy reload (1x, z zabezpieczeniem) */
 (function () {
-  const BUILD = 'v45';
+  const BUILD = 'v46';
   fetch('./build.txt?nc=' + Date.now(), { cache: 'no-store' })
     .then(r => (r.ok ? r.text() : null))
     .then(t => {

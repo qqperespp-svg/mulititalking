@@ -1,5 +1,5 @@
 /* MultiTalking – service worker (cache-first app shell) */
-const CACHE = 'mulititalking-v44';
+const CACHE = 'mulititalking-v45';
 const ASSETS = [
   './',
   './index.html',
@@ -57,6 +57,12 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  // build.txt: zawsze z sieci (auto-weryfikacja wersji w index.html)
+  if (url.pathname.endsWith('build.txt')) {
+    event.respondWith(fetch(req));
+    return;
+  }
 
   // Nawigacja: sieć najpierw, cache jako zapas (działa offline po pierwszej wizycie)
   if (req.mode === 'navigate') {

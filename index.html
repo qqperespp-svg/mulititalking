@@ -4282,14 +4282,14 @@ const HAPPY_LINES = ['Świetna robota! 🎉', 'Smok tańczy z radości! 🐉', '
    Mierzone na każdym z 8 obrazków smoka: hat = czubek czaszki, mask = linia oczu,
    head = środek głowy (pełne maski), top = środek tułowia/klatki. */
 const D3_ANCHORS = {
-  0: { hat: [50, 15, 1.15], head: [50, 30, 1.9],  mask: [50, 33, 1.0],    top: [50, 55, 1.2] },   /* jajo */
-  1: { hat: [47.5, 17.2, 1.5], head: [49, 31, 2.6], mask: [49, 37.5, 1.35], top: [48, 58, 1.35] },  /* smoczątko */
-  2: { hat: [48, 13, 1.2],  head: [46, 22, 2.4],  mask: [46, 26, 1.2],    top: [48, 55, 1.3] },   /* młody */
-  3: { hat: [43, 12, 1.1],  head: [40, 18, 2.2],  mask: [40, 17, 1.05],   top: [42, 47, 1.25] },  /* stojący */
-  4: { hat: [46, 8, 1.1],   head: [45, 17, 2.3],  mask: [46, 17, 1.15],   top: [47, 45, 1.25] },  /* wojownik */
-  5: { hat: [37, 12, 1.05], head: [37, 18, 2.3],  mask: [38, 18, 1.1],    top: [39, 48, 1.2] },   /* korona */
-  6: { hat: [46, 9, 1.1],   head: [46, 17, 2.3],  mask: [46, 16, 1.15],   top: [47, 48, 1.25] },  /* złoty */
-  7: { hat: [41, 10, 1.1],  head: [41, 19, 2.3],  mask: [40, 19, 1.1],    top: [43, 48, 1.2] }    /* nieśmiertelny */
+  0: { hat: [50, 15, 1.15], head: [50, 30, 1.9],  mask: [49, 34, 2.0],    top: [50, 55, 1.2] },   /* jajo */
+  1: { hat: [47.5, 17.2, 1.5], head: [49, 31, 2.6], mask: [48, 30, 3.2], top: [48, 58, 1.35] },  /* smoczątko */
+  2: { hat: [48, 13, 1.2],  head: [46, 22, 2.4],  mask: [44, 29.5, 2.3],    top: [48, 55, 1.3] },   /* młody */
+  3: { hat: [43, 12, 1.1],  head: [40, 18, 2.2],  mask: [43, 18.5, 1.5],   top: [42, 47, 1.25] },  /* stojący */
+  4: { hat: [46, 8, 1.1],   head: [45, 17, 2.3],  mask: [48, 17.5, 1.5],   top: [47, 45, 1.25] },  /* wojownik */
+  5: { hat: [37, 12, 1.05], head: [37, 18, 2.3],  mask: [44, 18.5, 1.65],    top: [39, 48, 1.2] },   /* korona */
+  6: { hat: [46, 9, 1.1],   head: [46, 17, 2.3],  mask: [48, 16.5, 1.55],   top: [47, 48, 1.25] },  /* złoty */
+  7: { hat: [41, 10, 1.1],  head: [41, 19, 2.3],  mask: [45, 17.5, 1.65],    top: [43, 48, 1.2] }    /* nieśmiertelny */
 };
 function dragon3D(tier, mood, extraClass, bubbleText) {
   const s = Math.max(0, Math.min(7, tier | 0));

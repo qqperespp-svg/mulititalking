@@ -1,5 +1,5 @@
 /* MultiTalking – service worker (cache-first app shell) */
-const CACHE = 'mulititalking-v40';
+const CACHE = 'mulititalking-v41';
 const ASSETS = [
   './',
   './index.html',
@@ -14,7 +14,24 @@ const ASSETS = [
   './dragon/d4.jpg',
   './dragon/d5.jpg',
   './dragon/d6.jpg',
-  './dragon/d7.jpg'
+  './dragon/d7.jpg',
+  './items/hat_cylindry.png',
+  './items/hat_kask.png',
+  './items/hat_korona.png',
+  './items/hat_sombrero.png',
+  './items/hat_diadem.png',
+  './items/hat_sombrero2.png',
+  './items/mask_okulary.png',
+  './items/mask_wenecka.png',
+  './items/mask_wampir.png',
+  './items/mask_robot.png',
+  './items/mask_ninja.png',
+  './items/top_szalik.png',
+  './items/top_kamizelka.png',
+  './items/top_fartuch.png',
+  './items/top_peleryna.png',
+  './items/top_sweter.png',
+  './items/top_kimono.png'
 ];
 
 self.addEventListener('install', (event) => {

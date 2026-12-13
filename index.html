@@ -198,8 +198,8 @@ html[data-theme="dark"] .wd{background:#2a2f38}
 /* akcesoria ze szafy na portrecie */
 .d3-item{position:absolute;line-height:1;font-size:16cqi;
   filter:drop-shadow(0 3px 4px rgba(0,0,0,.45)) drop-shadow(0 1px 1px rgba(0,0,0,.3));pointer-events:none}
-.d3-hat{transform:translate(-50%,-88%)}
-.d3-mask{transform:translate(-50%,-50%)}
+.d3-hat{transform:translate(-50%,-88%) rotate(var(--d3tilt,0deg))}
+.d3-mask{transform:translate(-50%,-50%) rotate(var(--d3tilt,0deg))}
 .d3-top{transform:translate(-50%,-50%)}
 /* flaga (tylko radosny) */
 .d3-flag{position:absolute;right:-4%;top:8%;width:56px;height:86px;display:none}
@@ -4282,15 +4282,16 @@ const HAPPY_LINES = ['Świetna robota! 🎉', 'Smok tańczy z radości! 🐉', '
    Mierzone na każdym z 8 obrazków smoka: hat = czubek czaszki, mask = linia oczu,
    head = środek głowy (pełne maski), top = środek tułowia/klatki. */
 const D3_ANCHORS = {
-  0: { hat: [50, 15, 1.15], head: [50, 30, 1.9],  mask: [49, 34, 2.0],    top: [50, 55, 1.2] },   /* jajo */
-  1: { hat: [47.5, 17.2, 1.5], head: [49, 31, 2.6], mask: [48, 30, 3.2], top: [48, 58, 1.35] },  /* smoczątko */
-  2: { hat: [48, 13, 1.2],  head: [46, 22, 2.4],  mask: [44, 29.5, 2.3],    top: [48, 55, 1.3] },   /* młody */
-  3: { hat: [43, 12, 1.1],  head: [40, 18, 2.2],  mask: [43, 18.5, 1.5],   top: [42, 47, 1.25] },  /* stojący */
-  4: { hat: [46, 8, 1.1],   head: [45, 17, 2.3],  mask: [48, 17.5, 1.5],   top: [47, 45, 1.25] },  /* wojownik */
-  5: { hat: [37, 12, 1.05], head: [37, 18, 2.3],  mask: [44, 18.5, 1.65],    top: [39, 48, 1.2] },   /* korona */
-  6: { hat: [46, 9, 1.1],   head: [46, 17, 2.3],  mask: [48, 16.5, 1.55],   top: [47, 48, 1.25] },  /* złoty */
-  7: { hat: [41, 10, 1.1],  head: [41, 19, 2.3],  mask: [45, 17.5, 1.65],    top: [43, 48, 1.2] }    /* nieśmiertelny */
+  0: { hat: [50, 15, 1.15], head: [50, 30, 1.9],  mask: [49, 34, 1.6],    top: [50, 55, 1.2] },   /* jajo */
+  1: { hat: [47.5, 17.2, 1.5], head: [49, 31, 2.6], mask: [48, 30, 2.3], top: [48, 58, 1.35] },  /* smoczątko */
+  2: { hat: [48, 13, 1.2],  head: [46, 22, 2.4],  mask: [44, 29.5, 1.8],    top: [48, 55, 1.3] },   /* młody */
+  3: { hat: [43, 12, 1.1],  head: [40, 18, 2.2],  mask: [43, 18.5, 1.2],   top: [42, 47, 1.25] },  /* stojący */
+  4: { hat: [46, 8, 1.1],   head: [45, 17, 2.3],  mask: [48, 17.5, 1.2],   top: [47, 45, 1.25] },  /* wojownik */
+  5: { hat: [37, 12, 1.05], head: [37, 18, 2.3],  mask: [44, 18.5, 1.3],    top: [39, 48, 1.2] },   /* korona */
+  6: { hat: [46, 9, 1.1],   head: [46, 17, 2.3],  mask: [48, 16.5, 1.25],   top: [47, 48, 1.25] },  /* złoty */
+  7: { hat: [41, 10, 1.1],  head: [41, 19, 2.3],  mask: [45, 17.5, 1.3],    top: [43, 48, 1.2] }    /* nieśmiertelny */
 };
+const D3_TILT = [0, -13, -5, 0, 0, 0, 0, 0]; /* przechylenie głowy etapu (deg, CSS += zegar) */
 function dragon3D(tier, mood, extraClass, bubbleText) {
   const s = Math.max(0, Math.min(7, tier | 0));
   const m = mood === 'happy' || mood === 'sad' ? mood : 'idle';
@@ -4311,11 +4312,11 @@ function dragon3D(tier, mood, extraClass, bubbleText) {
   return `
   <div class="d3 ${extraClass || ''}" data-stage="${s}" data-mood="${m}" role="img" aria-label="${esc(label)}">
     <div class="d3-world">
-      <div class="d3-fig">
+      <div class="d3-fig" style="--d3tilt:${D3_TILT[s]}deg">
         <div class="d3-photo"><img src="dragon/d${s}.jpg" alt="" width="512" height="512" draggable="false"></div>
-        ${hat ? `<i class="d3-item d3-hat" style="left:${A.hat[0]}%;top:${A.hat[1]}%;font-size:${cqi(A.hat[2] * (itHat.sc || 1))}cqi">${hat}</i>` : ''}
-        ${mask ? `<i class="d3-item d3-mask" style="left:${mA[0]}%;top:${mA[1]}%;font-size:${cqi(mA[2])}cqi">${mask}</i>` : ''}
-        ${top ? `<i class="d3-item d3-top" style="left:${A.top[0]}%;top:${A.top[1]}%;font-size:${cqi(A.top[2])}cqi">${top}</i>` : ''}
+        ${hat && of.hat ? `<img class="d3-item d3-hat" src="items/hat_${of.hat}.png" alt="" draggable="false" style="left:${A.hat[0]}%;top:${A.hat[1]}%;width:${cqi(A.hat[2] * (itHat.sc || 1))}cqi">` : ''}
+        ${mask && of.mask ? `<img class="d3-item d3-mask" src="items/mask_${of.mask}.png" alt="" draggable="false" style="left:${mA[0]}%;top:${mA[1]}%;width:${cqi(mA[2])}cqi">` : ''}
+        ${top && of.top ? `<img class="d3-item d3-top" src="items/top_${of.top}.png" alt="" draggable="false" style="left:${A.top[0]}%;top:${A.top[1]}%;width:${cqi(A.top[2])}cqi">` : ''}
         <div class="d3-flag"><i class="d3-pole"></i><i class="d3-pennant"></i></div>
         <i class="d3-tear" style="left:${(A.mask[0] + 4).toFixed(1)}%;top:${(A.mask[1] + 8).toFixed(1)}%"></i>
         ${spark}${conf}

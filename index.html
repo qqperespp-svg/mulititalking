@@ -3809,6 +3809,7 @@ function shuffle(arr) {
 /* normalizacja łagodna (bez akcentów) */
 function norm(s) {
   return String(s).toLowerCase()
+    .replace(/\([^)]*\)/g, ' ') /* dopiski typu 'mañana (día)' — nie wchodzą w porównanie */
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/ł/g, 'l').replace(/ñ/g, 'n')
     .replace(/[¿?¡!.,;:„"'`]/g, '')
@@ -3818,6 +3819,7 @@ function norm(s) {
 /* normalizacja ścisła (akcenty wymagane) — poziom B1 */
 function normStrict(s) {
   return String(s).toLowerCase()
+    .replace(/\([^)]*\)/g, ' ') /* jw. — dopiski w nawiasach */
     .replace(/[¿?¡!.,;:„"'`]/g, '')
     .replace(/\s+/g, ' ').trim();
 }
@@ -3867,9 +3869,17 @@ const ALT_ANSWERS = {
 function translateOk(q, val) {
   const hasAcc = /[áéíóúñü]/i.test(val);
   const cmp = (session && session.lv >= 3 && hasAcc) ? normStrict : norm;
-  if (cmp(val) === cmp(q.answerTarget)) return true;
+  const same = (a, b) => {
+    const x = cmp(a), y = cmp(b);
+    if (x === y) return true;
+    /* kolejność słów bez znaczenia — poprawne warianty szyku
+       ('zmiana nocna' == 'nocna zmiana'); zbiór słów musi się zgadzać */
+    return x.split(' ').filter(Boolean).sort().join(' ') ===
+           y.split(' ').filter(Boolean).sort().join(' ');
+  };
+  if (same(val, q.answerTarget)) return true;
   const alts = ALT_ANSWERS[q.item && q.item.es];
-  return !!alts && alts.some(a => cmp(a) === cmp(val));
+  return !!alts && alts.some(a => same(a, val));
 }
 
 function isoDate(d) {
@@ -4600,7 +4610,9 @@ function startChallenge() {
 function recordResult(q, ok) {
   const it = state.items[q.item.id] || (state.items[q.item.id] = { c: 0, w: 0 });
   if (ok) it.c++; else it.w++;
-  const st = state.stats[q.mode];
+  /* wypowiedzi (typ speak) zawsze do statystyki Wymowy — niezależnie od trybu sesji */
+  const stKey = q.type === 'speak' ? 'speak' : q.mode;
+  const st = state.stats[stKey] || (state.stats[stKey] = { c: 0, w: 0 });
   if (ok) st.c++; else st.w++;
   pushRecent(q.mode, ok);
   session.pairs.push({ es: q.item.es, pl: q.item.pl, ok });
@@ -5666,7 +5678,7 @@ function renderSpeak(q) {
 function answerSpeak(q, ok, recognized, score) {
   if (session.answered) return;
   const out = $('#rec-out');
-  if (recognized !== null && recognized !== undefined) {
+  if (recognized !== null && recognized !== undefined && out) {
     out.hidden = false;
     out.innerHTML = `${t('Usłyszałem:')} <b>${esc(recognized)}</b><br>${t('dopasowanie:')} ${Math.round(score * 100)}%` +
       ` <span style="opacity:.7">(${t('próg')} ${Math.round(speakThreshold() * 100)}%)</span>`;
@@ -6385,7 +6397,7 @@ cloudBoot();
 
 /* v45: auto-aktualizacja — gdy serwer ma nowszą wersję niż ta karta, twardy reload (1x, z zabezpieczeniem) */
 (function () {
-  const BUILD = 'v50';
+  const BUILD = 'v51';
   fetch('./build.txt?nc=' + Date.now(), { cache: 'no-store' })
     .then(r => (r.ok ? r.text() : null))
     .then(t => {
